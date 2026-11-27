@@ -662,6 +662,24 @@ async def score_all_members_page(request: Request):
     )
 
 
+@app.get("/score/yueyaoqu", response_class=HTMLResponse)
+@app.get("/score/leyaoqu", response_class=HTMLResponse)
+async def score_yueyaoqu_page(request: Request):
+    """Password-protected 乐曜曲 / monthly MVP page."""
+    return templates.TemplateResponse(
+        "score_yueyaoqu.html",
+        {
+            "request": request,
+            "site_title": cfg.SITE_TITLE,
+            "site_icp": cfg.SITE_ICP,
+            "site_police_icp": cfg.SITE_POLICE_ICP,
+            "site_police_icp_code": cfg.SITE_POLICE_ICP_CODE,
+            "static_version": static_version,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @app.get("/score-pk", response_class=HTMLResponse)
 async def pk_score_page(request: Request):
     """Password-protected live room score-PK page."""
@@ -893,6 +911,9 @@ app.include_router(score_gifts_router)
 
 from website.score_all_members_api import router as score_all_members_router
 app.include_router(score_all_members_router)
+
+from website.score_yueyaoqu_api import router as score_yueyaoqu_router
+app.include_router(score_yueyaoqu_router)
 
 from website.business_api import router as business_router
 app.include_router(business_router)

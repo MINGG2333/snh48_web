@@ -445,6 +445,16 @@ SCORE_ALL_MEMBERS_DATA_PATH = os.getenv(
         / "score_board.json"
     ),
 )
+SCORE_YUEYAOQU_DATA_PATH = os.getenv(
+    "SCORE_YUEYAOQU_DATA_PATH",
+    str(
+        PROJECT_ROOT.parent
+        / "snh48-fan-hub"
+        / "room_record"
+        / "all_members"
+        / "score_yueyaoqu.json"
+    ),
+)
 
 # ── Business Tasks (应援会业务管理页) ────────────────────────────────
 # 默认复用礼物回复页密码；如需单独管理可设置 BUSINESS_ADMIN_PASSWORD。

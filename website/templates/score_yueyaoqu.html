@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ site_title }} · 乐曜曲 MVP</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0c1016; --panel: #151b24; --panel2: #1b2430; --line: #2c394b;
+      --text: #e8eef6; --muted: #95a4b6; --faint: #657386; --ink: #091017;
+      --teal: #41b9aa; --gold: #f0b84b; --blue: #67a8ff; --pink: #e87da7;
+      --green: #4dc27c; --red: #e36f6f;
+    }
+    body { min-height: 100vh; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; line-height: 1.45; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    #loginOverlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 24px; }
+    #loginOverlay.hidden { display: none; }
+    .login-box { width: min(360px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 28px; }
+    .login-box h1 { font-size: 20px; margin-bottom: 8px; }
+    .login-box p { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    .login-box input { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--text); padding: 0 12px; outline: none; }
+    .login-box input:focus { border-color: var(--teal); }
+    .login-btn { width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 8px; background: var(--teal); color: var(--ink); font-weight: 760; }
+    .login-error { display: none; margin-top: 10px; color: var(--red); font-size: 13px; }
+    .login-error.show { display: block; }
+    .page { display: none; min-height: 100vh; }
+    .page.ready { display: block; }
+    .topbar { position: sticky; top: 0; z-index: 10; background: rgba(12,16,22,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
+    .topbar-inner { width: min(1500px, 100%); margin: 0 auto; padding: 18px 24px; display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; }
+    .title h1 { font-size: 21px; }
+    .title p { color: var(--muted); font-size: 13px; margin-top: 3px; }
+    .refresh { text-align: right; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    main { width: min(1500px, 100%); margin: 0 auto; padding: 22px 24px 40px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); }
+    .tab.active { border-color: var(--teal); color: var(--teal); background: rgba(65,185,170,.1); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 14px; }
+    .kpi .label { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+    .kpi .value { font-size: 22px; font-weight: 760; }
+    .kpi .sub { color: var(--faint); font-size: 12px; margin-top: 4px; }
+    .toolbar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .toolbar input, .toolbar select { min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--text); padding: 0 10px; }
+    .toolbar input { min-width: 220px; }
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--panel2); color: var(--muted); font-weight: 600; z-index: 1; }
+    th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { text-align: left; }
+    tr:hover td { background: rgba(255,255,255,.025); }
+    .rank-1 { color: var(--gold); font-weight: 760; }
+    .rank-2 { color: #c8d4e6; font-weight: 700; }
+    .rank-3 { color: #d59a6a; font-weight: 700; }
+    .month-card { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 14px; margin-bottom: 14px; }
+    .month-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .month-head h3 { font-size: 16px; }
+    .month-head .meta { color: var(--muted); font-size: 12px; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 11px; margin-right: 6px; }
+    .comp-table { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .comp-table table { font-size: 12px; }
+    .note { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 14px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .note b { color: var(--text); }
+    .chart-wrap { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 12px; overflow: auto; }
+    canvas { display: block; width: 100%; max-width: 1200px; height: 460px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+    .hidden { display: none !important; }
+    @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } .topbar-inner { flex-direction: column; } .refresh { text-align: left; } }
+  </style>
+</head>
+<body>
+<div id="loginOverlay">
+  <div class="login-box">
+    <h1>乐曜曲 · MVP</h1>
+    <p>与 score 页相同的密码。</p>
+    <input id="passwordInput" type="password" placeholder="输入密码" autocomplete="current-password">
+    <button class="login-btn" id="loginBtn">进入</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<div class="page" id="page">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="title">
+        <h1>乐曜曲 · MVP 计分</h1>
+        <p>月度计分 / 星梦卡 / 鸡腿 / 历史竞争者</p>
+      </div>
+      <div class="refresh">
+        <div id="metaLine">加载中…</div>
+        <div style="margin-top:6px"><button class="tab" id="logoutBtn">退出</button></div>
+      </div>
+    </div>
+  </div>
+  <main>
+    <div class="tabs">
+      <button class="tab active" data-tab="current">本月战况</button>
+      <button class="tab" data-tab="history">历史乐曜曲</button>
+      <button class="tab" data-tab="curves">计分曲线</button>
+      <button class="tab" data-tab="notes">说明</button>
+    </div>
+
+    <section id="tab-current">
+      <div class="kpis">
+        <div class="kpi"><div class="label">当前月份</div><div class="value" id="kpiMonth">-</div><div class="sub" id="kpiUpdated">-</div></div>
+        <div class="kpi"><div class="label">本月领跑</div><div class="value" id="kpiLeader">-</div><div class="sub" id="kpiLeaderTeam">-</div></div>
+        <div class="kpi"><div class="label">领跑计分</div><div class="value" id="kpiLeaderScore">-</div><div class="sub" id="kpiLeaderCards">-</div></div>
+        <div class="kpi"><div class="label">下次官方更新</div><div class="value" id="kpiNext">-</div><div class="sub">每周三 10:00</div></div>
+      </div>
+      <div class="toolbar">
+        <input id="searchInput" placeholder="搜索成员 / 队伍">
+        <select id="teamSelect"><option value="">全部队伍</option></select>
+        <span style="color:var(--faint);font-size:12px;align-self:center" id="memberCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="memberTable">
+          <thead><tr><th>#</th><th>成员</th><th>队伍</th><th>本月计分</th><th>星梦卡</th><th>鸡腿</th><th>星梦值</th><th>门票</th><th>特权</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-history" class="hidden"></section>
+    <section id="tab-curves" class="hidden">
+      <div class="chart-wrap">
+        <canvas id="curveCanvas" width="1200" height="460"></canvas>
+        <div class="legend" id="curveLegend"></div>
+      </div>
+    </section>
+    <section id="tab-notes" class="hidden">
+      <div class="note">
+        <p><b>数据口径</b></p>
+        <p>官方 Pocket48 MVP 接口每周三 10:00 更新上一周总分；应援会通常在本月最后一天 23:30 下最后的星梦卡。</p>
+        <p>星梦卡按 <b>480 星梦值/张</b> 折算（官方页面写 400，应援会实操数据反推约 480）。鸡腿 1 个 = 1 星梦值。</p>
+        <p>历史月份为估算：月初基线 - 月末后第一次周三更新；季末大额兑换可能跨月。当前月按官方最新快照减月初基线。</p>
+        <p>不展示人民币折算；不展示聊天原文；成员姓名可能有 OCR 误差，以官方接口为准。</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const state = { data: null, tab: "current", team: "", search: "" };
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n || 0).toLocaleString("zh-CN", { maximumFractionDigits: 1 });
+
+async function login(password) {
+  const resp = await fetch("/api/score-gifts/login", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password })
+  });
+  if (!resp.ok) throw new Error("密码错误");
+}
+
+async function load() {
+  const resp = await fetch("/api/score/yueyaoqu/summary", { cache: "no-store" });
+  if (resp.status === 401 || resp.status === 403) throw new Error("需要密码");
+  if (!resp.ok) throw new Error("数据加载失败");
+  state.data = await resp.json();
+  renderMeta();
+  renderCurrent();
+  renderHistory();
+  renderCurves();
+  $("page").classList.add("ready");
+  $("loginOverlay").classList.add("hidden");
+}
+
+function renderMeta() {
+  const meta = state.data.meta || {};
+  $("metaLine").textContent = `官方更新：${meta.official_updated_at || "-"} · 下次：${meta.next_update_at || "-"}`;
+  $("kpiMonth").textContent = meta.month || "-";
+  $("kpiUpdated").textContent = `官方 ${meta.official_updated_at || "-"}`;
+  $("kpiNext").textContent = (meta.next_update_at || "-").slice(5);
+  const top = (state.data.current_month.members || [])[0];
+  if (top) {
+    $("kpiLeader").textContent = top.name;
+    $("kpiLeaderTeam").textContent = top.team;
+    $("kpiLeaderScore").textContent = fmt(top.monthly_score);
+    $("kpiLeaderCards").textContent = `约 ${fmt(top.star_cards)} 张星梦卡`;
+  }
+  const teamSelect = $("teamSelect");
+  const teams = [...new Set((state.data.current_month.members || []).map(m => m.team))].sort();
+  teams.forEach(team => {
+    const opt = document.createElement("option");
+    opt.value = team; opt.textContent = team; teamSelect.appendChild(opt);
+  });
+}
+
+function renderCurrent() {
+  const members = state.data.current_month.members || [];
+  const filtered = members.filter(m => {
+    if (state.team && m.team !== state.team) return false;
+    const q = state.search.trim().toLowerCase();
+    return !q || m.name.toLowerCase().includes(q) || m.team.toLowerCase().includes(q);
+  });
+  const tbody = $("memberTable").querySelector("tbody");
+  tbody.innerHTML = "";
+  filtered.forEach(m => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="rank-${m.rank <= 3 ? m.rank : ""}">${m.rank}</td><td>${m.name}</td><td>${m.team}</td><td>${fmt(m.monthly_score)}</td><td>${fmt(m.star_cards)}</td><td>${fmt(m.chicken_legs)}</td><td>${fmt(m.star)}</td><td>${fmt(m.ticket)}</td><td>${fmt(m.privilege)}</td>`;
+    tbody.appendChild(tr);
+  });
+  $("memberCount").textContent = `显示 ${filtered.length} / ${members.length} 人`;
+}
+
+function renderHistory() {
+  const root = $("tab-history");
+  root.innerHTML = "";
+  (state.data.history || []).slice().reverse().forEach(item => {
+    const card = document.createElement("div");
+    card.className = "month-card";
+    const comps = (item.competitors || []).map(c =>
+      `<tr><td>${c.rank}</td><td>${c.name}</td><td>${c.team}</td><td>${fmt(c.score)}</td><td>${fmt(c.star_cards)}</td><td>${fmt(c.chicken_legs)}</td></tr>`
+    ).join("");
+    card.innerHTML = `
+      <div class="month-head">
+        <div>
+          <h3>${item.month} 《${item.song}》 · ${item.form} · ${item.winner}</h3>
+          <div class="meta">${item.team} · 官博 <a href="${item.link}" target="_blank" rel="noopener" style="color:var(--teal)">归属揭晓</a></div>
+        </div>
+        <div class="meta">
+          <span class="pill">总分 ${fmt(item.score)}</span>
+          <span class="pill">星梦卡 ${fmt(item.star_cards)}</span>
+          <span class="pill">鸡腿 ${fmt(item.chicken_legs)}</span>
+        </div>
+      </div>
+      <div class="comp-table"><table>
+        <thead><tr><th>#</th><th>竞争者</th><th>队伍</th><th>当月计分</th><th>星梦卡</th><th>鸡腿</th></tr></thead>
+        <tbody>${comps || '<tr><td colspan="6" style="text-align:left;color:var(--faint)">暂无可靠竞争者数据</td></tr>'}</tbody>
+      </table></div>`;
+    root.appendChild(card);
+  });
+}
+
+function renderCurves() {
+  const canvas = $("curveCanvas");
+  const ctx = canvas.getContext("2d");
+  const curves = state.data.curves || [];
+  const colors = ["#41b9aa","#f0b84b","#67a8ff","#e87da7","#4dc27c","#e36f6f","#b18cff","#f28e4b","#7cc4ff","#c0d36b"];
+  const maxY = Math.max(1, ...curves.flatMap(c => c.points.map(p => p.score)));
+  const W = canvas.width, H = canvas.height, L = 64, R = 18, T = 18, B = 34;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "#2c394b"; ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = T + (H - T - B) * i / 5;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(W - R, y); ctx.stroke();
+    ctx.fillStyle = "#95a4b6"; ctx.font = "12px sans-serif"; ctx.textAlign = "right";
+    ctx.fillText(fmt(maxY * (1 - i / 5)), L - 8, y + 4);
+  }
+  ctx.fillStyle = "#95a4b6"; ctx.textAlign = "center";
+  for (let d = 0; d <= 30; d += 5) {
+    const x = L + (W - L - R) * d / 30;
+    ctx.fillText(String(d), x, H - 12);
+  }
+  const legend = $("curveLegend"); legend.innerHTML = "";
+  curves.forEach((curve, idx) => {
+    const color = colors[idx % colors.length];
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath();
+    curve.points.forEach((p, i) => {
+      const x = L + (W - L - R) * Math.min(30, p.day) / 30;
+      const y = T + (H - T - B) * (1 - p.score / maxY);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    curve.points.forEach(p => {
+      const x = L + (W - L - R) * Math.min(30, p.day) / 30;
+      const y = T + (H - T - B) * (1 - p.score / maxY);
+      ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+    });
+    const item = document.createElement("span");
+    item.innerHTML = `<i style="background:${color}"></i>${curve.label}`;
+    legend.appendChild(item);
+  });
+}
+
+$("loginBtn").onclick = async () => {
+  const btn = $("loginBtn"), err = $("loginError");
+  btn.disabled = true; err.classList.remove("show");
+  try { await login($("passwordInput").value); await load(); }
+  catch (e) { err.textContent = e.message || "登录失败"; err.classList.add("show"); }
+  finally { btn.disabled = false; }
+};
+$("passwordInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logoutBtn").onclick = async () => { await fetch("/api/score-gifts/logout", { method: "POST" }); location.reload(); };
+document.querySelectorAll(".tab[data-tab]").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tab[data-tab]").forEach(b => b.classList.toggle("active", b === btn));
+    state.tab = btn.dataset.tab;
+    ["current","history","curves","notes"].forEach(name => $("tab-" + name).classList.toggle("hidden", name !== state.tab));
+  };
+});
+$("searchInput").oninput = (e) => { state.search = e.target.value; renderCurrent(); };
+$("teamSelect").onchange = (e) => { state.team = e.target.value; renderCurrent(); };
+
+load().catch(() => {});
+</script>
+</body>
+</html>
