@@ -213,8 +213,9 @@ function renderHistory() {
     const card = document.createElement("div");
     card.className = "month-card";
     const comps = (item.competitors || []).map(c =>
-      `<tr><td>${c.rank}</td><td>${c.name}</td><td>${c.team}</td><td>${fmt(c.score)}</td><td>${fmt(c.star_cards)}</td><td>${fmt(c.chicken_legs)}</td></tr>`
+      `<tr><td>${c.rank}</td><td>${c.name}</td><td>${c.team}</td><td>${fmt(c.score)}${c.flag ? ' <span style="color:var(--gold)">*</span>' : ''}</td><td>${fmt(c.star_cards)}</td><td>${fmt(c.chicken_legs)}</td></tr>`
     ).join("");
+    const flagged = (item.competitors || []).some(c => c.flag);
     card.innerHTML = `
       <div class="month-head">
         <div>
@@ -230,7 +231,8 @@ function renderHistory() {
       <div class="comp-table"><table>
         <thead><tr><th>#</th><th>竞争者</th><th>队伍</th><th>当月计分</th><th>星梦卡</th><th>鸡腿</th></tr></thead>
         <tbody>${comps || '<tr><td colspan="6" style="text-align:left;color:var(--faint)">暂无可靠竞争者数据</td></tr>'}</tbody>
-      </table></div>`;
+      </table></div>
+      ${flagged ? '<div style="color:var(--gold);font-size:11px;margin-top:6px">* 估算高于冠军，可能跨月/OCR 误差</div>' : ''}`;
     root.appendChild(card);
   });
 }
