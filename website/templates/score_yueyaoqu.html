@@ -68,7 +68,26 @@
     .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: 11px; color: var(--muted); }
     .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
     .hidden { display: none !important; }
-    @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } .topbar-inner { flex-direction: column; } .refresh { text-align: left; } }
+    @media (max-width: 760px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .topbar-inner { flex-direction: column; }
+      .refresh { text-align: left; }
+      /* 本月表：移动端优先显示计分、星梦卡、鸡腿，隐藏队伍和分项 */
+      #memberTable th:nth-child(3), #memberTable td:nth-child(3),
+      #memberTable th:nth-child(7), #memberTable td:nth-child(7),
+      #memberTable th:nth-child(8), #memberTable td:nth-child(8),
+      #memberTable th:nth-child(9), #memberTable td:nth-child(9) { display: none; }
+      #memberTable { min-width: 0; }
+      #memberTable th, #memberTable td { padding: 8px 5px; font-size: 12px; }
+      /* 历史明细：移动端改成卡片，全部字段都可见 */
+      .comp-table { overflow: visible; border: 0; }
+      .comp-table table { min-width: 0; width: 100%; }
+      .comp-table thead { display: none; }
+      .comp-table tbody, .comp-table tr, .comp-table td { display: block; width: 100%; }
+      .comp-table tr { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; padding: 8px 10px; background: var(--panel2); }
+      .comp-table td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 3px 0; text-align: right; white-space: normal; }
+      .comp-table td::before { content: attr(data-label); color: var(--muted); text-align: left; }
+    }
   </style>
 </head>
 <body>
@@ -124,7 +143,7 @@
     </section>
 
     <section id="tab-history" class="hidden">
-      <div class="note" style="margin-bottom:12px">历史竞争者按当月计分估算；已用双基线剔除跨月兑换，仍高于官方冠军的异常值不展示。姓名可能有 OCR 误差，以官方名单为准。表格可左右滑动查看星梦卡、鸡腿和分项。</div>
+      <div class="note" style="margin-bottom:12px">历史竞争者按当月计分估算；已用双基线剔除跨月兑换，仍高于官方冠军的异常值不展示。姓名可能有 OCR 误差，以官方名单为准。移动端按卡片显示全部明细，桌面端表格可横向滚动。</div>
     </section>
     <section id="tab-curves" class="hidden">
       <div class="chart-wrap">
@@ -222,7 +241,7 @@ function renderHistory() {
     ];
     const comps = rows.map(c => {
       const cls = c.winner || c.rank === 1 ? ' class="rank-1"' : '';
-      return `<tr><td${cls}>${c.rank}</td><td>${c.name}</td><td>${c.team}</td><td>${fmt(c.score)}${c.flag ? ' <span style="color:var(--gold)">*</span>' : ''}</td><td>${fmt(c.star_cards)}</td><td>${fmt(c.chicken_legs)}</td><td>${fmt(c.star)}</td><td>${fmt(c.ticket)}</td><td>${fmt(c.privilege)}</td></tr>`;
+      return `<tr><td data-label="名次"${cls}>${c.rank}</td><td data-label="成员">${c.name}</td><td data-label="队伍">${c.team}</td><td data-label="当月计分">${fmt(c.score)}${c.flag ? ' <span style="color:var(--gold)">*</span>' : ''}</td><td data-label="星梦卡">${fmt(c.star_cards)}</td><td data-label="鸡腿">${fmt(c.chicken_legs)}</td><td data-label="星梦值">${fmt(c.star)}</td><td data-label="门票">${fmt(c.ticket)}</td><td data-label="特权">${fmt(c.privilege)}</td></tr>`;
     }).join("");
     const flagged = (item.competitors || []).some(c => c.flag);
     card.innerHTML = `
