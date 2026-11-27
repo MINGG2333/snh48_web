@@ -59,8 +59,8 @@
     .month-head h3 { font-size: 16px; }
     .month-head .meta { color: var(--muted); font-size: 12px; }
     .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 11px; margin-right: 6px; }
-    .comp-table { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-    .comp-table table { font-size: 12px; }
+    .comp-table { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+    .comp-table table { font-size: 12px; min-width: 760px; }
     .note { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 14px; color: var(--muted); font-size: 13px; line-height: 1.7; }
     .note b { color: var(--text); }
     .chart-wrap { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 12px; overflow: auto; }
@@ -124,7 +124,7 @@
     </section>
 
     <section id="tab-history" class="hidden">
-      <div class="note" style="margin-bottom:12px">历史竞争者按当月计分估算；已用双基线剔除跨月兑换，仍高于官方冠军的异常值不展示。姓名可能有 OCR 误差，以官方名单为准。</div>
+      <div class="note" style="margin-bottom:12px">历史竞争者按当月计分估算；已用双基线剔除跨月兑换，仍高于官方冠军的异常值不展示。姓名可能有 OCR 误差，以官方名单为准。表格可左右滑动查看星梦卡、鸡腿和分项。</div>
     </section>
     <section id="tab-curves" class="hidden">
       <div class="chart-wrap">
@@ -214,9 +214,16 @@ function renderHistory() {
   (state.data.history || []).slice().reverse().forEach(item => {
     const card = document.createElement("div");
     card.className = "month-card";
-    const comps = (item.competitors || []).map(c =>
-      `<tr><td>${c.rank}</td><td>${c.name}</td><td>${c.team}</td><td>${fmt(c.score)}${c.flag ? ' <span style="color:var(--gold)">*</span>' : ''}</td><td>${fmt(c.star_cards)}</td><td>${fmt(c.chicken_legs)}</td></tr>`
-    ).join("");
+    const rows = [
+      { rank: 1, name: item.winner, team: item.team, score: item.score,
+        star_cards: item.star_cards, chicken_legs: item.chicken_legs,
+        star: item.star, ticket: item.ticket, privilege: item.privilege, winner: true },
+      ...(item.competitors || []),
+    ];
+    const comps = rows.map(c => {
+      const cls = c.winner || c.rank === 1 ? ' class="rank-1"' : '';
+      return `<tr><td${cls}>${c.rank}</td><td>${c.name}</td><td>${c.team}</td><td>${fmt(c.score)}${c.flag ? ' <span style="color:var(--gold)">*</span>' : ''}</td><td>${fmt(c.star_cards)}</td><td>${fmt(c.chicken_legs)}</td><td>${fmt(c.star)}</td><td>${fmt(c.ticket)}</td><td>${fmt(c.privilege)}</td></tr>`;
+    }).join("");
     const flagged = (item.competitors || []).some(c => c.flag);
     card.innerHTML = `
       <div class="month-head">
@@ -224,15 +231,10 @@ function renderHistory() {
           <h3>${item.month} 《${item.song}》 · ${item.form} · ${item.winner}</h3>
           <div class="meta">${item.team} · 官博 <a href="${item.link}" target="_blank" rel="noopener" style="color:var(--teal)">归属揭晓</a></div>
         </div>
-        <div class="meta">
-          <span class="pill">总分 ${fmt(item.score)}</span>
-          <span class="pill">星梦卡 ${fmt(item.star_cards)}</span>
-          <span class="pill">鸡腿 ${fmt(item.chicken_legs)}</span>
-        </div>
       </div>
       <div class="comp-table"><table>
-        <thead><tr><th>#</th><th>竞争者</th><th>队伍</th><th>当月计分</th><th>星梦卡</th><th>鸡腿</th></tr></thead>
-        <tbody>${comps || '<tr><td colspan="6" style="text-align:left;color:var(--faint)">暂无可靠竞争者数据</td></tr>'}</tbody>
+        <thead><tr><th>#</th><th>成员</th><th>队伍</th><th>当月计分</th><th>星梦卡</th><th>鸡腿</th><th>星梦值</th><th>门票</th><th>特权</th></tr></thead>
+        <tbody>${comps || '<tr><td colspan="9" style="text-align:left;color:var(--faint)">暂无可靠明细</td></tr>'}</tbody>
       </table></div>
       ${flagged ? '<div style="color:var(--gold);font-size:11px;margin-top:6px">* 估算高于冠军，可能跨月/OCR 误差</div>' : ''}`;
     root.appendChild(card);
