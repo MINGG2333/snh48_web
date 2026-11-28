@@ -12,6 +12,7 @@ from website.redblue_export import (
     ENTRIES_DAY_HEIGHT,
     ENTRIES_ROW_HEIGHT,
     PAD,
+    _day_label,
     _entry_price_text,
     _subsidy_rows,
     render_entries_png,
@@ -113,6 +114,10 @@ class RedblueEntriesExportLayoutTests(unittest.TestCase):
         priced = Image.open(io.BytesIO(priced_png)).convert("RGB")
         self.assertGreater(priced.size[0], plain.size[0])
 
+    def test_day_label_matches_scoring_timeline_format(self) -> None:
+        self.assertEqual(_day_label("2026-11-10"), "11月10日 周二")
+        self.assertEqual(_day_label("未标日期"), "未标日期")
+
     def test_subsidy_rows_sort_by_date_with_missing_date_last(self) -> None:
         rows = _subsidy_rows(
             [
@@ -141,7 +146,14 @@ class RedblueEntriesExportLayoutTests(unittest.TestCase):
             show_subsidy=True,
         )
         combined = Image.open(io.BytesIO(combined_png)).convert("RGB")
-        expected_extra = 74 + len(subsidies) * ENTRIES_ROW_HEIGHT + 14 + 16
+        # 11-10 两条、11-13 一条，按日期分组后与计分时间线的日头结构一致。
+        expected_extra = (
+            74
+            + (ENTRIES_DAY_HEIGHT + 2 * ENTRIES_ROW_HEIGHT + ENTRIES_DAY_GAP)
+            + (ENTRIES_DAY_HEIGHT + 1 * ENTRIES_ROW_HEIGHT + ENTRIES_DAY_GAP)
+            + 14
+            + 16
+        )
         self.assertEqual(combined.size[1] - plain.size[1], expected_extra)
 
     def test_subsidy_timeline_expands_for_long_nickname(self) -> None:

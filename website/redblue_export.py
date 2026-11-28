@@ -311,6 +311,16 @@ def _subsidy_rows(subsidies: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     )
 
 
+def _day_label(day: str) -> str:
+    text = str(day or "").strip()
+    try:
+        moment = dt.datetime.strptime(text[:10], "%Y-%m-%d")
+    except ValueError:
+        return text or "未标日期"
+    week = "一二三四五六日"[moment.weekday()]
+    return f"{moment.month}月{moment.day}日 周{week}"
+
+
 def _draw_subsidies(
     draw,
     top: int,
@@ -318,11 +328,17 @@ def _draw_subsidies(
     width: int = WIDTH,
     *,
     name_x: int,
-    amount_x: int,
+    money_x: int,
 ) -> int:
-    """补贴时间线：只展示日期、昵称、金额，放在计分时间线上方。"""
+    """补贴时间线：按日期分组，昵称和金额分别对齐计分时间线的昵称、分数列。"""
+    groups: "OrderedDict[str, list[dict[str, Any]]]" = OrderedDict()
+    for row in rows:
+        groups.setdefault(_subsidy_date(row), []).append(row)
     row_h = ENTRIES_ROW_HEIGHT
-    content_height = len(rows) * row_h
+    day_h = ENTRIES_DAY_HEIGHT
+    content_height = sum(
+        day_h + len(items) * row_h + ENTRIES_DAY_GAP for items in groups.values()
+    )
     section_bottom = top + 74 + content_height + 14
     draw.rounded_rectangle(
         [PAD, top, width - PAD, section_bottom], radius=CARD_RADIUS, fill=SECTION_BG
@@ -339,27 +355,37 @@ def _draw_subsidies(
         fill=FAINT,
         anchor="ra",
     )
-    draw.line([x0, top + 64, right, top + 64], fill=LINE, width=1)
 
     y = top + 74
-    date_font = _font(19)
-    name_font = _font(23, bold=True)
+    name_font = _font(24, bold=True)
     name_fallback = _fallback_for(name_font)
-    amount_font = _font(22, bold=True)
-    for row in rows:
-        center_y = y + row_h / 2
-        draw.text((x0, center_y), _subsidy_date(row), font=date_font, fill=SUBTITLE, anchor="lm")
-        _draw_text_fallback(
-            draw,
-            (name_x, center_y),
-            _display_text(_subsidy_name(row), name_font, name_fallback),
-            name_font,
-            name_fallback,
-            fill=NAME,
-            anchor="lm",
-        )
-        draw.text((amount_x, center_y), _money(row.get("amount")), font=amount_font, fill=TITLE, anchor="lm")
-        y += row_h
+    money_font = _font(22)
+    for day, items in groups.items():
+        draw.text((x0, y), _day_label(day), font=_font(27, bold=True), fill=TITLE, anchor="la")
+        draw.text((right, y + 7), f"{len(items)} 笔", font=_font(18), fill=FAINT, anchor="ra")
+        draw.line([x0, y + 36, right, y + 36], fill=LINE, width=1)
+        y += day_h
+        for row in items:
+            center_y = y + row_h / 2
+            _draw_text_fallback(
+                draw,
+                (name_x, center_y),
+                _display_text(_subsidy_name(row), name_font, name_fallback),
+                name_font,
+                name_fallback,
+                fill=NAME,
+                anchor="lm",
+            )
+            draw.text(
+                (money_x, center_y),
+                _money(row.get("amount")),
+                font=money_font,
+                fill=NAME,
+                anchor="lm",
+            )
+            y += row_h
+        draw.line([x0, y + 6, right, y + 6], fill=(240, 232, 245), width=1)
+        y += ENTRIES_DAY_GAP
     return section_bottom + 16
 
 
@@ -394,7 +420,6 @@ def _draw_entries(
     draw.text((x0 + 14, section_top + 10), "计分时间线", font=_font(32, bold=True), fill=TITLE, anchor="la")
     draw.text((right, section_top + 22), "按时间正序", font=_font(20), fill=FAINT, anchor="ra")
 
-    week = "一二三四五六日"
     y = section_top + 74
     time_font = _font(20)
     name_font = _font(24, bold=True)
@@ -406,13 +431,9 @@ def _draw_entries(
     business_note_font = _font(16)
     business_note_fallback = _fallback_for(business_note_font)
     for day, rows in groups.items():
-        try:
-            weekday = week[dt.datetime.strptime(day, "%Y-%m-%d").weekday()]
-        except ValueError:
-            weekday = ""
         draw.text(
             (x0, y),
-            f"{int(day[5:7])}月{int(day[8:10])}日 周{weekday}",
+            _day_label(day),
             font=_font(27, bold=True),
             fill=TITLE,
             anchor="la",
@@ -591,6 +612,14 @@ def render_entries_png(
             name_fallback,
         ) + (26 if item.get("warning") else 0)
         max_name_width = max(max_name_width, name_width)
+    for item in subsidy_rows:
+        name_width = _text_width_fallback(
+            measure,
+            _display_text(_subsidy_name(item), name_font, name_fallback),
+            name_font,
+            name_fallback,
+        )
+        max_name_width = max(max_name_width, name_width)
     source_offset = max(300, 70 + int(max_name_width) + 16)
     price_gap = 24
     max_score_width = 0
@@ -616,29 +645,17 @@ def render_entries_png(
         else 0
     )
     width = ENTRIES_WIDTH
-    subsidy_name_x = PAD + 20 + 120
-    subsidy_amount_x = subsidy_name_x
+    subsidy_name_x = PAD + 20 + 70
+    subsidy_money_x = PAD + 20 + source_offset + 100
     if subsidy_rows:
-        subsidy_name_font = _font(23, bold=True)
-        subsidy_name_fallback = _fallback_for(subsidy_name_font)
-        subsidy_amount_font = _font(22, bold=True)
-        subsidy_name_width = max(
-            _text_width_fallback(
-                measure,
-                _display_text(_subsidy_name(item), subsidy_name_font, subsidy_name_fallback),
-                subsidy_name_font,
-                subsidy_name_fallback,
-            )
+        subsidy_money_font = _font(22)
+        subsidy_money_width = max(
+            _text_width(measure, _money(item.get("amount")), subsidy_money_font)
             for item in subsidy_rows
         )
-        subsidy_amount_width = max(
-            _text_width(measure, _money(item.get("amount")), subsidy_amount_font)
-            for item in subsidy_rows
-        )
-        subsidy_amount_x = subsidy_name_x + int(subsidy_name_width) + 32
         width = max(
             width,
-            subsidy_amount_x + int(subsidy_amount_width) + (PAD + 20) + 1,
+            subsidy_money_x + int(subsidy_money_width) + (PAD + 20) + 1,
         )
     for item in items:
         business = _business_text(item)
@@ -695,7 +712,7 @@ def render_entries_png(
                 subsidy_rows,
                 width=width,
                 name_x=subsidy_name_x,
-                amount_x=subsidy_amount_x,
+                money_x=subsidy_money_x,
             )
         return _draw_entries(
             draw,
@@ -711,8 +728,18 @@ def render_entries_png(
     for item in items:
         day = str(item.get("source_time") or item.get("created_at") or "")[:10] or "未标日期"
         day_rows[day] = day_rows.get(day, 0) + 1
+    subsidy_day_rows: "OrderedDict[str, int]" = OrderedDict()
+    for item in subsidy_rows:
+        day = _subsidy_date(item)
+        subsidy_day_rows[day] = subsidy_day_rows.get(day, 0) + 1
     subsidy_height = (
-        74 + len(subsidy_rows) * ENTRIES_ROW_HEIGHT + 14 + 16
+        74
+        + sum(
+            ENTRIES_DAY_HEIGHT + count * ENTRIES_ROW_HEIGHT + ENTRIES_DAY_GAP
+            for count in subsidy_day_rows.values()
+        )
+        + 14
+        + 16
         if subsidy_rows
         else 0
     )
