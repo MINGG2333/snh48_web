@@ -1,11 +1,11 @@
 # /home/snh48_web 后台运行与同步状态
 
-## 2026-11-28 红蓝按条目导出隐藏“不含重复”筛选提示（待部署）
+## 2026-11-28 红蓝按条目导出隐藏“不含重复”筛选提示（双端已生效）
 
 - 需求：取消勾选“显示重复”后，按条目导出图顶部会出现“筛选：… · 不含重复”；这一项不需要在图里显示。
 - 代码：`website/redblue_ledger_api.py` 的 `_export_context()` 新增 `omit_duplicate_filter` 参数，按条目导出固定传 `True`，不再把“不含重复”拼进导出图筛选文案；其他筛选条件和时间段照常显示。按昵称汇总导出保持原行为，仍显示“不含重复”。
 - 验证：`tests.test_redblue_ledger_api` 80 项、`tests.test_redblue_export_layout` 9 项、`tests.test_redblue_ledger_template` 12 项通过（新增按条目隐藏、按昵称汇总保留的断言）；`py_compile` 通过。
-- 部署：待推送 GitHub 并同步腾讯云/阿里云。
+- 部署：网站 `415a69c` 已推 GitHub，腾讯云/阿里云均为该提交。腾讯云 `snh48-web-tencent-private.service` 重启后 active，MainPID `2371159`（23:27:33 CST）；阿里云 `snh48-web-aliyun-public.service` 重启后 active，MainPID `2369125`（23:27:45 CST）。腾讯云节点内 `include_duplicate=false` 导出 200（1037×16680），顶部只保留标题、时间段和“计分时间线”，不再显示“筛选：不含重复”。
 
 ## 2026-11-28 红蓝粉丝补贴日期校正（双端已生效）
 
