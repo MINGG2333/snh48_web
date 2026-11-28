@@ -253,6 +253,7 @@
       <div class="topbar-actions">
         <button class="btn" id="refreshBtn">刷新</button>
         <button class="btn" id="exportEntriesBtn">导出按条目</button>
+        <button class="btn" id="exportEntriesPriceBtn" title="在“送出了多少分”后增加实际分数单价列；没有单价的条目显示“不经过yyh”">导出按条目（含单价）</button>
         <button class="btn" id="exportSelectedNicknamesBtn" title="查看并复制当前勾选条目的昵称，按条目顺序，每行一个，不去重">查看选中昵称</button>
         <button class="btn" id="logoutBtn">退出</button>
       </div>
@@ -2970,14 +2971,18 @@
     }
   }
 
-  async function exportImage(kind) {
-    var button = kind === "summary" ? $("exportSummaryBtn") : $("exportEntriesBtn");
+  async function exportImage(kind, withPrice) {
+    var isSummary = kind === "summary";
+    var button = isSummary ? $("exportSummaryBtn") : (withPrice ? $("exportEntriesPriceBtn") : $("exportEntriesBtn"));
+    var label = isSummary ? "按昵称汇总" : (withPrice ? "按条目含单价" : "按条目");
     var originalText = button.textContent;
     button.disabled = true;
     button.textContent = "生成中…";
-    setStatus("正在生成" + (kind === "summary" ? "按昵称汇总" : "按条目") + "图片…");
+    setStatus("正在生成" + label + "图片…");
     try {
-      var response = await fetch("/api/redblue/export/" + kind + ".png?" + filterQuery(), {credentials: "same-origin", cache: "no-store"});
+      var query = filterQuery();
+      if (withPrice) query += "&with_price=true";
+      var response = await fetch("/api/redblue/export/" + kind + ".png?" + query, {credentials: "same-origin", cache: "no-store"});
       if (response.status === 401 || response.status === 403) { showLogin("登录已失效，请重新输入密码"); return; }
       if (!response.ok) {
         var body = await response.json().catch(function () { return {}; });
@@ -2987,7 +2992,7 @@
       var url = URL.createObjectURL(blob);
       var link = document.createElement("a");
       link.href = url;
-      link.download = "红蓝计分汇总_" + (kind === "summary" ? "按昵称汇总" : "按条目") + "_" + new Date().toISOString().slice(0,10) + ".png";
+      link.download = "红蓝计分汇总_" + label + "_" + new Date().toISOString().slice(0,10) + ".png";
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
     } catch (error) { showToast(error.message || "导出失败", true); }
@@ -3520,6 +3525,7 @@
     $("openFanModalBtn").addEventListener("click", openFanModal);
     $("fanMoreBar").addEventListener("click", openFanModal);
     $("exportEntriesBtn").addEventListener("click", function () { exportImage("entries"); });
+    $("exportEntriesPriceBtn").addEventListener("click", function () { exportImage("entries", true); });
     $("exportSelectedNicknamesBtn").addEventListener("click", openNicknameModal);
     $("copyNicknamesBtn").addEventListener("click", copyNicknames);
     $("addManualBtn").addEventListener("click", function () { openEntryModal(null, "manual"); });

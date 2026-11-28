@@ -6,6 +6,8 @@
 按条目导出最后一列显示选定业务名，仅业务名，多个业务用 + 连接；业务名固定显示在该笔兑换最早的分摊条目（第 1 条记录）上。
 登记兑换时填写了备注的，备注紧跟在业务名下方作为第二行显示（右对齐、字号更小），与业务名同一条记录；未填写备注时仍只显示一行。
 已标记重复的条目在按条目导出时，昵称列使用计分时的昵称（`raw_name`），方便与当时的礼物记录和代投明细核对；这些条目的业务列固定显示破折号。
+按条目导出支持第二种模式（`show_price=True`）：在“送出了 N 分”之后增加实际分数单价列，
+售价单价优先、重复条目回退外采单价；没有单价的条目显示“不经过yyh”。
 """
 from __future__ import annotations
 
@@ -247,12 +249,41 @@ def _entry_name(row: dict[str, Any]) -> str:
     return row.get("fan_name") or row.get("raw_name") or "未登记"
 
 
+def _entry_unit_price(row: dict[str, Any]) -> float | None:
+    """条目实际分数单价：应援会售价优先，重复条目回退对应供给批次的外采单价。"""
+    price = row.get("price")
+    if not isinstance(price, dict):
+        return None
+    for key in ("sale_avg", "external_avg"):
+        value = price.get(key)
+        if value is None:
+            continue
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        if number > 0:
+            return number
+    return None
+
+
+def _entry_price_text(row: dict[str, Any]) -> str:
+    """单价列文案；没有售价/外采单价的条目表示未经过应援会。"""
+    unit = _entry_unit_price(row)
+    if unit is None:
+        return "不经过yyh"
+    return f"¥{unit:.2f}/分"
+
+
 def _draw_entries(
     draw,
     top: int,
     entries: list[dict[str, Any]],
     width: int = WIDTH,
     source_offset: int = 300,
+    *,
+    show_price: bool = False,
+    price_x: int = 0,
 ) -> int:
     groups: "OrderedDict[str, list[dict[str, Any]]]" = OrderedDict()
     for entry in entries:
@@ -281,6 +312,7 @@ def _draw_entries(
     name_font = _font(24, bold=True)
     name_fallback = _fallback_for(name_font)
     score_font = _font(22)
+    price_font = _font(18)
     business_font = _font(18)
     business_fallback = _fallback_for(business_font)
     business_note_font = _font(16)
@@ -326,6 +358,15 @@ def _draw_entries(
                 fill=MUTED if row.get("duplicate") else NAME,
                 anchor="lm",
             )
+            if show_price:
+                unit = _entry_unit_price(row)
+                draw.text(
+                    (price_x, center_y),
+                    _entry_price_text(row),
+                    font=price_font,
+                    fill=FAINT if unit is None else SUBTITLE,
+                    anchor="lm",
+                )
             business = _business_text(row)
             business_note = _business_note(row) if business and business != "—" else ""
             if business:
@@ -434,6 +475,7 @@ def render_entries_png(
     period: str,
     filter_text: str = "",
     updated: str = "",
+    show_price: bool = False,
 ) -> bytes:
     items = list(entries)
     title = "红蓝计分汇总 · 按条目"
@@ -442,6 +484,8 @@ def render_entries_png(
     name_font = _font(24, bold=True)
     name_fallback = _fallback_for(name_font)
     score_font = _font(22)
+    price_font = _font(18)
+    price_fallback = _fallback_for(price_font)
     business_font = _font(18)
     business_fallback = _fallback_for(business_font)
     business_note_font = _font(16)
@@ -457,6 +501,29 @@ def render_entries_png(
         ) + (26 if item.get("warning") else 0)
         max_name_width = max(max_name_width, name_width)
     source_offset = max(300, 70 + int(max_name_width) + 16)
+    price_gap = 24
+    max_score_width = 0
+    max_price_width = 0
+    for item in items:
+        max_score_width = max(
+            max_score_width,
+            _text_width(measure, f"送出了 {_score(item.get('score'))} 分", score_font),
+        )
+        if show_price:
+            max_price_width = max(
+                max_price_width,
+                _text_width_fallback(
+                    measure,
+                    _entry_price_text(item),
+                    price_font,
+                    price_fallback,
+                ),
+            )
+    price_x = (
+        PAD + 20 + source_offset + 100 + int(max_score_width) + price_gap
+        if show_price
+        else 0
+    )
     width = ENTRIES_WIDTH
     for item in items:
         business = _business_text(item)
@@ -488,6 +555,15 @@ def render_entries_png(
             + _text_width(measure, score_text, score_font)
             + business_width
         )
+        if show_price:
+            required = max(
+                required,
+                price_x
+                + max_price_width
+                + price_gap
+                + business_width
+                + (PAD + 20),
+            )
         width = max(width, int(required) + 1)
     header_w = max(
         _text_width(measure, title, _font(50, bold=True)),
@@ -497,7 +573,15 @@ def render_entries_png(
     width = max(width, int(header_w))
 
     def body(draw, top, width):
-        return _draw_entries(draw, top, items, width=width, source_offset=source_offset)
+        return _draw_entries(
+            draw,
+            top,
+            items,
+            width=width,
+            source_offset=source_offset,
+            show_price=show_price,
+            price_x=price_x,
+        )
 
     day_rows: "OrderedDict[str, int]" = OrderedDict()
     for item in items:

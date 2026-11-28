@@ -3956,6 +3956,7 @@ def export_redblue_entries(
     sort: str = Query("time_asc"),
     include_duplicate: bool = Query(True),
     scores: str = Query(""),
+    with_price: bool = Query(False),
     _=Depends(verify_redblue_password),
 ):
     entries, summary, period, filter_text, updated, revision = _export_context(
@@ -3987,6 +3988,7 @@ def export_redblue_entries(
         sort=sort,
         include_duplicate=include_duplicate,
         scores=scores,
+        with_price=with_price,
     )
     png = _export_cache_get(cache_key)
     if png is None:
@@ -3998,10 +4000,12 @@ def export_redblue_entries(
             period=period,
             filter_text=filter_text,
             updated=updated,
+            show_price=with_price,
         )
         _export_cache_put(cache_key, png)
     stamp = datetime.now(BJ_TZ).strftime("%Y%m%d_%H%M")
-    return _export_response(png, f"redblue_entries_{stamp}.png")
+    suffix = "_price" if with_price else ""
+    return _export_response(png, f"redblue_entries{suffix}_{stamp}.png")
 
 
 # ── 写操作 ──────────────────────────────────────────────────────────────

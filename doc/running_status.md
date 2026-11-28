@@ -1,5 +1,12 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-11-28 红蓝按条目导出新增“含单价”第二模式（待部署）
+
+- 需求：`/business/redblue2026` 的“按条目导出”保留原版式，另增第二种模式；在“送出了 N 分”后增加实际分数单价列，没有单价的条目显示“不经过yyh”。
+- 代码：`website/redblue_export.py` 新增 `_entry_unit_price()`/`_entry_price_text()`（售价单价 `sale_avg` 优先，重复条目回退对应供给批次的外采单价 `external_avg`，两者都没有时输出“不经过yyh”）；`render_entries_png(show_price=...)` 按最长分数文本和单价文本计算固定列位与图片宽度，业务列仍右对齐。`website/redblue_ledger_api.py` 的 `/api/redblue/export/entries.png` 新增 `with_price=true` 参数并纳入独立缓存键。页面右上新增“导出按条目（含单价）”按钮，复用筛选条件；原“导出按条目”不变。
+- 验证：`tests.test_redblue_ledger_api` 79 项、`tests.test_redblue_export_layout` 5 项、`tests.test_redblue_ledger_template` 12 项通过；`py_compile`、页面内联脚本 `node --check`、`git diff --check` 通过。本地渲染样例确认单价列对齐、长业务名自动加宽、“不经过yyh”与单价同列显示。
+- 部署：待推送 GitHub 并同步腾讯云/阿里云。
+
 ## 2026-11-18 红蓝台账导出修复与提速（双端已生效）
 
 - 需求：`/business/redblue2026` 页面卡；点击“管理兑换”和导出图片耗时较长；按条目导出的最后一行文字背景覆盖不全。

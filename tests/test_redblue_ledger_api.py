@@ -2512,6 +2512,35 @@ class RedblueLedgerApiTests(unittest.TestCase):
         self.assertGreater(images["summary"].size[0], 500)
         self.assertEqual(images["entries"].size[0], 820)
 
+    def test_entries_export_with_price_column(self):
+        import io
+
+        from PIL import Image
+
+        from website import redblue_export
+
+        self.client.post(
+            "/api/redblue/entries",
+            headers=self.headers,
+            json={"raw_name": "Alice", "score": 6, "source": "association_manual"},
+        )
+        real = redblue_export.render_entries_png
+        with mock.patch.object(redblue_export, "render_entries_png", wraps=real) as render:
+            response = self.client.get(
+                "/api/redblue/export/entries.png?with_price=true", headers=self.headers
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "image/png")
+        self.assertIs(render.call_args.kwargs.get("show_price"), True)
+        image = Image.open(io.BytesIO(response.content))
+        self.assertGreaterEqual(image.size[0], 820)
+
+        # 不含单价模式仍走原版式和缓存键。
+        with mock.patch.object(redblue_export, "render_entries_png", wraps=real) as render:
+            plain = self.client.get("/api/redblue/export/entries.png", headers=self.headers)
+        self.assertEqual(plain.status_code, 200)
+        self.assertIs(render.call_args.kwargs.get("show_price"), False)
+
     def test_entries_export_is_cached_per_revision(self):
         from website import redblue_export
 

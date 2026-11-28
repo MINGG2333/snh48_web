@@ -12,6 +12,7 @@ from website.redblue_export import (
     ENTRIES_DAY_HEIGHT,
     ENTRIES_ROW_HEIGHT,
     PAD,
+    _entry_price_text,
     render_entries_png,
 )
 
@@ -78,6 +79,38 @@ class RedblueEntriesExportLayoutTests(unittest.TestCase):
         separator_y = last_row_top + ENTRIES_ROW_HEIGHT + 6
         self.assertLess(separator_y, section_bottom)
         self.assertEqual(image.getpixel((x, separator_y)), ENTRY_SEPARATOR)
+
+    def test_price_text_prefers_sale_unit_price(self) -> None:
+        self.assertEqual(
+            _entry_price_text({"price": {"sale_avg": 26.25, "external_avg": 28.4167}}),
+            "¥26.25/分",
+        )
+
+    def test_price_text_falls_back_to_external_unit_price(self) -> None:
+        self.assertEqual(
+            _entry_price_text({"price": {"external_avg": 28.4167}}),
+            "¥28.42/分",
+        )
+
+    def test_price_text_without_price_marks_not_through_fanclub(self) -> None:
+        self.assertEqual(_entry_price_text({"price": {}}), "不经过yyh")
+        self.assertEqual(_entry_price_text({}), "不经过yyh")
+
+    def test_price_column_keeps_business_name_separate(self) -> None:
+        entries = _entries(1, 1)
+        entries[0]["price"] = {"sale_avg": 20}
+        entries[0]["selected_business"] = "18-换口袋头像或背景两天"
+        plain = self._render(entries)
+        priced_png = render_entries_png(
+            entries,
+            summary={},
+            period="全部时间",
+            filter_text="",
+            updated="2026-11-17 20:00",
+            show_price=True,
+        )
+        priced = Image.open(io.BytesIO(priced_png)).convert("RGB")
+        self.assertGreater(priced.size[0], plain.size[0])
 
 
 if __name__ == "__main__":
