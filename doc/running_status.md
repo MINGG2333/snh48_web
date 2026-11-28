@@ -1,11 +1,11 @@
 # /home/snh48_web 后台运行与同步状态
 
-## 2026-11-28 红蓝按条目导出新增“含单价”第二模式（待部署）
+## 2026-11-28 红蓝按条目导出新增“含单价”第二模式（双端已生效）
 
 - 需求：`/business/redblue2026` 的“按条目导出”保留原版式，另增第二种模式；在“送出了 N 分”后增加实际分数单价列，没有单价的条目显示“不经过yyh”。
 - 代码：`website/redblue_export.py` 新增 `_entry_unit_price()`/`_entry_price_text()`（售价单价 `sale_avg` 优先，重复条目回退对应供给批次的外采单价 `external_avg`，两者都没有时输出“不经过yyh”）；`render_entries_png(show_price=...)` 按最长分数文本和单价文本计算固定列位与图片宽度，业务列仍右对齐。`website/redblue_ledger_api.py` 的 `/api/redblue/export/entries.png` 新增 `with_price=true` 参数并纳入独立缓存键。页面右上新增“导出按条目（含单价）”按钮，复用筛选条件；原“导出按条目”不变。
 - 验证：`tests.test_redblue_ledger_api` 79 项、`tests.test_redblue_export_layout` 5 项、`tests.test_redblue_ledger_template` 12 项通过；`py_compile`、页面内联脚本 `node --check`、`git diff --check` 通过。本地渲染样例确认单价列对齐、长业务名自动加宽、“不经过yyh”与单价同列显示。
-- 部署：待推送 GitHub 并同步腾讯云/阿里云。
+- 部署：网站 `bce6f08` 已推 GitHub，腾讯云/阿里云均为该提交。腾讯云 `snh48-web-tencent-private.service` 重启后 active，MainPID `2291738`（22:30:23 CST）；阿里云 `snh48-web-aliyun-public.service` 重启后 active，MainPID `2290815`（22:41:44 CST）。两端页面 200 且含“导出按条目（含单价）”按钮；节点内本地接口实测原“按条目”与 `with_price=true` 均返回 200，含单价图宽度分别为 1176px（腾讯云）/1188px（阿里云），比原版式 1037px/1043px 更宽；腾讯云生产图目视确认应援会条目显示 `¥26.25/分`、房间/直播条目显示“不经过yyh”。本机直连公网域名超时，公网验证以节点内 `127.0.0.1:8000` 为准。
 
 ## 2026-11-18 红蓝台账导出修复与提速（双端已生效）
 
