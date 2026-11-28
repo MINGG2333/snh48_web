@@ -2566,6 +2566,33 @@ class RedblueLedgerApiTests(unittest.TestCase):
         self.assertIs(render.call_args.kwargs.get("show_price"), False)
         self.assertIs(render.call_args.kwargs.get("show_subsidy"), False)
 
+    def test_entries_export_hides_duplicate_filter_note(self):
+        from website import redblue_export
+
+        self.client.post(
+            "/api/redblue/entries",
+            headers=self.headers,
+            json={"raw_name": "Alice", "score": 1},
+        )
+        real = redblue_export.render_entries_png
+        with mock.patch.object(redblue_export, "render_entries_png", wraps=real) as render:
+            response = self.client.get(
+                "/api/redblue/export/entries.png?include_duplicate=false",
+                headers=self.headers,
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("不含重复", render.call_args.kwargs.get("filter_text", ""))
+
+        # 按昵称汇总仍保留“不含重复”提示。
+        real_summary = redblue_export.render_summary_png
+        with mock.patch.object(redblue_export, "render_summary_png", wraps=real_summary) as render:
+            summary = self.client.get(
+                "/api/redblue/export/summary.png?include_duplicate=false",
+                headers=self.headers,
+            )
+        self.assertEqual(summary.status_code, 200)
+        self.assertIn("不含重复", render.call_args.kwargs.get("filter_text", ""))
+
     def test_entries_export_is_cached_per_revision(self):
         from website import redblue_export
 

@@ -3785,6 +3785,7 @@ def _export_context(
     sort: str,
     include_duplicate: bool,
     scores: str = "",
+    omit_duplicate_filter: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, Any], str, str, str, str]:
     date_from = _norm_date(date_from)
     date_to = _norm_date(date_to)
@@ -3842,7 +3843,7 @@ def _export_context(
         filters.append("关键词：" + keyword)
     if parsed_scores:
         filters.append("分数：" + "、".join(_format_score(value) for value in sorted(parsed_scores)))
-    if not include_duplicate:
+    if not include_duplicate and not omit_duplicate_filter:
         filters.append("不含重复")
     updated = max((item.get("source_time") or item.get("created_at") or "" for item in entries), default="")[:16]
     revision = str(
@@ -3990,6 +3991,7 @@ def export_redblue_entries(
         sort=sort,
         include_duplicate=include_duplicate,
         scores=scores,
+        omit_duplicate_filter=True,
     )
     finance = _finance_document() if with_subsidy else {}
     cache_key = _export_cache_key(
