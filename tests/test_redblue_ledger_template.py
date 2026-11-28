@@ -14,13 +14,18 @@ class RedblueLedgerTemplateTests(unittest.TestCase):
             self.skipTest("redblue 页面未在当前工作区")
         self.source = TEMPLATE.read_text(encoding="utf-8")
 
-    def test_entries_price_export_entry_points_exist(self) -> None:
-        self.assertIn('id="exportEntriesPriceBtn"', self.source)
+    def test_entries_export_mode_modal_entry_points_exist(self) -> None:
+        self.assertNotIn('id="exportEntriesPriceBtn"', self.source)
+        self.assertIn('id="exportEntriesModal"', self.source)
+        self.assertIn('id="exportWithPrice"', self.source)
+        self.assertIn('id="exportWithSubsidy"', self.source)
+        self.assertIn('id="exportEntriesConfirmBtn"', self.source)
         self.assertIn(
-            '$("exportEntriesPriceBtn").addEventListener("click", function () { exportImage("entries", true); });',
+            '$("exportEntriesBtn").addEventListener("click", openExportEntriesModal);',
             self.source,
         )
         self.assertIn('query += "&with_price=true";', self.source)
+        self.assertIn('query += "&with_subsidy=true";', self.source)
         self.assertIn("不经过yyh", self.source)
 
     def test_batch_proxy_detail_entry_points_exist(self) -> None:

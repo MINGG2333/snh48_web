@@ -1,5 +1,12 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-11-28 红蓝按条目导出改为模式选择并新增补贴时间线（待部署）
+
+- 需求：不再用并列的“导出按条目 / 导出按条目（含单价）”两个按钮；点“导出按条目”先选模式，可分别勾选是否包含单价列、是否包含补贴时间线；补贴时间线放在计分时间线上方，只显示日期、昵称、金额。
+- 代码：`website/templates/redblue_ledger_2026.html` 新增 `exportEntriesModal`（两个复选框 + 导出按钮），原两个按钮合并为一个，选择在当前页面会话内保留；导出请求按需带 `with_price=true` / `with_subsidy=true`。`website/redblue_export.py` 新增 `_draw_subsidies()` 与补贴日期/昵称/金额辅助函数，补贴卡片固定画在计分卡片上方，日期正序、无日期记录排最后；图片宽度同时按补贴昵称和金额扩展。`website/redblue_ledger_api.py` 的 `/api/redblue/export/entries.png` 新增 `with_subsidy` 参数；`_finance_document()` 为补贴记录补充 `date`（优先显式字段，历史数据从 `note` 开头的 `YYYY-MM-DD` 解析）。
+- 验证：`tests.test_redblue_ledger_api` 79 项、`tests.test_redblue_export_layout` 8 项、`tests.test_redblue_ledger_template` 12 项通过；`py_compile`、页面内联脚本 `node --check`、`git diff --check` 通过。本地渲染样例确认补贴卡片位于计分卡片上方、日期/昵称/金额对齐，长昵称自动加宽。
+- 部署：待推送 GitHub 并同步腾讯云/阿里云。
+
 ## 2026-11-28 红蓝按条目导出新增“含单价”第二模式（双端已生效）
 
 - 需求：`/business/redblue2026` 的“按条目导出”保留原版式，另增第二种模式；在“送出了 N 分”后增加实际分数单价列，没有单价的条目显示“不经过yyh”。

@@ -6,8 +6,9 @@
 按条目导出最后一列显示选定业务名，仅业务名，多个业务用 + 连接；业务名固定显示在该笔兑换最早的分摊条目（第 1 条记录）上。
 登记兑换时填写了备注的，备注紧跟在业务名下方作为第二行显示（右对齐、字号更小），与业务名同一条记录；未填写备注时仍只显示一行。
 已标记重复的条目在按条目导出时，昵称列使用计分时的昵称（`raw_name`），方便与当时的礼物记录和代投明细核对；这些条目的业务列固定显示破折号。
-按条目导出支持第二种模式（`show_price=True`）：在“送出了 N 分”之后增加实际分数单价列，
-售价单价优先、重复条目回退外采单价；没有单价的条目显示“不经过yyh”。
+按条目导出支持可选模式：`show_price=True` 在“送出了 N 分”之后增加实际分数单价列
+（售价单价优先、重复条目回退外采单价，没有单价的条目显示“不经过yyh”）；
+`show_subsidy=True` 在计分时间线上方增加补贴时间线（只显示日期、昵称、金额）。
 """
 from __future__ import annotations
 
@@ -275,6 +276,93 @@ def _entry_price_text(row: dict[str, Any]) -> str:
     return f"¥{unit:.2f}/分"
 
 
+def _subsidy_amount(value: Any) -> float:
+    try:
+        return float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _money(value: Any) -> str:
+    return f"¥{_subsidy_amount(value):.2f}"
+
+
+def _subsidy_date(row: dict[str, Any]) -> str:
+    value = str(row.get("date") or "").strip()
+    return value[:10] if value else "未标日期"
+
+
+def _subsidy_name(row: dict[str, Any]) -> str:
+    name = str(row.get("name") or "").strip()
+    if not name:
+        name = str(row.get("public_name") or "").strip()
+    return name or "未登记"
+
+
+def _subsidy_rows(subsidies: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """补贴按日期正序；没有日期的记录排在最后，同日期保持原始录入顺序。"""
+    rows = [item for item in subsidies if isinstance(item, dict)]
+    return sorted(
+        rows,
+        key=lambda item: (
+            not str(item.get("date") or "").strip(),
+            str(item.get("date") or "").strip(),
+        ),
+    )
+
+
+def _draw_subsidies(
+    draw,
+    top: int,
+    rows: list[dict[str, Any]],
+    width: int = WIDTH,
+    *,
+    name_x: int,
+    amount_x: int,
+) -> int:
+    """补贴时间线：只展示日期、昵称、金额，放在计分时间线上方。"""
+    row_h = ENTRIES_ROW_HEIGHT
+    content_height = len(rows) * row_h
+    section_bottom = top + 74 + content_height + 14
+    draw.rounded_rectangle(
+        [PAD, top, width - PAD, section_bottom], radius=CARD_RADIUS, fill=SECTION_BG
+    )
+    x0 = PAD + 20
+    right = width - PAD - 20
+    draw.rounded_rectangle([x0, top + 16, x0 + 5, top + 48], radius=2, fill=(139, 108, 201))
+    draw.text((x0 + 14, top + 10), "补贴时间线", font=_font(32, bold=True), fill=TITLE, anchor="la")
+    total = sum(_subsidy_amount(item.get("amount")) for item in rows)
+    draw.text(
+        (right, top + 22),
+        f"共 {len(rows)} 笔 · 合计 {_money(total)}",
+        font=_font(20),
+        fill=FAINT,
+        anchor="ra",
+    )
+    draw.line([x0, top + 64, right, top + 64], fill=LINE, width=1)
+
+    y = top + 74
+    date_font = _font(19)
+    name_font = _font(23, bold=True)
+    name_fallback = _fallback_for(name_font)
+    amount_font = _font(22, bold=True)
+    for row in rows:
+        center_y = y + row_h / 2
+        draw.text((x0, center_y), _subsidy_date(row), font=date_font, fill=SUBTITLE, anchor="lm")
+        _draw_text_fallback(
+            draw,
+            (name_x, center_y),
+            _display_text(_subsidy_name(row), name_font, name_fallback),
+            name_font,
+            name_fallback,
+            fill=NAME,
+            anchor="lm",
+        )
+        draw.text((amount_x, center_y), _money(row.get("amount")), font=amount_font, fill=TITLE, anchor="lm")
+        y += row_h
+    return section_bottom + 16
+
+
 def _draw_entries(
     draw,
     top: int,
@@ -476,8 +564,11 @@ def render_entries_png(
     filter_text: str = "",
     updated: str = "",
     show_price: bool = False,
+    subsidies: Iterable[dict[str, Any]] = (),
+    show_subsidy: bool = False,
 ) -> bytes:
     items = list(entries)
+    subsidy_rows = _subsidy_rows(subsidies) if show_subsidy else []
     title = "红蓝计分汇总 · 按条目"
     Image, ImageDraw, _ = _pil()
     measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
@@ -525,6 +616,30 @@ def render_entries_png(
         else 0
     )
     width = ENTRIES_WIDTH
+    subsidy_name_x = PAD + 20 + 120
+    subsidy_amount_x = subsidy_name_x
+    if subsidy_rows:
+        subsidy_name_font = _font(23, bold=True)
+        subsidy_name_fallback = _fallback_for(subsidy_name_font)
+        subsidy_amount_font = _font(22, bold=True)
+        subsidy_name_width = max(
+            _text_width_fallback(
+                measure,
+                _display_text(_subsidy_name(item), subsidy_name_font, subsidy_name_fallback),
+                subsidy_name_font,
+                subsidy_name_fallback,
+            )
+            for item in subsidy_rows
+        )
+        subsidy_amount_width = max(
+            _text_width(measure, _money(item.get("amount")), subsidy_amount_font)
+            for item in subsidy_rows
+        )
+        subsidy_amount_x = subsidy_name_x + int(subsidy_name_width) + 32
+        width = max(
+            width,
+            subsidy_amount_x + int(subsidy_amount_width) + (PAD + 20) + 1,
+        )
     for item in items:
         business = _business_text(item)
         business_note = _business_note(item) if business and business != "—" else ""
@@ -573,6 +688,15 @@ def render_entries_png(
     width = max(width, int(header_w))
 
     def body(draw, top, width):
+        if subsidy_rows:
+            top = _draw_subsidies(
+                draw,
+                top,
+                subsidy_rows,
+                width=width,
+                name_x=subsidy_name_x,
+                amount_x=subsidy_amount_x,
+            )
         return _draw_entries(
             draw,
             top,
@@ -587,8 +711,14 @@ def render_entries_png(
     for item in items:
         day = str(item.get("source_time") or item.get("created_at") or "")[:10] or "未标日期"
         day_rows[day] = day_rows.get(day, 0) + 1
+    subsidy_height = (
+        74 + len(subsidy_rows) * ENTRIES_ROW_HEIGHT + 14 + 16
+        if subsidy_rows
+        else 0
+    )
     estimated = (
-        280
+        subsidy_height
+        + 280
         + sum(
             ENTRIES_DAY_HEIGHT + count * ENTRIES_ROW_HEIGHT + ENTRIES_DAY_GAP
             for count in day_rows.values()

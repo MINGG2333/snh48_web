@@ -2001,7 +2001,14 @@ def _finance_document() -> dict[str, Any]:
     try:
         stat = path.stat()
     except OSError:
-        return {"stage": "", "income": [], "expenses": [], "subsidies": [], "summary": {}}
+        return {
+            "stage": "",
+            "revision": "",
+            "income": [],
+            "expenses": [],
+            "subsidies": [],
+            "summary": {},
+        }
     signature = (str(path), stat.st_mtime_ns, stat.st_size)
     cached = _FINANCE_CACHE.get("value")
     if cached is not None and _FINANCE_CACHE.get("signature") == signature:
@@ -2038,12 +2045,20 @@ def _finance_document() -> dict[str, Any]:
     for item in payload.get("subsidies") if isinstance(payload.get("subsidies"), list) else []:
         if not isinstance(item, dict):
             continue
+        note = _clean(item.get("note"), 200)
+        # 历史补贴数据把日期写在备注开头（如“2026-11-10 微信转账”）；
+        # 有显式 date 字段时优先使用，供导出补贴时间线排序和展示。
+        date_text = _clean(item.get("date"), 32)
+        if not date_text:
+            match = re.search(r"(\d{4}-\d{2}-\d{2})", note)
+            date_text = match.group(1) if match else ""
         subsidies.append(
             {
                 "name": _clean(item.get("name"), 120),
                 "public_name": _clean(item.get("public_name"), 120),
+                "date": date_text,
                 "amount": round(_to_float(item.get("amount"), 0.0), 2),
-                "note": _clean(item.get("note"), 200),
+                "note": note,
                 "price_support": bool(item.get("price_support")),
             }
         )
@@ -2069,6 +2084,8 @@ def _finance_document() -> dict[str, Any]:
         "stage": _clean(payload.get("stage"), 40),
         "cutoff": _clean(payload.get("cutoff"), 32),
         "updated_at": _clean(payload.get("updated_at"), 32),
+        # 导出缓存用：补贴文件变化（内容或 mtime）时使含补贴的导出图失效。
+        "revision": f"{stat.st_mtime_ns}:{stat.st_size}",
         "income": income,
         "expenses": expenses,
         "subsidies": subsidies,
@@ -3957,6 +3974,7 @@ def export_redblue_entries(
     include_duplicate: bool = Query(True),
     scores: str = Query(""),
     with_price: bool = Query(False),
+    with_subsidy: bool = Query(False),
     _=Depends(verify_redblue_password),
 ):
     entries, summary, period, filter_text, updated, revision = _export_context(
@@ -3973,6 +3991,7 @@ def export_redblue_entries(
         include_duplicate=include_duplicate,
         scores=scores,
     )
+    finance = _finance_document() if with_subsidy else {}
     cache_key = _export_cache_key(
         "entries",
         revision,
@@ -3989,11 +4008,14 @@ def export_redblue_entries(
         include_duplicate=include_duplicate,
         scores=scores,
         with_price=with_price,
+        with_subsidy=with_subsidy,
+        finance_revision=finance.get("revision", ""),
     )
     png = _export_cache_get(cache_key)
     if png is None:
         from website.redblue_export import render_entries_png
 
+        subsidies = finance.get("subsidies") or []
         png = render_entries_png(
             entries,
             summary=summary,
@@ -4001,10 +4023,12 @@ def export_redblue_entries(
             filter_text=filter_text,
             updated=updated,
             show_price=with_price,
+            subsidies=subsidies,
+            show_subsidy=with_subsidy,
         )
         _export_cache_put(cache_key, png)
     stamp = datetime.now(BJ_TZ).strftime("%Y%m%d_%H%M")
-    suffix = "_price" if with_price else ""
+    suffix = ("_price" if with_price else "") + ("_subsidy" if with_subsidy else "")
     return _export_response(png, f"redblue_entries{suffix}_{stamp}.png")
 
 

@@ -252,8 +252,7 @@
       </div>
       <div class="topbar-actions">
         <button class="btn" id="refreshBtn">刷新</button>
-        <button class="btn" id="exportEntriesBtn">导出按条目</button>
-        <button class="btn" id="exportEntriesPriceBtn" title="在“送出了多少分”后增加实际分数单价列；没有单价的条目显示“不经过yyh”">导出按条目（含单价）</button>
+        <button class="btn" id="exportEntriesBtn" title="选择是否包含单价列和补贴时间线后导出">导出按条目</button>
         <button class="btn" id="exportSelectedNicknamesBtn" title="查看并复制当前勾选条目的昵称，按条目顺序，每行一个，不去重">查看选中昵称</button>
         <button class="btn" id="logoutBtn">退出</button>
       </div>
@@ -508,6 +507,22 @@
     <div class="modal-actions">
       <button class="btn" data-close="nicknameModal">关闭</button>
       <button class="btn primary" id="copyNicknamesBtn">复制</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="exportEntriesModal">
+  <div class="modal-backdrop" data-close="exportEntriesModal"></div>
+  <div class="modal-card">
+    <h2>导出按条目</h2>
+    <div class="sub">计分时间线沿用当前筛选条件；补贴时间线显示全部补贴记录。</div>
+    <div style="display:grid;gap:10px;margin-bottom:16px;">
+      <label class="check"><input id="exportWithPrice" type="checkbox"> 包含单价列（没有单价的条目显示“不经过yyh”）</label>
+      <label class="check"><input id="exportWithSubsidy" type="checkbox"> 包含补贴时间线（放在计分时间线上方，只显示日期、昵称、金额）</label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" data-close="exportEntriesModal">取消</button>
+      <button class="btn primary" id="exportEntriesConfirmBtn" type="button">导出</button>
     </div>
   </div>
 </div>
@@ -2971,10 +2986,30 @@
     }
   }
 
-  async function exportImage(kind, withPrice) {
+  var exportEntryOptions = {withPrice: false, withSubsidy: false};
+
+  function openExportEntriesModal() {
+    $("exportWithPrice").checked = exportEntryOptions.withPrice;
+    $("exportWithSubsidy").checked = exportEntryOptions.withSubsidy;
+    $("exportEntriesModal").classList.remove("hidden");
+  }
+
+  function confirmExportEntries() {
+    exportEntryOptions.withPrice = $("exportWithPrice").checked;
+    exportEntryOptions.withSubsidy = $("exportWithSubsidy").checked;
+    $("exportEntriesModal").classList.add("hidden");
+    exportImage("entries", exportEntryOptions);
+  }
+
+  async function exportImage(kind, options) {
+    options = options || {};
     var isSummary = kind === "summary";
-    var button = isSummary ? $("exportSummaryBtn") : (withPrice ? $("exportEntriesPriceBtn") : $("exportEntriesBtn"));
-    var label = isSummary ? "按昵称汇总" : (withPrice ? "按条目含单价" : "按条目");
+    var withPrice = !isSummary && Boolean(options.withPrice);
+    var withSubsidy = !isSummary && Boolean(options.withSubsidy);
+    var button = isSummary ? $("exportSummaryBtn") : $("exportEntriesBtn");
+    var label = isSummary ? "按昵称汇总" : "按条目";
+    if (withPrice) label += "含单价";
+    if (withSubsidy) label += "含补贴";
     var originalText = button.textContent;
     button.disabled = true;
     button.textContent = "生成中…";
@@ -2982,6 +3017,7 @@
     try {
       var query = filterQuery();
       if (withPrice) query += "&with_price=true";
+      if (withSubsidy) query += "&with_subsidy=true";
       var response = await fetch("/api/redblue/export/" + kind + ".png?" + query, {credentials: "same-origin", cache: "no-store"});
       if (response.status === 401 || response.status === 403) { showLogin("登录已失效，请重新输入密码"); return; }
       if (!response.ok) {
@@ -3524,8 +3560,8 @@
     });
     $("openFanModalBtn").addEventListener("click", openFanModal);
     $("fanMoreBar").addEventListener("click", openFanModal);
-    $("exportEntriesBtn").addEventListener("click", function () { exportImage("entries"); });
-    $("exportEntriesPriceBtn").addEventListener("click", function () { exportImage("entries", true); });
+    $("exportEntriesBtn").addEventListener("click", openExportEntriesModal);
+    $("exportEntriesConfirmBtn").addEventListener("click", confirmExportEntries);
     $("exportSelectedNicknamesBtn").addEventListener("click", openNicknameModal);
     $("copyNicknamesBtn").addEventListener("click", copyNicknames);
     $("addManualBtn").addEventListener("click", function () { openEntryModal(null, "manual"); });

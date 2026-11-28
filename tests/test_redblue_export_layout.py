@@ -13,6 +13,7 @@ from website.redblue_export import (
     ENTRIES_ROW_HEIGHT,
     PAD,
     _entry_price_text,
+    _subsidy_rows,
     render_entries_png,
 )
 
@@ -111,6 +112,53 @@ class RedblueEntriesExportLayoutTests(unittest.TestCase):
         )
         priced = Image.open(io.BytesIO(priced_png)).convert("RGB")
         self.assertGreater(priced.size[0], plain.size[0])
+
+    def test_subsidy_rows_sort_by_date_with_missing_date_last(self) -> None:
+        rows = _subsidy_rows(
+            [
+                {"name": "B", "date": "2026-11-13", "amount": 2},
+                {"name": "C", "date": "", "amount": 3},
+                {"name": "A", "date": "2026-11-10", "amount": 1},
+            ]
+        )
+        self.assertEqual([row["name"] for row in rows], ["A", "B", "C"])
+
+    def test_subsidy_timeline_is_added_above_scoring_timeline(self) -> None:
+        entries = _entries(1, 2)
+        plain = self._render(entries)
+        subsidies = [
+            {"name": "PT2", "date": "2026-11-10", "amount": 2187.5},
+            {"name": "徐某人", "date": "2026-11-10", "amount": 1500},
+            {"name": "PT2", "date": "2026-11-13", "amount": 2500},
+        ]
+        combined_png = render_entries_png(
+            entries,
+            summary={},
+            period="全部时间",
+            filter_text="",
+            updated="2026-11-17 20:00",
+            subsidies=subsidies,
+            show_subsidy=True,
+        )
+        combined = Image.open(io.BytesIO(combined_png)).convert("RGB")
+        expected_extra = 74 + len(subsidies) * ENTRIES_ROW_HEIGHT + 14 + 16
+        self.assertEqual(combined.size[1] - plain.size[1], expected_extra)
+
+    def test_subsidy_timeline_expands_for_long_nickname(self) -> None:
+        entries = _entries(1, 1)
+        plain = self._render(entries)
+        long_name = "补贴昵称" * 10
+        combined_png = render_entries_png(
+            entries,
+            summary={},
+            period="全部时间",
+            filter_text="",
+            updated="2026-11-17 20:00",
+            subsidies=[{"name": long_name, "date": "2026-11-10", "amount": 100}],
+            show_subsidy=True,
+        )
+        combined = Image.open(io.BytesIO(combined_png)).convert("RGB")
+        self.assertGreater(combined.size[0], plain.size[0])
 
 
 if __name__ == "__main__":

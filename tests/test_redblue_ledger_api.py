@@ -122,7 +122,14 @@ class RedblueLedgerApiTests(unittest.TestCase):
                         {"label": "粉丝补贴", "amount": 10.0, "note": ""},
                     ],
                     "expenses": [{"label": "鸡腿采购", "amount": 60.0, "detail": ""}],
-                    "subsidies": [{"name": "测试粉丝", "public_name": "测**", "amount": 10.0, "note": ""}],
+                    "subsidies": [
+                        {
+                            "name": "测试粉丝",
+                            "public_name": "测**",
+                            "amount": 10.0,
+                            "note": "2026-11-10 微信转账",
+                        }
+                    ],
                 },
                 ensure_ascii=False,
             ),
@@ -2101,6 +2108,7 @@ class RedblueLedgerApiTests(unittest.TestCase):
         self.assertEqual(data["summary"]["expense_total"], 60.0)
         self.assertEqual(data["summary"]["balance"], 50.0)
         self.assertFalse(data["summary"]["subsidy_pending"])
+        self.assertEqual(data["subsidies"][0]["date"], "2026-11-10")
 
     def test_manual_association_chicken_is_priced_at_28_per_point(self):
         entry = {
@@ -2512,7 +2520,7 @@ class RedblueLedgerApiTests(unittest.TestCase):
         self.assertGreater(images["summary"].size[0], 500)
         self.assertEqual(images["entries"].size[0], 820)
 
-    def test_entries_export_with_price_column(self):
+    def test_entries_export_with_price_and_subsidy_modes(self):
         import io
 
         from PIL import Image
@@ -2532,14 +2540,31 @@ class RedblueLedgerApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["content-type"], "image/png")
         self.assertIs(render.call_args.kwargs.get("show_price"), True)
+        self.assertIs(render.call_args.kwargs.get("show_subsidy"), False)
         image = Image.open(io.BytesIO(response.content))
         self.assertGreaterEqual(image.size[0], 820)
 
-        # 不含单价模式仍走原版式和缓存键。
+        with mock.patch.object(redblue_export, "render_entries_png", wraps=real) as render:
+            combined = self.client.get(
+                "/api/redblue/export/entries.png?with_price=true&with_subsidy=true",
+                headers=self.headers,
+            )
+        self.assertEqual(combined.status_code, 200)
+        kwargs = render.call_args.kwargs
+        self.assertIs(kwargs.get("show_price"), True)
+        self.assertIs(kwargs.get("show_subsidy"), True)
+        self.assertEqual(kwargs["subsidies"][0]["date"], "2026-11-10")
+        self.assertGreater(
+            Image.open(io.BytesIO(combined.content)).size[1],
+            image.size[1],
+        )
+
+        # 两个选项都不选时仍走原版式和缓存键。
         with mock.patch.object(redblue_export, "render_entries_png", wraps=real) as render:
             plain = self.client.get("/api/redblue/export/entries.png", headers=self.headers)
         self.assertEqual(plain.status_code, 200)
         self.assertIs(render.call_args.kwargs.get("show_price"), False)
+        self.assertIs(render.call_args.kwargs.get("show_subsidy"), False)
 
     def test_entries_export_is_cached_per_revision(self):
         from website import redblue_export
