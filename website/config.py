@@ -525,14 +525,14 @@ REDBLUE_WEIDIAN_ITEM_IDS = [
     value.strip()
     for value in os.getenv(
         "REDBLUE_WEIDIAN_ITEM_IDS",
-        f"{REDBLUE_WEIDIAN_ITEM_ID},7889970560,7898427979",
+        f"{REDBLUE_WEIDIAN_ITEM_ID},7889970560,7898427979,7919515796",
     ).split(",")
     if value.strip()
 ]
 # 微店计分商品默认计分方式：弦月回响是计分卡，其余计分商品默认鸡腿。
 REDBLUE_WEIDIAN_CARD_ITEM_IDS = os.getenv(
     "REDBLUE_WEIDIAN_CARD_ITEM_IDS",
-    "7898427979",
+    "7898427979,7919515796",
 )
 REDBLUE_WEIDIAN_CARD_ITEM_KEYWORDS = os.getenv(
     "REDBLUE_WEIDIAN_CARD_ITEM_KEYWORDS",

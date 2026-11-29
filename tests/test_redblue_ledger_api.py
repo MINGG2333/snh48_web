@@ -2152,6 +2152,15 @@ class RedblueLedgerApiTests(unittest.TestCase):
         )
         self.assertEqual(
             api._weidian_scoring_method(
+                {
+                    "item_id": "7919515796",
+                    "item_name": "【陈嘉仪·红蓝歌会】红蓝1分弦月回响礼物",
+                }
+            ),
+            "计分卡",
+        )
+        self.assertEqual(
+            api._weidian_scoring_method(
                 {"item_name": "【陈嘉仪·红蓝歌会】红蓝1分弦月回响礼物（第一阶段）"}
             ),
             "计分卡",
