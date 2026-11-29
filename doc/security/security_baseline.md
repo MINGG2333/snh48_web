@@ -5,6 +5,8 @@
 > 适用范围：代码库中的 `deploy/nginx.conf`、`deploy/nginx-aliyun.conf`、FastAPI 后端、静态前端资源和部署维护流程。
 >
 > 重要说明：本文件记录的是当前代码库目标安全状态。线上是否已经生效，必须以服务器实际配置、Nginx reload 状态和 `curl` 验证结果为准。
+>
+> 跨节点共享状态桥的 key、强制命令和验证方式见 `doc/security/shared_state_bridge.md`。
 
 ## 已实施措施
 
