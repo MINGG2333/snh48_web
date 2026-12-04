@@ -882,6 +882,79 @@ def _append_sent(entry: dict[str, Any]) -> None:
     _append_jsonl(_state_path("sent.jsonl"), entry, SENT_LOG_MAX_BYTES)
 
 
+def _sent_records() -> dict[str, dict[str, Any]]:
+    """Return the latest local send-log record per message id (newest last)."""
+    path = _state_path("sent.jsonl")
+    records: dict[str, dict[str, Any]] = {}
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                msg_id = str(row.get("msg_id_client") or "")
+                if not msg_id:
+                    continue
+                if str(row.get("account_id") or "") not in ("", ACCOUNT_ID):
+                    continue
+                if str(row.get("channel_id") or "") not in ("", CHANNEL_ID):
+                    continue
+                records[msg_id] = row
+    except OSError:
+        return {}
+    return records
+
+
+def _sent_message_time(row: dict[str, Any]) -> int:
+    try:
+        value = int(row.get("msg_time") or 0)
+    except (TypeError, ValueError):
+        value = 0
+    if value > 0:
+        return value
+    text = str(row.get("at") or "").strip()
+    if not text:
+        return 0
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return 0
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=BJ_TZ)
+    return int(parsed.timestamp() * 1000)
+
+
+def _recent_sent_messages(limit: int = 10) -> list[dict[str, Any]]:
+    records = _sent_records()
+    rows = [
+        row for row in records.values()
+        if str(row.get("status") or "") == "sent"
+    ]
+    rows.sort(key=lambda row: str(row.get("at") or ""), reverse=True)
+    result = []
+    for row in rows[:limit]:
+        result.append(
+            {
+                "id": str(row.get("msg_id_client") or ""),
+                "msg_time": _sent_message_time(row),
+                "time": str(row.get("at") or ""),
+                "sender_id": ACCOUNT_ID,
+                "sender_name": ACCOUNT_NAME,
+                "type": "TEXT",
+                "text": str(row.get("text") or row.get("text_preview") or ""),
+                "media_url": "",
+                "is_account": True,
+            }
+        )
+    return result
+
+
 def _send_text(text: str, *, source: str, msg_id_client: str | None = None) -> dict[str, Any]:
     msg_id = msg_id_client or uuid.uuid4().hex
     started = _now_iso()
@@ -939,6 +1012,7 @@ def _send_text(text: str, *, source: str, msg_id_client: str | None = None) -> d
         "server_id": SERVER_ID,
         "msg_id_client": msg_id,
         "msg_id_server": str(result.get("msg_id_server") or ""),
+        "msg_time": int(result.get("time") or 0),
         "text": text,
         "text_preview": " ".join(text.split())[:240],
         "text_length": len(text),
@@ -1289,15 +1363,7 @@ def history(response: Response, _=Depends(require_auth)):
 @router.get("/own-messages")
 def own_messages(response: Response, _=Depends(require_auth)):
     _no_store(response)
-    try:
-        normalised = [
-            row for row in _history_messages(50) if row["is_account"]
-        ][-10:]
-    except BridgeUnavailable as exc:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
-    except BridgeError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
-    return {"messages": normalised, "target": _target()}
+    return {"messages": _recent_sent_messages(10), "target": _target()}
 
 
 class SendRequest(BaseModel):
@@ -1351,34 +1417,65 @@ def delete_own_message(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="消息 ID 无效")
     if payload.msg_time <= 0:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="消息时间无效")
-    try:
-        recent = _history_messages(50)
-    except BridgeUnavailable as exc:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
-    except BridgeError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
-    owned = next(
-        (
-            row
-            for row in recent
-            if row["id"] == msg_id and row["sender_id"] == ACCOUNT_ID
-        ),
-        None,
-    )
+    sent_record = _sent_records().get(msg_id)
+    if sent_record and str(sent_record.get("status") or "") == "sent":
+        owned = {
+            "text": str(sent_record.get("text") or sent_record.get("text_preview") or ""),
+            "msg_time": _sent_message_time(sent_record),
+        }
+    else:
+        try:
+            recent = _history_messages(50)
+        except BridgeUnavailable as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+        except BridgeError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        owned = next(
+            (
+                row
+                for row in recent
+                if row["id"] == msg_id and row["sender_id"] == ACCOUNT_ID
+            ),
+            None,
+        )
     if owned is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="只能删除自己最近发送的消息",
         )
+    if not owned["msg_time"]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="消息时间无效，无法删除",
+        )
     try:
         data = _perform_action(
-            "delete", {"msg_id_client": msg_id, "msg_time": payload.msg_time}
+            "delete", {"msg_id_client": msg_id, "msg_time": owned["msg_time"]}
         )
     except BridgeUnavailable as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
     except BridgeError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     _clear_last_sent_if(msg_id)
+    try:
+        _append_sent(
+            {
+                "at": _now_iso(),
+                "source": "delete",
+                "status": "deleted",
+                "account_id": ACCOUNT_ID,
+                "channel_id": CHANNEL_ID,
+                "msg_id_client": msg_id,
+                "msg_time": owned["msg_time"],
+                "text": owned["text"],
+                "text_preview": " ".join(owned["text"].split())[:240],
+                "text_length": len(owned["text"]),
+                "text_sha256": _sha256(owned["text"]),
+                "error": "",
+            }
+        )
+    except OSError:
+        logger.exception("schedule publish delete log write failed")
     try:
         _append_audit(
             {

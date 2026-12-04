@@ -258,19 +258,34 @@ class SchedulePublishApiTests(unittest.TestCase):
         self.assertEqual(payload["payload"]["text"], "阿里云转发")
         self.assertEqual(payload["payload"]["confirm"], "确认发送")
 
-    def test_own_messages_filters_to_fixed_account(self) -> None:
+    def test_own_messages_reads_local_send_log(self) -> None:
         self._login()
-        with mock.patch.object(
-            api,
-            "_perform_action",
-            return_value={
-                "messages": [
-                    {"id": "other", "time": 1780000000000, "sender_id": "999", "sender_name": "别人", "text": "别人的消息"},
-                    {"id": "own", "time": 1780000001000, "sender_id": "174063630", "sender_name": "嘉仪行程小助理", "text": "自己的消息"},
-                ]
+        self.state.mkdir(parents=True, exist_ok=True)
+        rows = [
+            {
+                "at": "2026-12-04T15:00:00+08:00",
+                "status": "sent",
+                "account_id": "174063630",
+                "channel_id": "36376935",
+                "msg_id_client": "own",
+                "msg_time": 1780000001000,
+                "text": "自己的消息",
             },
-        ):
-            response = self.client.get("/api/yyh/schedule-publish/own-messages")
+            {
+                "at": "2026-12-04T15:01:00+08:00",
+                "status": "sent",
+                "account_id": "999",
+                "channel_id": "36376935",
+                "msg_id_client": "other",
+                "msg_time": 1780000002000,
+                "text": "别人的消息",
+            },
+        ]
+        (self.state / "sent.jsonl").write_text(
+            "\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n",
+            encoding="utf-8",
+        )
+        response = self.client.get("/api/yyh/schedule-publish/own-messages")
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual([row["id"] for row in response.json()["messages"]], ["own"])
 
@@ -280,17 +295,27 @@ class SchedulePublishApiTests(unittest.TestCase):
 
         def fake_action(action, payload):
             captured.append((action, payload))
-            if action == "history":
-                return {
-                    "messages": [
-                        {"id": "own", "time": 1780000001000, "sender_id": "174063630", "sender_name": "嘉仪行程小助理", "text": "自己的消息"},
-                    ]
-                }
             return {"ok": True, "message": "删除成功"}
 
         self.state.mkdir(parents=True, exist_ok=True)
         (self.state / "last_sent.json").write_text(
             json.dumps({"msg_id_client": "own", "text_sha256": "x"}),
+            encoding="utf-8",
+        )
+        (self.state / "sent.jsonl").write_text(
+            json.dumps(
+                {
+                    "at": "2026-12-04T15:00:00+08:00",
+                    "status": "sent",
+                    "account_id": "174063630",
+                    "channel_id": "36376935",
+                    "msg_id_client": "own",
+                    "msg_time": 1780000001000,
+                    "text": "自己的消息",
+                },
+                ensure_ascii=False,
+            )
+            + "\n",
             encoding="utf-8",
         )
         with mock.patch.object(api, "_perform_action", side_effect=fake_action):
@@ -300,12 +325,14 @@ class SchedulePublishApiTests(unittest.TestCase):
                 json={"msg_id_client": "own", "msg_time": 1780000001000, "confirm": "确认删除"},
             )
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual([item[0] for item in captured], ["history", "delete"])
-        delete_payload = captured[1][1]
+        self.assertEqual([item[0] for item in captured], ["delete"])
+        delete_payload = captured[0][1]
         self.assertEqual(delete_payload["msg_id_client"], "own")
         self.assertEqual(delete_payload["msg_time"], 1780000001000)
         self.assertFalse((self.state / "last_sent.json").exists())
         self.assertTrue((self.state / "audit.jsonl").is_file())
+        tombstone = json.loads((self.state / "sent.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(tombstone["status"], "deleted")
 
     def test_delete_rejects_other_account_message(self) -> None:
         self._login()
