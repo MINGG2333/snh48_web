@@ -456,8 +456,15 @@
             (!account.personal || account.in_pool || !account.has_token
                 ? '<div class="sp-account-warn">账号状态异常，请联系维护者。</div>'
                 : "");
-        var probeBtn = $("probeBtn");
-        if (probeBtn) probeBtn.addEventListener("click", probeAccount);
+        bindProbeButton();
+    }
+
+    function bindProbeButton() {
+        var button = $("probeBtn");
+        if (button && !button._bound) {
+            button._bound = true;
+            button.addEventListener("click", probeAccount);
+        }
     }
 
     function probeAccount() {
@@ -824,6 +831,7 @@
     setMode("now");
     updateCharCount();
     updateSendButtons();
+    bindProbeButton();
     startTimers();
     boot();
 })();
