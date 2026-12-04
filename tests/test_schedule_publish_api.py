@@ -301,6 +301,8 @@ class SchedulePublishApiTests(unittest.TestCase):
 
     def test_aliyun_forwards_to_tencent_peer(self) -> None:
         self._login()
+        draft_text = self.draft.read_text(encoding="utf-8")
+        draft_text = json.loads(draft_text)["pocket"]["text"]
         with mock.patch.object(api.cfg, "SHARED_STATE_IS_PRIMARY", False), mock.patch(
             "website.shared_runtime_state.peer_command",
             return_value={
@@ -313,12 +315,18 @@ class SchedulePublishApiTests(unittest.TestCase):
                     "in_pool": False,
                     "updated_at": "2026-11-20 14:27:11",
                 },
+                "last_sent": {
+                    "at": "2026-12-04T15:00:00+08:00",
+                    "text_sha256": api._sha256(draft_text),
+                    "text_length": len(draft_text),
+                },
             },
         ) as peer:
             response = self.client.get("/api/yyh/schedule-publish/status")
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["relay"], "tencent")
         self.assertEqual(response.json()["account"]["id"], "174063630")
+        self.assertEqual(response.json()["last_sent"]["state"], "sent")
         peer.assert_called_once()
         self.assertEqual(peer.call_args.args[0], "schedule-publish")
         self.assertEqual(peer.call_args.args[1]["action"], "status")

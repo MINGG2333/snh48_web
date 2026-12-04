@@ -274,7 +274,7 @@ node script/obfuscate_js.cjs
 - 腾讯云走既有 `snh48-privileged-bridge-flip.service` 的 `messenger-status/probe/history/send`；阿里云因 Pocket48 对阿里云出口返回 403，`peer_command("schedule-publish")` 经共享状态 SSH 桥转发腾讯云。
 - 阿里云转发要求腾讯云 `/usr/local/sbin/snh48-shared-state-peer-bridge` 和 `authorized_keys` 允许 `schedule-publish`；relay 仅接受 `status/probe/history/send`，发送目标仍固定。
 - 立即发送和定时发送均由服务端校验确认词“确认发送”；确认框可默认填入，但 API 不接受空确认词。
-- 定时任务由当前节点网站进程守护线程执行，网站重启把遗留 `sending` 标记为 `unknown`，不自动重发；超过 1 小时的错过任务直接失败。
+- 定时任务由当前节点网站进程守护线程执行，网站重启把遗留 `sending` 标记为 `unknown`，不自动重发；超过 1 小时的错过任务直接失败。定时任务列表按节点本地保存；`last_sent` 由腾讯云 relay 共享，跨节点发送后两端都能看到“已发送当前文案”。
 - 页面不提供 Messenger 跳转、账号切换、房间选择或批量发送。
 
 ### 计分礼物管理页

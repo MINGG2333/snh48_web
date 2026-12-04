@@ -159,8 +159,9 @@
     }
 
     function loadAll() {
-        loadDraft();
-        loadStatus();
+        loadDraft().finally(function () {
+            loadStatus();
+        });
         loadJobs();
         loadHistory();
     }
@@ -462,6 +463,16 @@
         } else {
             el.innerHTML = "<strong>上次发送的文案与当前发布稿不同</strong> · " +
                 escapeHtml(formatDateTime(lastSent.at)) + " · 当前发布稿尚未发送";
+        }
+        var badge = $("draftBadge");
+        if (badge && S.draft && !S.draft.over_limit) {
+            if (lastSent.state === "sent") {
+                badge.textContent = "已发送当前文案";
+                badge.className = "sp-badge is-ok";
+            } else if (lastSent.state === "pending" && badge.textContent === "已发送当前文案") {
+                badge.textContent = "待发送";
+                badge.className = "sp-badge is-warn";
+            }
         }
     }
 

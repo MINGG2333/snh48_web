@@ -817,8 +817,9 @@ def _last_sent_path() -> Path:
     return _state_path("last_sent.json")
 
 
-def _public_last_sent(draft_text: str = "") -> dict[str, Any]:
-    payload = _read_json(_last_sent_path(), {})
+def _public_last_sent_payload(
+    payload: Any, draft_text: str = ""
+) -> dict[str, Any]:
     if not isinstance(payload, dict) or not payload:
         return {"state": "never", "at": "", "text_preview": "", "text_length": 0}
     text_sha = str(payload.get("text_sha256") or "")
@@ -835,6 +836,10 @@ def _public_last_sent(draft_text: str = "") -> dict[str, Any]:
         "account_id": str(payload.get("account_id") or ""),
         "channel_id": str(payload.get("channel_id") or ""),
     }
+
+
+def _public_last_sent(draft_text: str = "") -> dict[str, Any]:
+    return _public_last_sent_payload(_read_json(_last_sent_path(), {}), draft_text)
 
 
 def _append_audit(entry: dict[str, Any]) -> None:
@@ -1168,12 +1173,22 @@ def status_view(response: Response, _=Depends(require_auth)):
         draft_text = _load_draft()["text"]
     except HTTPException:
         draft_text = ""
+    remote_last_sent = (
+        data.get("last_sent")
+        if isinstance(data, dict) and not _is_primary()
+        else None
+    )
+    last_sent = (
+        _public_last_sent_payload(remote_last_sent, draft_text)
+        if isinstance(remote_last_sent, dict)
+        else _public_last_sent(draft_text)
+    )
     return {
         "node": cfg.SHARED_STATE_NODE_ID,
         "relay": "local" if _is_primary() else "tencent",
         "account": account,
         "target": _target(),
-        "last_sent": _public_last_sent(draft_text),
+        "last_sent": last_sent,
         "limits": {"max_text_length": MAX_TEXT_LENGTH, "confirm_word": SEND_CONFIRM_WORD},
     }
 
