@@ -258,6 +258,67 @@ class SchedulePublishApiTests(unittest.TestCase):
         self.assertEqual(payload["payload"]["text"], "阿里云转发")
         self.assertEqual(payload["payload"]["confirm"], "确认发送")
 
+    def test_own_messages_filters_to_fixed_account(self) -> None:
+        self._login()
+        with mock.patch.object(
+            api,
+            "_perform_action",
+            return_value={
+                "messages": [
+                    {"id": "other", "time": 1780000000000, "sender_id": "999", "sender_name": "别人", "text": "别人的消息"},
+                    {"id": "own", "time": 1780000001000, "sender_id": "174063630", "sender_name": "嘉仪行程小助理", "text": "自己的消息"},
+                ]
+            },
+        ):
+            response = self.client.get("/api/yyh/schedule-publish/own-messages")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual([row["id"] for row in response.json()["messages"]], ["own"])
+
+    def test_delete_only_own_recent_message_and_uses_fixed_target(self) -> None:
+        self._login()
+        captured = []
+
+        def fake_action(action, payload):
+            captured.append((action, payload))
+            if action == "history":
+                return {
+                    "messages": [
+                        {"id": "own", "time": 1780000001000, "sender_id": "174063630", "sender_name": "嘉仪行程小助理", "text": "自己的消息"},
+                    ]
+                }
+            return {"ok": True, "message": "删除成功"}
+
+        with mock.patch.object(api, "_perform_action", side_effect=fake_action):
+            response = self.client.post(
+                "/api/yyh/schedule-publish/delete",
+                headers={"Origin": "http://testserver"},
+                json={"msg_id_client": "own", "msg_time": 1780000001000, "confirm": "确认删除"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual([item[0] for item in captured], ["history", "delete"])
+        delete_payload = captured[1][1]
+        self.assertEqual(delete_payload["msg_id_client"], "own")
+        self.assertEqual(delete_payload["msg_time"], 1780000001000)
+        self.assertTrue((self.state / "audit.jsonl").is_file())
+
+    def test_delete_rejects_other_account_message(self) -> None:
+        self._login()
+        with mock.patch.object(
+            api,
+            "_perform_action",
+            return_value={
+                "messages": [
+                    {"id": "other", "time": 1780000001000, "sender_id": "999", "sender_name": "别人", "text": "别人的消息"},
+                ]
+            },
+        ):
+            response = self.client.post(
+                "/api/yyh/schedule-publish/delete",
+                headers={"Origin": "http://testserver"},
+                json={"msg_id_client": "other", "msg_time": 1780000001000, "confirm": "确认删除"},
+            )
+        self.assertEqual(response.status_code, 403)
+
     def test_due_job_is_sent_once_and_restart_marks_sending_unknown(self) -> None:
         due = (datetime.now(BJT) - timedelta(seconds=30)).isoformat(timespec="seconds")
         api._save_jobs(

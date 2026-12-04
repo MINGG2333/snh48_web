@@ -31,11 +31,10 @@
             <div class="sp-brand-mark"><i class="fas fa-calendar-check"></i></div>
             <div>
                 <h1>行程发布台</h1>
-                <p>陈嘉仪近期行程 · 小助理文案与证据核对</p>
+                <p>陈嘉仪近期行程 · 发布前核对</p>
             </div>
         </div>
         <div class="sp-header-actions">
-            <span id="nodeLabel" class="sp-node"></span>
             <button id="refreshBtn" class="rm-btn rm-btn-small" type="button"><i class="fas fa-rotate"></i> 刷新</button>
             <button id="logoutBtn" class="rm-btn rm-btn-small rm-btn-ghost" type="button">退出</button>
         </div>
@@ -48,7 +47,7 @@
             <header class="sp-card-head">
                 <div>
                     <h2><i class="fas fa-message"></i> 待发布文案</h2>
-                    <p>来自行程 CSV 生成的口袋房间版</p>
+                    <p>发布前核对与复制</p>
                 </div>
                 <span id="draftBadge" class="sp-badge">读取中</span>
             </header>
@@ -64,7 +63,7 @@
             <header class="sp-card-head">
                 <div>
                     <h2><i class="fas fa-list-check"></i> 逐条行程证据</h2>
-                    <p>官方微博、口袋消息、图片与 CSV 备注</p>
+                    <p>点击卡片查看详情</p>
                 </div>
                 <span id="evidenceCount" class="sp-badge">0 条</span>
             </header>
@@ -77,7 +76,6 @@
             <header class="sp-card-head">
                 <div>
                     <h2><i class="fas fa-paper-plane"></i> 发送到口袋房间</h2>
-                    <p>固定账号与固定公开房间</p>
                 </div>
                 <span id="sendBadge" class="sp-badge">待检查</span>
             </header>
@@ -102,11 +100,6 @@
                 <input id="scheduleTime" type="datetime-local">
             </label>
 
-            <label class="rm-field sp-field">
-                <span>确认词（已默认填好）</span>
-                <input id="confirmWordInput" value="确认发送" autocomplete="off">
-            </label>
-
             <div id="sendError" class="rm-form-error" hidden></div>
             <div class="sp-send-actions">
                 <button id="sendBtn" class="rm-btn rm-btn-primary rm-btn-block" type="button"><i class="fas fa-paper-plane"></i> 立即发送</button>
@@ -116,20 +109,70 @@
             <div id="jobSection" class="sp-subsection">
                 <div class="sp-subhead">
                     <h3><i class="fas fa-list-check"></i> 定时任务</h3>
-                    <span class="sp-muted">由当前节点执行</span>
+                    <span class="sp-muted">按创建节点执行</span>
                 </div>
                 <div id="jobList" class="sp-job-list"><div class="sp-empty-small">暂无定时任务</div></div>
             </div>
 
-            <div id="historySection" class="sp-subsection">
+            <div id="ownMessagesSection" class="sp-subsection">
                 <div class="sp-subhead">
-                    <h3><i class="fas fa-comments"></i> 房间最近消息</h3>
-                    <button id="historyRefreshBtn" class="rm-btn rm-btn-small rm-btn-ghost" type="button">刷新</button>
+                    <h3><i class="fas fa-clock-rotate-left"></i> 我发送的消息</h3>
+                    <button id="ownMessagesRefreshBtn" class="rm-btn rm-btn-small rm-btn-ghost" type="button">刷新</button>
                 </div>
-                <div id="historyList" class="sp-history-list"><div class="sp-empty-small">正在读取…</div></div>
+                <div id="ownMessagesList" class="sp-own-list"><div class="sp-empty-small">正在读取…</div></div>
             </div>
         </section>
     </main>
+</div>
+
+<div id="evidenceModal" class="sp-modal" hidden>
+    <div class="sp-modal-backdrop" data-close="evidenceModal"></div>
+    <div class="sp-modal-card sp-modal-wide" role="dialog" aria-modal="true" aria-labelledby="evidenceModalTitle">
+        <div class="sp-modal-head">
+            <h3 id="evidenceModalTitle">行程证据</h3>
+            <button class="sp-modal-close" type="button" data-close="evidenceModal" aria-label="关闭">×</button>
+        </div>
+        <div id="evidenceModalBody" class="sp-modal-body"></div>
+    </div>
+</div>
+
+<div id="sendConfirmModal" class="sp-modal" hidden>
+    <div class="sp-modal-backdrop" data-close="sendConfirmModal"></div>
+    <div class="sp-modal-card" role="dialog" aria-modal="true" aria-labelledby="sendConfirmTitle">
+        <div class="sp-modal-head">
+            <h3 id="sendConfirmTitle">确认发送</h3>
+            <button class="sp-modal-close" type="button" data-close="sendConfirmModal" aria-label="关闭">×</button>
+        </div>
+        <div class="sp-modal-body">
+            <div id="sendConfirmTarget" class="sp-confirm-target"></div>
+            <div id="sendConfirmPreview" class="sp-confirm-preview"></div>
+            <div id="sendConfirmNote" class="sp-hint"></div>
+            <div id="sendConfirmError" class="rm-form-error" hidden></div>
+            <div class="sp-modal-actions">
+                <button class="rm-btn rm-btn-ghost" type="button" data-close="sendConfirmModal">取消</button>
+                <button id="sendConfirmBtn" class="rm-btn rm-btn-primary" type="button">确认发送</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="deleteConfirmModal" class="sp-modal" hidden>
+    <div class="sp-modal-backdrop" data-close="deleteConfirmModal"></div>
+    <div class="sp-modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
+        <div class="sp-modal-head">
+            <h3 id="deleteConfirmTitle">删除这条消息</h3>
+            <button class="sp-modal-close" type="button" data-close="deleteConfirmModal" aria-label="关闭">×</button>
+        </div>
+        <div class="sp-modal-body">
+            <div id="deleteConfirmPreview" class="sp-confirm-preview"></div>
+            <div class="sp-hint">删除后无法恢复；如果行程有误，可以删除后修改文案重新发送。</div>
+            <div id="deleteConfirmError" class="rm-form-error" hidden></div>
+            <div class="sp-modal-actions">
+                <button class="rm-btn rm-btn-ghost" type="button" data-close="deleteConfirmModal">取消</button>
+                <button id="deleteConfirmBtn" class="rm-btn rm-btn-danger" type="button">确认删除</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div id="toast" class="rm-toast" hidden></div>

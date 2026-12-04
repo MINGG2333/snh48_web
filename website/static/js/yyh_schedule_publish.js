@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    应援会行程发布台 / YYH Schedule Publisher
-   待发布文案、逐条证据、固定账号发送与定时发送
+   待发布文案、紧凑证据卡片、固定账号发送、定时发送、删除自己消息
    ═══════════════════════════════════════════════════════════════════════════*/
 (function () {
     "use strict";
@@ -11,19 +11,20 @@
     var S = {
         verified: false,
         enabled: Boolean(BOOT.enabled),
-        node: BOOT.node || "",
         draft: null,
         entries: [],
         counts: null,
         status: null,
         jobs: [],
-        history: [],
+        ownMessages: [],
         mode: "now",
+        pendingSendMode: "now",
+        deleteTarget: null,
         sending: false,
         composerDirty: false,
         loading: false,
         jobTimer: null,
-        historyTimer: null,
+        ownTimer: null,
         lastDraftSha: ""
     };
 
@@ -140,17 +141,12 @@
     }
 
     function boot() {
-        $("nodeLabel").textContent = S.node ? ("节点 " + S.node) : "";
         if (!S.enabled) {
             $("loginForm").querySelector("button[type=submit]").disabled = true;
-            showError($("loginError"), "行程发布台未启用：请检查 SCHEDULE_PUBLISH_PASSWORD / SCHEDULE_PUBLISH_ENABLED。");
+            showError($("loginError"), "行程发布台未启用，请联系维护者。");
             return;
         }
-        api("/verify").then(function (data) {
-            if (data && data.node) {
-                S.node = data.node;
-                $("nodeLabel").textContent = "节点 " + data.node;
-            }
+        api("/verify").then(function () {
             showApp();
             loadAll();
         }).catch(function () {
@@ -163,7 +159,7 @@
             loadStatus();
         });
         loadJobs();
-        loadHistory();
+        loadOwnMessages();
     }
 
     // ── Draft ──────────────────────────────────────────────────────────────
@@ -200,8 +196,7 @@
         $("draftMeta").innerHTML =
             "<span>生成：<strong>" + escapeHtml(generated) + "</strong></span>" +
             "<span>未来行程：<strong>" + escapeHtml(data.counts && data.counts.future_rows || 0) + "</strong></span>" +
-            "<span>文案：<strong>" + escapeHtml(draft.chars || 0) + "</strong> 字</span>" +
-            "<span>来源：<strong>" + escapeHtml(draft.source === "json" ? "发布稿 JSON" : "生成器状态") + "</strong></span>";
+            "<span>文案：<strong>" + escapeHtml(draft.chars || 0) + "</strong> 字</span>";
         var badge = $("draftBadge");
         if (draft.over_limit) {
             badge.textContent = "超过 300 字提示阈值";
@@ -282,7 +277,29 @@
         document.body.removeChild(area);
     }
 
-    // ── Evidence ───────────────────────────────────────────────────────────
+    // ── Evidence cards ─────────────────────────────────────────────────────
+    function evidenceThumb(item) {
+        var images = item.images || [];
+        if (images.length) return images[0];
+        var messages = item.room_messages || [];
+        for (var i = 0; i < messages.length; i += 1) {
+            if (messages[i].image_url) return messages[i].image_url;
+        }
+        return "";
+    }
+
+    function sourceSummary(item) {
+        var bits = [];
+        var official = (item.links || []).filter(function (link) {
+            return link.label === "SNH48官博" || link.label === "嘉仪微博";
+        }).length;
+        if (official) bits.push("官方链接 " + official);
+        if ((item.room_messages || []).length) bits.push("口袋消息 " + item.room_messages.length);
+        if ((item.images || []).length) bits.push("图片 " + item.images.length);
+        if (!bits.length && (item.remark || item.description)) bits.push("文字备注");
+        return bits.join(" · ") || "暂无附加证据";
+    }
+
     function renderEvidence() {
         var container = $("evidenceList");
         $("evidenceCount").textContent = (S.entries.length || 0) + " 条";
@@ -290,78 +307,100 @@
             container.innerHTML = '<div class="sp-empty">当前没有未来行程。</div>';
             return;
         }
-        container.innerHTML = S.entries.map(function (item) {
+        container.innerHTML = S.entries.map(function (item, index) {
             var title = item.display_name || item.name || "未命名行程";
-            var subParts = [];
-            if (item.time) subParts.push(item.time);
-            if (item.weekday) subParts.push("周" + item.weekday);
-            if (item.type) subParts.push(item.type);
-            if (item.location) subParts.push(item.location);
-            if (item.show_no) subParts.push("第 " + item.show_no + " 场");
+            var thumb = evidenceThumb(item);
+            var timeBits = [];
+            if (item.time) timeBits.push(item.time);
+            if (item.weekday) timeBits.push("周" + item.weekday);
+            if (item.type) timeBits.push(item.type);
             var badges = (item.badges || []).map(function (badge) {
                 var cls = "sp-badge";
                 if (badge === "官方链接" || badge === "口袋消息" || badge === "图片") cls += " is-ok";
                 if (badge === "仅备注") cls += " is-warn";
                 return '<span class="' + cls + '">' + escapeHtml(badge) + "</span>";
             }).join("");
-            if (item.draft_match) badges += '<span class="sp-badge is-ok">发布稿中</span>';
-
-            var links = (item.links || []).map(function (link) {
-                var url = safeUrl(link.url);
-                if (!url) return "";
-                return '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
-                    '<i class="fas fa-arrow-up-right-from-square"></i>' +
-                    escapeHtml(link.label || "链接") + " · " + escapeHtml(url) + "</a>";
-            }).join("");
-            var roomMessages = (item.room_messages || []).map(function (message) {
-                var meta = [];
-                if (message.time) meta.push(message.time);
-                if (message.sender_name) meta.push(message.sender_name);
-                if (message.room_label) meta.push(message.room_label);
-                var html = '<div class="sp-quote"><div class="sp-quote-meta">' +
-                    meta.map(escapeHtml).join(" · ") + "</div>" +
-                    '<div>' + escapeHtml(message.text || "[" + (message.type || "消息") + "]") + "</div>";
-                if (message.image_url) {
-                    html += '<a href="' + escapeHtml(message.image_url) + '" target="_blank" rel="noopener noreferrer">' +
-                        '<img class="sp-quote-image" loading="lazy" src="' + escapeHtml(message.image_url) + '" alt="口袋消息图片"></a>';
-                }
-                return html + "</div>";
-            }).join("");
-            var images = (item.images || []).map(function (url) {
-                var safe = safeUrl(url) || String(url || "");
-                if (!safe) return "";
-                return '<a href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer">' +
-                    '<img loading="lazy" src="' + escapeHtml(safe) + '" alt="行程图片"></a>';
-            }).join("");
-            var missing = (item.missing_message_ids || []).length
-                ? '<div class="sp-missing">房间消息 ID 未在本地归档中找到：' +
-                    escapeHtml((item.missing_message_ids || []).join("、")) + "</div>"
-                : "";
-            var remark = item.remark
-                ? '<details class="sp-remark"><summary>备注与来源说明</summary><div>' + escapeHtml(item.remark) + "</div></details>"
-                : "";
-            var description = item.description
-                ? '<details class="sp-remark"><summary>CSV 描述</summary><div>' + escapeHtml(item.description) + "</div></details>"
-                : "";
-            var draftLine = item.draft_line
-                ? '<div class="sp-evidence-sub">发布稿：' + escapeHtml(item.draft_line) + "</div>"
-                : "";
-
-            return '<article class="sp-evidence' + (item.draft_match ? " is-draft" : "") + '">' +
-                '<div class="sp-evidence-head"><div>' +
-                '<div class="sp-evidence-title">' +
-                '<span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +
-                "<strong>" + escapeHtml(title) + "</strong></div>" +
-                '<div class="sp-evidence-sub">' + subParts.map(escapeHtml).join(" · ") + "</div>" +
-                draftLine +
+            var snippet = "";
+            if ((item.room_messages || []).length) {
+                var first = item.room_messages[0];
+                snippet = (first.sender_name ? first.sender_name + "：" : "") + (first.text || "");
+            } else if (item.remark) {
+                snippet = item.remark;
+            } else if (item.description) {
+                snippet = item.description;
+            }
+            var thumbHtml = thumb
+                ? '<img class="sp-evidence-thumb" loading="lazy" src="' + escapeHtml(thumb) + '" alt="">'
+                : '<div class="sp-evidence-thumb sp-evidence-thumb-empty"><i class="fas fa-calendar-check"></i></div>';
+            return '<article class="sp-evidence sp-evidence-compact" data-evidence-index="' + index + '" tabindex="0" role="button" aria-label="查看行程详情">' +
+                thumbHtml +
+                '<div class="sp-evidence-compact-body">' +
+                '<div class="sp-evidence-compact-top"><span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +
+                '<span class="sp-evidence-compact-time">' + escapeHtml(timeBits.join(" · ")) + "</span></div>" +
+                '<div class="sp-evidence-compact-title">' + escapeHtml(title) + "</div>" +
+                (item.location ? '<div class="sp-evidence-compact-location"><i class="fas fa-location-dot"></i> ' + escapeHtml(item.location) + "</div>" : "") +
                 '<div class="sp-badge-row">' + badges + "</div>" +
-                "</div></div>" +
-                (links ? '<div class="sp-evidence-block"><h4>官方链接</h4><div class="sp-link-list">' + links + "</div></div>" : "") +
-                (roomMessages ? '<div class="sp-evidence-block"><h4>口袋消息</h4>' + roomMessages + "</div>" : "") +
-                (images ? '<div class="sp-evidence-block"><h4>图片</h4><div class="sp-image-grid">' + images + "</div></div>" : "") +
-                missing + remark + description +
-                "</article>";
+                '<div class="sp-evidence-compact-summary">' + escapeHtml(sourceSummary(item)) + "</div>" +
+                (snippet ? '<div class="sp-evidence-compact-snippet">' + escapeHtml(snippet) + "</div>" : "") +
+                '<div class="sp-evidence-compact-more">查看详情 <i class="fas fa-chevron-right"></i></div>' +
+                "</div></article>";
         }).join("");
+    }
+
+    function detailHtml(item) {
+        var title = item.display_name || item.name || "未命名行程";
+        var subParts = [];
+        if (item.time) subParts.push(item.time);
+        if (item.weekday) subParts.push("周" + item.weekday);
+        if (item.type) subParts.push(item.type);
+        if (item.location) subParts.push(item.location);
+        var links = (item.links || []).map(function (link) {
+            var url = safeUrl(link.url);
+            if (!url) return "";
+            return '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
+                '<i class="fas fa-arrow-up-right-from-square"></i>' +
+                escapeHtml(link.label || "链接") + " · " + escapeHtml(url) + "</a>";
+        }).join("");
+        var roomMessages = (item.room_messages || []).map(function (message) {
+            var meta = [];
+            if (message.time) meta.push(message.time);
+            if (message.sender_name) meta.push(message.sender_name);
+            if (message.room_label) meta.push(message.room_label);
+            var html = '<div class="sp-quote"><div class="sp-quote-meta">' +
+                meta.map(escapeHtml).join(" · ") + "</div>" +
+                '<div>' + escapeHtml(message.text || "[" + (message.type || "消息") + "]") + "</div>";
+            if (message.image_url) {
+                html += '<a href="' + escapeHtml(message.image_url) + '" target="_blank" rel="noopener noreferrer">' +
+                    '<img class="sp-quote-image" loading="lazy" src="' + escapeHtml(message.image_url) + '" alt="口袋消息图片"></a>';
+            }
+            return html + "</div>";
+        }).join("");
+        var images = (item.images || []).map(function (url) {
+            var safe = safeUrl(url) || String(url || "");
+            if (!safe) return "";
+            return '<a href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer">' +
+                '<img loading="lazy" src="' + escapeHtml(safe) + '" alt="行程图片"></a>';
+        }).join("");
+        var missing = (item.missing_message_ids || []).length
+            ? '<div class="sp-missing">部分口袋消息 ID 未在本地归档中找到：' +
+                escapeHtml((item.missing_message_ids || []).join("、")) + "</div>"
+            : "";
+        return '<div class="sp-detail-head"><div class="sp-date-pill">' + escapeHtml(item.date || "") + "</div>" +
+            "<h3>" + escapeHtml(title) + "</h3><p>" + escapeHtml(subParts.join(" · ")) + "</p></div>" +
+            (links ? '<div class="sp-evidence-block"><h4>官方链接</h4><div class="sp-link-list">' + links + "</div></div>" : "") +
+            (roomMessages ? '<div class="sp-evidence-block"><h4>口袋消息</h4>' + roomMessages + "</div>" : "") +
+            (images ? '<div class="sp-evidence-block"><h4>图片</h4><div class="sp-image-grid">' + images + "</div></div>" : "") +
+            (item.remark ? '<div class="sp-evidence-block"><h4>来源备注</h4><div class="sp-detail-text">' + escapeHtml(item.remark) + "</div></div>" : "") +
+            (item.description ? '<div class="sp-evidence-block"><h4>补充说明</h4><div class="sp-detail-text">' + escapeHtml(item.description) + "</div></div>" : "") +
+            missing;
+    }
+
+    function openEvidence(index) {
+        var item = S.entries[Number(index)];
+        if (!item) return;
+        $("evidenceModalTitle").textContent = item.display_name || item.name || "行程证据";
+        $("evidenceModalBody").innerHTML = detailHtml(item);
+        openModal("evidenceModal");
     }
 
     // ── Target / account / last sent ───────────────────────────────────────
@@ -370,10 +409,7 @@
         $("targetCard").innerHTML =
             "<div><strong>" + escapeHtml(target.room_name || "陈嘉仪公开房间") + "</strong> " +
             '<span>· ' + escapeHtml(target.room_label || "公开房间") + "</span></div>" +
-            '<div><span>发送账号：</span><strong>' + escapeHtml(target.account_name || "") +
-            "（" + escapeHtml(target.account_id || "") + "）</strong></div>" +
-            '<div><span>频道：</span><strong>' + escapeHtml(target.channel_id || "") + "</strong>" +
-            '<span> / server </span><strong>' + escapeHtml(target.server_id || "") + "</strong></div>";
+            '<div><span>发送账号：</span><strong>' + escapeHtml(target.account_name || "") + "</strong></div>";
     }
 
     function loadStatus() {
@@ -381,9 +417,7 @@
             S.status = data;
             renderTarget(data.target || {});
             renderAccount();
-            renderSendState(data.last_sent || {});
-            $("nodeLabel").textContent = "节点 " + (data.node || S.node) +
-                " · 发送通道 " + (data.relay === "local" ? "本机" : "腾讯云");
+            renderLastSent(data.last_sent || {});
         }).catch(function (error) {
             $("accountCard").innerHTML = '<div class="sp-account-warn">账号状态读取失败：' + escapeHtml(error.message) + "</div>";
         });
@@ -396,16 +430,13 @@
             $("sendBadge").textContent = "账号未就绪";
             $("sendBadge").className = "sp-badge is-bad";
             el.innerHTML =
-                '<div class="sp-account-name">未找到个人号 ' + escapeHtml(BOOT.accountId || "174063630") + "</div>" +
-                '<div class="sp-account-warn">请维护者确认该账号已在口袋48登录，并在账号库中标记为 personal；本页不提供账号切换或 Messenger 入口。</div>';
+                '<div class="sp-account-name">账号尚未就绪</div>' +
+                '<div class="sp-account-warn">请联系维护者确认发送账号状态。</div>';
             return;
         }
         var badge = $("sendBadge");
-        if (!account.personal) {
-            badge.textContent = "账号不是个人号";
-            badge.className = "sp-badge is-bad";
-        } else if (account.in_pool) {
-            badge.textContent = "账号在自动化池";
+        if (!account.personal || account.in_pool || !account.has_token) {
+            badge.textContent = "账号异常";
             badge.className = "sp-badge is-bad";
         } else if (probeResult && probeResult.valid) {
             badge.textContent = "账号可用";
@@ -415,22 +446,18 @@
             badge.className = "sp-badge is-warn";
         }
         var probeText = probeResult
-            ? (probeResult.valid ? "Token 检查通过" : "Token 检查失败：" + (probeResult.message || "请维护者重新登录"))
+            ? (probeResult.valid ? "账号检查通过" : "账号检查失败，请联系维护者")
             : "";
         el.innerHTML =
             '<div class="sp-account-row"><span class="sp-account-name">' +
-            escapeHtml(account.nickname || BOOT.accountName || "") + " · " + escapeHtml(account.id) +
+            escapeHtml(account.nickname || BOOT.accountName || "") +
             '</span><button id="probeBtn" class="rm-btn rm-btn-small" type="button">检查账号</button></div>' +
-            '<div class="sp-account-meta">personal=' + (account.personal ? "是" : "否") +
-            " · 账号池=" + (account.in_pool ? "是" : "否") +
-            " · Token " + (account.has_token ? "在库" : "缺失") +
-            (account.updated_at ? " · 更新 " + escapeHtml(formatDateTime(account.updated_at)) : "") + "</div>" +
             (probeText ? '<div class="sp-account-meta">' + escapeHtml(probeText) + "</div>" : "") +
-            (account.in_pool ? '<div class="sp-account-warn">该账号在自动化账号池中，禁止用于本页发送；请先从账号池移出。</div>' : "");
+            (!account.personal || account.in_pool || !account.has_token
+                ? '<div class="sp-account-warn">账号状态异常，请联系维护者。</div>'
+                : "");
         var probeBtn = $("probeBtn");
-        if (probeBtn) {
-            probeBtn.addEventListener("click", probeAccount);
-        }
+        if (probeBtn) probeBtn.addEventListener("click", probeAccount);
     }
 
     function probeAccount() {
@@ -441,11 +468,7 @@
         }
         api("/probe", { method: "POST", body: {} }).then(function (data) {
             renderAccount(data);
-            if (data.valid) {
-                toast("账号 Token 检查通过", "success");
-            } else {
-                toast("账号 Token 检查失败：" + (data.message || "请维护者重新登录"), "error");
-            }
+            toast(data.valid ? "账号检查通过" : "账号检查失败，请联系维护者", data.valid ? "success" : "error");
         }).catch(function (error) {
             toast("账号检查失败：" + error.message, "error");
             renderAccount();
@@ -456,13 +479,11 @@
         if (!lastSent || !lastSent.state) return;
         var el = $("sendState");
         if (lastSent.state === "never") {
-            el.innerHTML = "<strong>本页尚无发送记录。</strong> 核对证据后可直接发送当前发布稿。";
+            el.innerHTML = "<strong>还没有发送记录。</strong> 核对证据后可以发送当前发布稿。";
         } else if (lastSent.state === "sent") {
-            el.innerHTML = "<strong>当前文案已发送</strong> · " + escapeHtml(formatDateTime(lastSent.at)) +
-                " · " + escapeHtml(lastSent.text_length || 0) + " 字";
+            el.innerHTML = "<strong>当前文案已发送</strong> · " + escapeHtml(formatDateTime(lastSent.at));
         } else {
-            el.innerHTML = "<strong>上次发送的文案与当前发布稿不同</strong> · " +
-                escapeHtml(formatDateTime(lastSent.at)) + " · 当前发布稿尚未发送";
+            el.innerHTML = "<strong>当前发布稿尚未发送</strong> · 上次发送的是另一版文案";
         }
         var badge = $("draftBadge");
         if (badge && S.draft && !S.draft.over_limit) {
@@ -474,10 +495,6 @@
                 badge.className = "sp-badge is-warn";
             }
         }
-    }
-
-    function renderSendState(lastSent) {
-        renderLastSent(lastSent);
     }
 
     // ── Jobs ───────────────────────────────────────────────────────────────
@@ -532,30 +549,66 @@
         });
     }
 
-    // ── History ────────────────────────────────────────────────────────────
-    function loadHistory() {
-        return api("/history").then(function (data) {
-            S.history = Array.isArray(data.messages) ? data.messages : [];
-            renderHistory();
+    // ── Own sent messages (delete only) ────────────────────────────────────
+    function loadOwnMessages() {
+        return api("/own-messages").then(function (data) {
+            S.ownMessages = Array.isArray(data.messages) ? data.messages : [];
+            renderOwnMessages();
         }).catch(function (error) {
-            $("historyList").innerHTML = '<div class="sp-empty-small">房间消息读取失败：' + escapeHtml(error.message) + "</div>";
+            $("ownMessagesList").innerHTML = '<div class="sp-empty-small">发送记录读取失败：' + escapeHtml(error.message) + "</div>";
         });
     }
 
-    function renderHistory() {
-        var list = S.history || [];
+    function renderOwnMessages() {
+        var list = S.ownMessages || [];
         if (!list.length) {
-            $("historyList").innerHTML = '<div class="sp-empty-small">暂无消息</div>';
+            $("ownMessagesList").innerHTML = '<div class="sp-empty-small">还没有发送记录</div>';
             return;
         }
-        $("historyList").innerHTML = list.slice().reverse().map(function (message) {
-            return '<div class="sp-history' + (message.is_account ? " is-account" : "") + '">' +
-                '<div class="sp-history-meta"><span>' + escapeHtml(formatDateTime(message.time)) + "</span>" +
-                "<span>" + escapeHtml(message.sender_name || "") + "</span>" +
-                (message.is_account ? "<span>小助理</span>" : "") + "</div>" +
-                '<div class="sp-history-text">' + escapeHtml(message.text || "[" + (message.type || "消息") + "]") + "</div>" +
+        $("ownMessagesList").innerHTML = list.slice().reverse().map(function (message, index) {
+            return '<div class="sp-own">' +
+                '<div class="sp-own-head"><span>' + escapeHtml(formatDateTime(message.time)) + "</span>" +
+                '<button class="rm-btn rm-btn-small rm-btn-ghost" data-delete-own="' + index + '" type="button">删除</button></div>' +
+                '<div class="sp-own-text">' + escapeHtml(message.text || "[" + (message.type || "消息") + "]") + "</div>" +
                 "</div>";
         }).join("");
+    }
+
+    function openDeleteConfirm(index) {
+        var reversed = (S.ownMessages || []).slice().reverse();
+        var message = reversed[Number(index)];
+        if (!message) return;
+        S.deleteTarget = message;
+        $("deleteConfirmPreview").textContent = message.text || "";
+        showError($("deleteConfirmError"), "");
+        openModal("deleteConfirmModal");
+    }
+
+    function confirmDelete() {
+        if (!S.deleteTarget) return;
+        var button = $("deleteConfirmBtn");
+        button.disabled = true;
+        button.textContent = "删除中…";
+        showError($("deleteConfirmError"), "");
+        api("/delete", {
+            method: "POST",
+            body: {
+                msg_id_client: S.deleteTarget.id,
+                msg_time: S.deleteTarget.msg_time,
+                confirm: "确认删除"
+            }
+        }).then(function () {
+            closeModal("deleteConfirmModal");
+            S.deleteTarget = null;
+            toast("消息已删除", "success");
+            loadOwnMessages();
+            loadStatus();
+        }).catch(function (error) {
+            showError($("deleteConfirmError"), "删除失败：" + error.message);
+        }).finally(function () {
+            button.disabled = false;
+            button.textContent = "确认删除";
+        });
     }
 
     // ── Composer / send / schedule ─────────────────────────────────────────
@@ -566,8 +619,7 @@
 
     function updateSendButtons() {
         var text = $("messageInput").value.trim();
-        var confirm = $("confirmWordInput").value.trim();
-        var ready = Boolean(text) && confirm === "确认发送" && !S.sending;
+        var ready = Boolean(text) && !S.sending;
         $("sendBtn").disabled = !ready;
         $("scheduleBtn").disabled = !ready || !$("scheduleTime").value;
     }
@@ -581,45 +633,66 @@
         $("sendBtn").hidden = S.mode !== "now";
         $("scheduleBtn").hidden = S.mode !== "schedule";
         if (S.mode === "schedule" && !$("scheduleTime").value) {
-            var next = new Date(Date.now() + 10 * 60 * 1000);
-            $("scheduleTime").value = localInputValue(next);
+            $("scheduleTime").value = localInputValue(new Date(Date.now() + 10 * 60 * 1000));
         }
         updateSendButtons();
     }
 
-    function sendNow() {
-        if (S.sending) return;
+    function openSendConfirm(mode) {
         var text = $("messageInput").value.trim();
-        var confirm = $("confirmWordInput").value.trim();
         showError($("sendError"), "");
         if (!text) {
             showError($("sendError"), "请先填入或输入要发送的行程消息");
             return;
         }
-        if (confirm !== "确认发送") {
-            showError($("sendError"), "请输入确认词“确认发送”");
+        if (mode === "schedule" && !toShanghaiIso($("scheduleTime").value)) {
+            showError($("sendError"), "请选择定时发送时间");
             return;
         }
+        S.pendingSendMode = mode;
+        $("sendConfirmTitle").textContent = mode === "schedule" ? "确认定时发送" : "确认发送";
+        $("sendConfirmBtn").textContent = mode === "schedule" ? "确认创建定时发送" : "确认发送";
+        $("sendConfirmTarget").innerHTML = "<strong>陈嘉仪公开房间</strong> · 嘉仪行程小助理";
+        $("sendConfirmPreview").textContent = text;
+        $("sendConfirmNote").textContent = mode === "schedule"
+            ? "将在 " + formatDateTime(toShanghaiIso($("scheduleTime").value)) + " 由当前节点执行。"
+            : "发送后会显示在陈嘉仪公开房间。";
+        showError($("sendConfirmError"), "");
+        openModal("sendConfirmModal");
+    }
+
+    function confirmPendingSend() {
+        if (S.pendingSendMode === "schedule") {
+            createJob();
+        } else {
+            sendNow();
+        }
+    }
+
+    function sendNow() {
+        if (S.sending) return;
+        var text = $("messageInput").value.trim();
         S.sending = true;
         updateSendButtons();
-        $("sendBtn").textContent = "发送中…";
-        api("/send", { method: "POST", body: { text: text, confirm: confirm } }).then(function (data) {
+        var button = $("sendConfirmBtn");
+        button.disabled = true;
+        button.textContent = "发送中…";
+        showError($("sendConfirmError"), "");
+        api("/send", { method: "POST", body: { text: text, confirm: "确认发送" } }).then(function (data) {
+            closeModal("sendConfirmModal");
             toast("已发送到陈嘉仪公开房间", "success");
             track("send", { length: text.length });
             if (data.last_sent) renderLastSent(data.last_sent);
-            if (data.last_sent && data.last_sent.state === "sent") {
-                $("draftBadge").textContent = "已发送当前文案";
-                $("draftBadge").className = "sp-badge is-ok";
-            }
             loadStatus();
             loadJobs();
-            loadHistory();
+            loadOwnMessages();
         }).catch(function (error) {
-            showError($("sendError"), "发送失败：" + error.message);
+            showError($("sendConfirmError"), "发送失败：" + error.message);
             toast("发送失败：" + error.message, "error");
         }).finally(function () {
             S.sending = false;
-            $("sendBtn").textContent = "立即发送";
+            button.disabled = false;
+            button.textContent = "确认发送";
             updateSendButtons();
         });
     }
@@ -627,39 +700,40 @@
     function createJob() {
         if (S.sending) return;
         var text = $("messageInput").value.trim();
-        var confirm = $("confirmWordInput").value.trim();
         var scheduledAt = toShanghaiIso($("scheduleTime").value);
-        showError($("sendError"), "");
-        if (!text) {
-            showError($("sendError"), "请先填入或输入要发送的行程消息");
-            return;
-        }
-        if (confirm !== "确认发送") {
-            showError($("sendError"), "请输入确认词“确认发送”");
-            return;
-        }
-        if (!scheduledAt) {
-            showError($("sendError"), "请选择定时发送时间");
-            return;
-        }
         S.sending = true;
         updateSendButtons();
-        $("scheduleBtn").textContent = "创建中…";
+        var button = $("sendConfirmBtn");
+        button.disabled = true;
+        button.textContent = "创建中…";
+        showError($("sendConfirmError"), "");
         api("/jobs", {
             method: "POST",
-            body: { text: text, scheduled_at: scheduledAt, confirm: confirm }
+            body: { text: text, scheduled_at: scheduledAt, confirm: "确认发送" }
         }).then(function () {
+            closeModal("sendConfirmModal");
             toast("定时任务已创建", "success");
             track("schedule", { length: text.length });
             loadJobs();
         }).catch(function (error) {
-            showError($("sendError"), "创建定时任务失败：" + error.message);
-            toast("创建定时任务失败：" + error.message, "error");
+            showError($("sendConfirmError"), "创建定时任务失败：" + error.message);
         }).finally(function () {
             S.sending = false;
-            $("scheduleBtn").textContent = "创建定时发送";
+            button.disabled = false;
+            button.textContent = "确认创建定时发送";
             updateSendButtons();
         });
+    }
+
+    // ── Modals ─────────────────────────────────────────────────────────────
+    function openModal(id) {
+        var el = $(id);
+        if (el) el.hidden = false;
+    }
+
+    function closeModal(id) {
+        var el = $(id);
+        if (el) el.hidden = true;
     }
 
     // ── Events ─────────────────────────────────────────────────────────────
@@ -686,19 +760,20 @@
         loadAll();
         toast("已刷新");
     });
-    $("historyRefreshBtn").addEventListener("click", loadHistory);
+    $("ownMessagesRefreshBtn").addEventListener("click", loadOwnMessages);
     $("copyDraftBtn").addEventListener("click", function () {
         copyText(S.draft && S.draft.text, "发布稿");
     });
     $("fillDraftBtn").addEventListener("click", fillComposer);
-    $("sendBtn").addEventListener("click", sendNow);
-    $("scheduleBtn").addEventListener("click", createJob);
+    $("sendBtn").addEventListener("click", function () { openSendConfirm("now"); });
+    $("scheduleBtn").addEventListener("click", function () { openSendConfirm("schedule"); });
+    $("sendConfirmBtn").addEventListener("click", confirmPendingSend);
+    $("deleteConfirmBtn").addEventListener("click", confirmDelete);
     $("messageInput").addEventListener("input", function () {
         S.composerDirty = true;
         updateCharCount();
         updateSendButtons();
     });
-    $("confirmWordInput").addEventListener("input", updateSendButtons);
     $("scheduleTime").addEventListener("input", updateSendButtons);
     document.querySelectorAll(".sp-mode-btn").forEach(function (button) {
         button.addEventListener("click", function () { setMode(button.dataset.mode); });
@@ -709,22 +784,49 @@
         event.preventDefault();
         cancelJob(target.getAttribute("data-cancel-job"));
     });
+    $("ownMessagesList").addEventListener("click", function (event) {
+        var target = event.target.closest("[data-delete-own]");
+        if (!target) return;
+        event.preventDefault();
+        openDeleteConfirm(target.getAttribute("data-delete-own"));
+    });
+    $("evidenceList").addEventListener("click", function (event) {
+        var target = event.target.closest("[data-evidence-index]");
+        if (!target) return;
+        openEvidence(target.getAttribute("data-evidence-index"));
+    });
+    $("evidenceList").addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        var target = event.target.closest("[data-evidence-index]");
+        if (!target) return;
+        event.preventDefault();
+        openEvidence(target.getAttribute("data-evidence-index"));
+    });
+    document.querySelectorAll("[data-close]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            closeModal(button.getAttribute("data-close"));
+        });
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape") return;
+        ["evidenceModal", "sendConfirmModal", "deleteConfirmModal"].forEach(closeModal);
+    });
 
     function startTimers() {
         clearInterval(S.jobTimer);
-        clearInterval(S.historyTimer);
+        clearInterval(S.ownTimer);
         S.jobTimer = setInterval(function () {
             if (!document.hidden && S.verified) loadJobs();
         }, 15000);
-        S.historyTimer = setInterval(function () {
-            if (!document.hidden && S.verified) loadHistory();
-        }, 45000);
+        S.ownTimer = setInterval(function () {
+            if (!document.hidden && S.verified) loadOwnMessages();
+        }, 20000);
     }
 
     document.addEventListener("visibilitychange", function () {
         if (!document.hidden && S.verified) {
             loadJobs();
-            loadHistory();
+            loadOwnMessages();
         }
     });
 

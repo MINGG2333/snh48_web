@@ -336,6 +336,26 @@ def _perform_local(action: str, payload: dict[str, Any]) -> dict[str, Any]:
                 ],
             },
         )
+    if action == "delete":
+        msg_id = str(payload.get("msg_id_client") or "").strip()
+        try:
+            msg_time = int(payload.get("msg_time") or 0)
+        except (TypeError, ValueError):
+            msg_time = 0
+        if not msg_id or len(msg_id) > 128:
+            raise BridgeError("消息 ID 无效")
+        if msg_time <= 0:
+            raise BridgeError("消息时间无效")
+        return _run_bridge(
+            "messenger-delete",
+            {
+                "account_id": ACCOUNT_ID,
+                "channel_id": CHANNEL_ID,
+                "msg_id_client": msg_id,
+                "msg_time": msg_time,
+                "sender_id": ACCOUNT_ID,
+            },
+        )
     raise BridgeError("不支持的操作")
 
 
@@ -1213,34 +1233,58 @@ def probe(request: Request, response: Response, _=Depends(require_auth)):
     }
 
 
+def _normalise_history_message(row: dict[str, Any]) -> dict[str, Any]:
+    sender_id = str(row.get("sender_id") or "")
+    try:
+        msg_time = int(row.get("time") or 0)
+    except (TypeError, ValueError):
+        msg_time = 0
+    return {
+        "id": str(row.get("id") or ""),
+        "msg_time": msg_time,
+        "time": _iso_from_ms(msg_time),
+        "sender_id": sender_id,
+        "sender_name": str(row.get("sender_name") or ""),
+        "type": str(row.get("type") or ""),
+        "text": str(row.get("text") or row.get("reply_text") or ""),
+        "media_url": str(row.get("media_url") or ""),
+        "is_account": sender_id == ACCOUNT_ID,
+    }
+
+
+def _history_messages(limit: int) -> list[dict[str, Any]]:
+    data = _perform_action("history", {"limit": max(1, min(50, limit))})
+    messages = data.get("messages") if isinstance(data, dict) and isinstance(data.get("messages"), list) else []
+    return [
+        _normalise_history_message(row)
+        for row in messages
+        if isinstance(row, dict)
+    ]
+
+
 @router.get("/history")
 def history(response: Response, _=Depends(require_auth)):
     _no_store(response)
     try:
-        data = _perform_action(
-            "history", {"limit": max(1, min(30, int(cfg.SCHEDULE_PUBLISH_HISTORY_LIMIT)))}
-        )
+        normalised = _history_messages(int(cfg.SCHEDULE_PUBLISH_HISTORY_LIMIT))
     except BridgeUnavailable as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
     except BridgeError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
-    messages = data.get("messages") if isinstance(data, dict) and isinstance(data.get("messages"), list) else []
-    normalised = []
-    for row in messages:
-        if not isinstance(row, dict):
-            continue
-        normalised.append(
-            {
-                "id": str(row.get("id") or ""),
-                "time": _iso_from_ms(row.get("time")),
-                "sender_id": str(row.get("sender_id") or ""),
-                "sender_name": str(row.get("sender_name") or ""),
-                "type": str(row.get("type") or ""),
-                "text": str(row.get("text") or row.get("reply_text") or ""),
-                "media_url": str(row.get("media_url") or ""),
-                "is_account": str(row.get("sender_id") or "") == ACCOUNT_ID,
-            }
-        )
+    return {"messages": normalised, "target": _target()}
+
+
+@router.get("/own-messages")
+def own_messages(response: Response, _=Depends(require_auth)):
+    _no_store(response)
+    try:
+        normalised = [
+            row for row in _history_messages(50) if row["is_account"]
+        ][-10:]
+    except BridgeUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+    except BridgeError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     return {"messages": normalised, "target": _target()}
 
 
@@ -1268,6 +1312,80 @@ def send_now(payload: SendRequest, request: Request, response: Response, _=Depen
     except BridgeError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     return {**result, "last_sent": _public_last_sent(text)}
+
+
+class DeleteRequest(BaseModel):
+    msg_id_client: str
+    msg_time: int
+    confirm: str
+
+
+@router.post("/delete")
+def delete_own_message(
+    payload: DeleteRequest,
+    request: Request,
+    response: Response,
+    _=Depends(require_auth),
+):
+    _same_origin(request)
+    _no_store(response)
+    if payload.confirm != "确认删除":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="请输入确认词“确认删除”",
+        )
+    msg_id = payload.msg_id_client.strip()
+    if not msg_id or len(msg_id) > 128:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="消息 ID 无效")
+    if payload.msg_time <= 0:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="消息时间无效")
+    try:
+        recent = _history_messages(50)
+    except BridgeUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+    except BridgeError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    owned = next(
+        (
+            row
+            for row in recent
+            if row["id"] == msg_id and row["sender_id"] == ACCOUNT_ID
+        ),
+        None,
+    )
+    if owned is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="只能删除自己最近发送的消息",
+        )
+    try:
+        data = _perform_action(
+            "delete", {"msg_id_client": msg_id, "msg_time": payload.msg_time}
+        )
+    except BridgeUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+    except BridgeError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    try:
+        _append_audit(
+            {
+                "at": _now_iso(),
+                "source": "delete",
+                "ok": True,
+                "account_id": ACCOUNT_ID,
+                "channel_id": CHANNEL_ID,
+                "text_length": len(owned["text"]),
+                "text_sha256": _sha256(owned["text"])[:16],
+                "msg_id_client": msg_id,
+                "error": "",
+            }
+        )
+    except OSError:
+        logger.exception("schedule publish delete audit write failed")
+    return {
+        "ok": True,
+        "message": _safe_error((data or {}).get("message"), "删除成功"),
+    }
 
 
 class JobRequest(BaseModel):

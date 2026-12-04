@@ -142,7 +142,15 @@
 .sp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .sp-actions .rm-btn { flex: 1 1 auto; justify-content: center; }
 
-.sp-evidence-list { display: flex; flex-direction: column; gap: 12px; max-height: 74vh; overflow: auto; padding-right: 2px; }
+.sp-evidence-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+    max-height: 74vh;
+    overflow: auto;
+    padding-right: 2px;
+    align-content: start;
+}
 
 .sp-evidence {
     border-radius: 16px;
@@ -339,6 +347,165 @@
 }
 @keyframes sp-spin { to { transform: rotate(360deg); } }
 
+/* ── Compact evidence cards ─────────────────────────────────────────────── */
+.sp-evidence-compact {
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+.sp-evidence-compact:hover,
+.sp-evidence-compact:focus-visible {
+    border-color: rgba(255, 107, 157, 0.48);
+    background: rgba(255, 107, 157, 0.075);
+    outline: none;
+    transform: translateY(-1px);
+}
+.sp-evidence-thumb {
+    width: 74px;
+    height: 74px;
+    flex: 0 0 74px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(0, 0, 0, 0.22);
+}
+.sp-evidence-thumb-empty {
+    display: grid;
+    place-items: center;
+    color: rgba(255, 107, 157, 0.75);
+    font-size: 1.25rem;
+}
+.sp-evidence-compact-body { min-width: 0; flex: 1 1 auto; }
+.sp-evidence-compact-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.sp-evidence-compact-time { color: var(--text-dim); font-size: 0.68rem; }
+.sp-evidence-compact-title {
+    margin-top: 5px;
+    color: #fff;
+    font-size: 0.84rem;
+    font-weight: 650;
+    line-height: 1.4;
+    word-break: break-word;
+}
+.sp-evidence-compact-location { margin-top: 3px; color: var(--text-dim); font-size: 0.68rem; }
+.sp-evidence-compact-location i { color: var(--primary); font-size: 0.62rem; margin-right: 2px; }
+.sp-evidence-compact-summary { margin-top: 5px; color: #a9b8cb; font-size: 0.68rem; }
+.sp-evidence-compact-snippet {
+    margin-top: 4px;
+    color: var(--text-dim);
+    font-size: 0.68rem;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+}
+.sp-evidence-compact-more { margin-top: 5px; color: rgba(255, 107, 157, 0.88); font-size: 0.66rem; }
+.sp-evidence-compact-more i { font-size: 0.58rem; margin-left: 2px; }
+
+.sp-detail-head { margin-bottom: 14px; }
+.sp-detail-head h3 { margin: 8px 0 3px; font-size: 1.05rem; color: #fff; line-height: 1.45; }
+.sp-detail-head p { margin: 0; color: var(--text-dim); font-size: 0.75rem; }
+.sp-detail-text {
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.76rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* ── Own sent messages ──────────────────────────────────────────────────── */
+.sp-own-list { display: flex; flex-direction: column; gap: 7px; max-height: 240px; overflow: auto; }
+.sp-own {
+    padding: 9px 10px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    font-size: 0.74rem;
+    line-height: 1.5;
+}
+.sp-own-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-dim); font-size: 0.67rem; }
+.sp-own-text { margin-top: 4px; color: rgba(255, 255, 255, 0.82); white-space: pre-wrap; word-break: break-word; }
+
+/* ── Modals ─────────────────────────────────────────────────────────────── */
+.sp-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+.sp-modal-backdrop { position: absolute; inset: 0; background: rgba(4, 4, 12, 0.78); backdrop-filter: blur(4px); }
+.sp-modal-card {
+    position: relative;
+    z-index: 1;
+    width: min(560px, 100%);
+    max-height: min(86vh, 900px);
+    display: flex;
+    flex-direction: column;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #141421;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+}
+.sp-modal-card.sp-modal-wide { width: min(760px, 100%); }
+.sp-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.sp-modal-head h3 { margin: 0; font-size: 1rem; color: #fff; line-height: 1.4; }
+.sp-modal-close {
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-dim);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+.sp-modal-body { padding: 14px 18px 18px; overflow: auto; }
+.sp-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.sp-confirm-target {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 107, 157, 0.08);
+    border: 1px solid rgba(255, 107, 157, 0.20);
+    color: #ffc0d6;
+    font-size: 0.78rem;
+}
+.sp-confirm-preview {
+    margin-top: 10px;
+    max-height: 230px;
+    overflow: auto;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(3, 5, 14, 0.55);
+    color: #f1f1fa;
+    font-size: 0.8rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.sp-hint { margin-top: 10px; color: var(--text-dim); font-size: 0.72rem; line-height: 1.55; }
+.rm-btn-danger {
+    border: 1px solid rgba(255, 110, 110, 0.42);
+    background: rgba(255, 110, 110, 0.16);
+    color: #ffb3b3;
+}
+.rm-btn-danger:hover { background: rgba(255, 110, 110, 0.24); }
+
 @media (max-width: 1250px) {
     .sp-grid { grid-template-columns: minmax(280px, 0.9fr) minmax(420px, 1.4fr); }
     .sp-send-card { grid-column: 1 / -1; }
@@ -351,8 +518,10 @@
     .sp-grid { grid-template-columns: minmax(0, 1fr); }
     .sp-card { padding: 14px; border-radius: 18px; }
     .sp-draft-text { max-height: 42vh; min-height: 180px; }
-    .sp-evidence-list { max-height: none; }
+    .sp-evidence-list { max-height: none; grid-template-columns: minmax(0, 1fr); }
     .sp-send-card { grid-column: auto; }
+    .sp-modal { padding: 10px; }
+    .sp-modal-card { max-height: 92vh; }
     .sp-card-head { align-items: center; }
 }
 
