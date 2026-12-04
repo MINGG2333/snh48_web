@@ -347,6 +347,116 @@
 }
 @keyframes sp-spin { to { transform: rotate(360deg); } }
 
+/* ── Playing-card evidence cards ────────────────────────────────────────── */
+.sp-playing-card {
+    position: relative;
+    padding: 0;
+    aspect-ratio: 4 / 5;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    background: linear-gradient(155deg, #302235 0%, #151825 62%, #0e111b 100%);
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.30);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #fff;
+}
+.sp-playing-card.has-image { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55); }
+.sp-playing-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.sp-playing-card-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 11px 11px 0;
+}
+.sp-playing-card-type {
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(0, 0, 0, 0.24);
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.64rem;
+    white-space: nowrap;
+}
+.sp-playing-card-body { position: relative; z-index: 1; padding: 0 12px; margin-top: auto; }
+.sp-playing-card-body h3 { margin: 6px 0 4px; color: #fff; font-size: 0.89rem; line-height: 1.36; word-break: break-word; }
+.sp-playing-card-meta { color: rgba(255, 255, 255, 0.74); font-size: 0.67rem; line-height: 1.5; }
+.sp-playing-card-meta i { color: #ffa2c4; font-size: 0.6rem; margin-right: 2px; }
+.sp-playing-card .sp-badge-row { margin-top: 7px; }
+.sp-card-links { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; position: relative; z-index: 2; }
+.sp-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    background: rgba(255, 255, 255, 0.12);
+    color: #eaf2ff;
+    font-size: 0.63rem;
+    text-decoration: none;
+    backdrop-filter: blur(4px);
+}
+.sp-card-link:hover { background: rgba(255, 107, 157, 0.30); border-color: rgba(255, 107, 157, 0.52); }
+.sp-card-link i { font-size: 0.55rem; }
+.sp-card-link-more { color: var(--text-dim); }
+.sp-card-summary { margin-top: 6px; color: rgba(255, 255, 255, 0.60); font-size: 0.61rem; line-height: 1.4; }
+.sp-card-snippet {
+    margin-top: 4px;
+    color: rgba(255, 255, 255, 0.76);
+    font-size: 0.66rem;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+}
+.sp-playing-card-foot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px 11px;
+    color: rgba(255, 107, 157, 0.96);
+    font-size: 0.65rem;
+}
+.sp-playing-card-foot i { font-size: 0.56rem; }
+
+/* ── Compact send target bar ────────────────────────────────────────────── */
+.sp-send-target-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 107, 157, 0.20);
+    background: rgba(255, 107, 157, 0.075);
+    font-size: 0.76rem;
+    line-height: 1.4;
+}
+.sp-target-room { color: #ffc0d6; font-weight: 650; }
+.sp-target-sep { color: var(--text-dim); }
+.sp-target-account { color: rgba(255, 255, 255, 0.84); }
+.sp-send-target-bar .sp-badge { margin-left: auto; }
+.sp-send-target-bar #probeBtn { flex: 0 0 auto; }
+.sp-account-note { margin-top: 5px; color: var(--text-dim); font-size: 0.7rem; line-height: 1.45; }
+
 /* ── Compact evidence cards ─────────────────────────────────────────────── */
 .sp-evidence-compact {
     display: flex;

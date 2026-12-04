@@ -77,22 +77,16 @@
                 <div>
                     <h2><i class="fas fa-paper-plane"></i> 发送到口袋房间</h2>
                 </div>
-                <span id="sendBadge" class="sp-badge">待检查</span>
             </header>
 
-            <div id="targetCard" class="sp-target">
-                <div><strong>SNH48-陈嘉仪的房间</strong> <span>· 公开房间</span></div>
-                <div><span>发送账号：</span><strong>嘉仪行程小助理</strong></div>
+            <div class="sp-send-target-bar">
+                <span id="targetRoom" class="sp-target-room">陈嘉仪公开房间</span>
+                <span class="sp-target-sep">·</span>
+                <span id="targetAccount" class="sp-target-account">嘉仪行程小助理</span>
+                <span id="sendBadge" class="sp-badge">待检查</span>
+                <button id="probeBtn" class="rm-btn rm-btn-small" type="button">检查</button>
             </div>
-            <div id="accountCard" class="sp-account">
-                <div class="sp-account-row">
-                    <span class="sp-account-name">嘉仪行程小助理</span>
-                    <button id="probeBtn" class="rm-btn rm-btn-small" type="button">检查账号</button>
-                </div>
-                <div class="sp-account-meta">准备就绪后可以发送</div>
-            </div>
-
-            <div id="sendState" class="sp-send-state"></div>
+            <div id="accountNote" class="sp-account-note" hidden></div>
 
             <label class="rm-field sp-field">
                 <span>消息内容 <b id="charCount" class="sp-char-count">0 / 1000</b></span>

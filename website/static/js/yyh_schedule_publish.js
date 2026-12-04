@@ -290,6 +290,21 @@
         return bits.join(" · ") || "暂无附加证据";
     }
 
+    function cardImage(item) {
+        if ((item.images || []).length) return item.images[0];
+        var messages = item.room_messages || [];
+        for (var i = 0; i < messages.length; i += 1) {
+            if (messages[i].image_url) return messages[i].image_url;
+        }
+        return "";
+    }
+
+    function cardLinks(item) {
+        return (item.links || []).filter(function (link) {
+            return Boolean(safeUrl(link.url));
+        });
+    }
+
     function renderEvidence() {
         var container = $("evidenceList");
         $("evidenceCount").textContent = (S.entries.length || 0) + " 条";
@@ -318,22 +333,32 @@
             } else if (item.description) {
                 snippet = item.description;
             }
-            var thumbIcon = (item.images || []).length
-                ? "fa-image"
-                : ((item.room_messages || []).length ? "fa-comments" : "fa-calendar-check");
-            var thumbHtml = '<div class="sp-evidence-thumb sp-evidence-thumb-empty"><i class="fas ' + thumbIcon + '"></i></div>';
-            return '<article class="sp-evidence sp-evidence-compact" data-evidence-index="' + index + '" tabindex="0" role="button" aria-label="查看行程详情">' +
-                thumbHtml +
-                '<div class="sp-evidence-compact-body">' +
-                '<div class="sp-evidence-compact-top"><span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +
-                '<span class="sp-evidence-compact-time">' + escapeHtml(timeBits.join(" · ")) + "</span></div>" +
-                '<div class="sp-evidence-compact-title">' + escapeHtml(title) + "</div>" +
-                (item.location ? '<div class="sp-evidence-compact-location"><i class="fas fa-location-dot"></i> ' + escapeHtml(item.location) + "</div>" : "") +
+            var image = cardImage(item);
+            var style = image
+                ? ' style="background-image:linear-gradient(180deg,rgba(8,8,18,.18) 0%,rgba(8,8,18,.62) 45%,rgba(8,8,18,.94) 100%),url(&quot;' + escapeHtml(image) + '&quot;)"'
+                : "";
+            var links = cardLinks(item);
+            var linksHtml = links.slice(0, 2).map(function (link) {
+                return '<a class="sp-card-link" href="' + escapeHtml(safeUrl(link.url)) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(link.url) + '">' +
+                    '<i class="fas fa-arrow-up-right-from-square"></i>' + escapeHtml(link.label || "链接") + "</a>";
+            }).join("");
+            if (links.length > 2) {
+                linksHtml += '<span class="sp-card-link sp-card-link-more">+' + (links.length - 2) + "</span>";
+            }
+            return '<article class="sp-evidence sp-playing-card' + (image ? " has-image" : "") + '" data-evidence-index="' + index + '" tabindex="0" role="button" aria-label="查看行程详情"' + style + ">" +
+                '<div class="sp-playing-card-top"><span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +
+                (item.type ? '<span class="sp-playing-card-type">' + escapeHtml(item.type) + "</span>" : "") + "</div>" +
+                '<div class="sp-playing-card-body">' +
+                "<h3>" + escapeHtml(title) + "</h3>" +
+                '<div class="sp-playing-card-meta">' + escapeHtml(timeBits.join(" · ")) + "</div>" +
+                (item.location ? '<div class="sp-playing-card-meta"><i class="fas fa-location-dot"></i> ' + escapeHtml(item.location) + "</div>" : "") +
                 '<div class="sp-badge-row">' + badges + "</div>" +
-                '<div class="sp-evidence-compact-summary">' + escapeHtml(sourceSummary(item)) + "</div>" +
-                (snippet ? '<div class="sp-evidence-compact-snippet">' + escapeHtml(snippet) + "</div>" : "") +
-                '<div class="sp-evidence-compact-more">查看详情 <i class="fas fa-chevron-right"></i></div>' +
-                "</div></article>";
+                (linksHtml ? '<div class="sp-card-links">' + linksHtml + "</div>" : "") +
+                '<div class="sp-card-summary">' + escapeHtml(sourceSummary(item)) + "</div>" +
+                (snippet ? '<div class="sp-card-snippet">' + escapeHtml(snippet) + "</div>" : "") +
+                "</div>" +
+                '<div class="sp-playing-card-foot"><span>查看详情</span><i class="fas fa-chevron-right"></i></div>' +
+                "</article>";
         }).join("");
     }
 
@@ -396,10 +421,8 @@
     // ── Target / account / last sent ───────────────────────────────────────
     function renderTarget(target) {
         if (!target) return;
-        $("targetCard").innerHTML =
-            "<div><strong>" + escapeHtml(target.room_name || "陈嘉仪公开房间") + "</strong> " +
-            '<span>· ' + escapeHtml(target.room_label || "公开房间") + "</span></div>" +
-            '<div><span>发送账号：</span><strong>' + escapeHtml(target.account_name || "") + "</strong></div>";
+        $("targetRoom").textContent = target.room_name || "陈嘉仪公开房间";
+        $("targetAccount").textContent = target.account_name || BOOT.accountName || "嘉仪行程小助理";
     }
 
     function loadStatus() {
@@ -409,46 +432,53 @@
             renderAccount();
             renderLastSent(data.last_sent || {});
         }).catch(function (error) {
-            $("accountCard").innerHTML = '<div class="sp-account-warn">账号状态读取失败：' + escapeHtml(error.message) + "</div>";
+            var note = $("accountNote");
+            note.textContent = "账号状态读取失败：" + error.message;
+            note.hidden = false;
         });
+    }
+
+    function setAccountNote(message) {
+        var note = $("accountNote");
+        note.textContent = message || "";
+        note.hidden = !message;
     }
 
     function renderAccount(probeResult) {
         var account = S.status && S.status.account;
-        var el = $("accountCard");
-        if (!account) {
-            $("sendBadge").textContent = "账号未就绪";
-            $("sendBadge").className = "sp-badge is-bad";
-            el.innerHTML =
-                '<div class="sp-account-name">账号尚未就绪</div>' +
-                '<div class="sp-account-warn">请联系维护者确认发送账号状态。</div>';
+        var badge = $("sendBadge");
+        var button = $("probeBtn");
+        if (probeResult) {
+            badge.textContent = probeResult.valid ? "账号可用" : "账号异常";
+            badge.className = "sp-badge " + (probeResult.valid ? "is-ok" : "is-bad");
+            setAccountNote(probeResult.valid ? "账号检查通过" : "账号检查失败，请联系维护者");
+            button.textContent = "重新检查";
+            button.disabled = false;
+            bindProbeButton();
             return;
         }
-        var badge = $("sendBadge");
+        if (!account) {
+            badge.textContent = "账号未就绪";
+            badge.className = "sp-badge is-bad";
+            button.textContent = "检查";
+            setAccountNote("请联系维护者确认发送账号状态。");
+            return;
+        }
         if (!account.personal || account.in_pool || !account.has_token) {
             badge.textContent = "账号异常";
             badge.className = "sp-badge is-bad";
-        } else if (probeResult && probeResult.valid) {
-            badge.textContent = "账号可用";
-            badge.className = "sp-badge is-ok";
+            setAccountNote("账号状态异常，请联系维护者。");
         } else if (account.personal && account.has_token && !account.in_pool) {
             badge.textContent = "可发送";
             badge.className = "sp-badge is-ok";
+            setAccountNote("");
         } else {
             badge.textContent = "待检查";
             badge.className = "sp-badge is-warn";
+            setAccountNote("");
         }
-        var probeText = probeResult
-            ? (probeResult.valid ? "账号检查通过" : "账号检查失败，请联系维护者")
-            : "";
-        el.innerHTML =
-            '<div class="sp-account-row"><span class="sp-account-name">' +
-            escapeHtml(account.nickname || BOOT.accountName || "") +
-            '</span><button id="probeBtn" class="rm-btn rm-btn-small" type="button">检查账号</button></div>' +
-            (probeText ? '<div class="sp-account-meta">' + escapeHtml(probeText) + "</div>" : "") +
-            (!account.personal || account.in_pool || !account.has_token
-                ? '<div class="sp-account-warn">账号状态异常，请联系维护者。</div>'
-                : "");
+        button.textContent = probeResult ? "重新检查" : "检查";
+        button.disabled = false;
         bindProbeButton();
     }
 
@@ -471,20 +501,12 @@
             toast(data.valid ? "账号检查通过" : "账号检查失败，请联系维护者", data.valid ? "success" : "error");
         }).catch(function (error) {
             toast("账号检查失败：" + error.message, "error");
-            renderAccount();
+            renderAccount({ valid: false, message: error.message });
         });
     }
 
     function renderLastSent(lastSent) {
         if (!lastSent || !lastSent.state) return;
-        var el = $("sendState");
-        if (lastSent.state === "never") {
-            el.innerHTML = "<strong>还没有发送记录。</strong> 核对证据后可以发送当前发布稿。";
-        } else if (lastSent.state === "sent") {
-            el.innerHTML = "<strong>当前文案已发送</strong> · " + escapeHtml(formatDateTime(lastSent.at));
-        } else {
-            el.innerHTML = "<strong>当前发布稿尚未发送</strong> · 上次发送的是另一版文案";
-        }
         var badge = $("draftBadge");
         if (badge && S.draft && !S.draft.over_limit) {
             if (lastSent.state === "sent") {
@@ -789,6 +811,7 @@
         openDeleteConfirm(target.getAttribute("data-delete-own"));
     });
     $("evidenceList").addEventListener("click", function (event) {
+        if (event.target.closest("a")) return;
         var target = event.target.closest("[data-evidence-index]");
         if (!target) return;
         openEvidence(target.getAttribute("data-evidence-index"));
