@@ -288,6 +288,11 @@ class SchedulePublishApiTests(unittest.TestCase):
                 }
             return {"ok": True, "message": "删除成功"}
 
+        self.state.mkdir(parents=True, exist_ok=True)
+        (self.state / "last_sent.json").write_text(
+            json.dumps({"msg_id_client": "own", "text_sha256": "x"}),
+            encoding="utf-8",
+        )
         with mock.patch.object(api, "_perform_action", side_effect=fake_action):
             response = self.client.post(
                 "/api/yyh/schedule-publish/delete",
@@ -299,6 +304,7 @@ class SchedulePublishApiTests(unittest.TestCase):
         delete_payload = captured[1][1]
         self.assertEqual(delete_payload["msg_id_client"], "own")
         self.assertEqual(delete_payload["msg_time"], 1780000001000)
+        self.assertFalse((self.state / "last_sent.json").exists())
         self.assertTrue((self.state / "audit.jsonl").is_file())
 
     def test_delete_rejects_other_account_message(self) -> None:

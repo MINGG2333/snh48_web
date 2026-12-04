@@ -862,6 +862,18 @@ def _public_last_sent(draft_text: str = "") -> dict[str, Any]:
     return _public_last_sent_payload(_read_json(_last_sent_path(), {}), draft_text)
 
 
+def _clear_last_sent_if(msg_id: str) -> None:
+    payload = _read_json(_last_sent_path(), {})
+    if not isinstance(payload, dict) or not payload:
+        return
+    if str(payload.get("msg_id_client") or "") != msg_id:
+        return
+    try:
+        _last_sent_path().unlink(missing_ok=True)
+    except OSError:
+        logger.exception("schedule publish last-sent cleanup failed")
+
+
 def _append_audit(entry: dict[str, Any]) -> None:
     _append_jsonl(_state_path("audit.jsonl"), entry, AUDIT_MAX_BYTES)
 
@@ -1366,6 +1378,7 @@ def delete_own_message(
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
     except BridgeError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    _clear_last_sent_if(msg_id)
     try:
         _append_audit(
             {
