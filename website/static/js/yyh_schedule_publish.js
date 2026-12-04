@@ -431,6 +431,9 @@
         } else if (probeResult && probeResult.valid) {
             badge.textContent = "账号可用";
             badge.className = "sp-badge is-ok";
+        } else if (account.personal && account.has_token && !account.in_pool) {
+            badge.textContent = "可发送";
+            badge.className = "sp-badge is-ok";
         } else {
             badge.textContent = "待检查";
             badge.className = "sp-badge is-warn";
