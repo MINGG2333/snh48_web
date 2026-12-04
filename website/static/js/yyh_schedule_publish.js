@@ -24,7 +24,6 @@
         composerDirty: false,
         loading: false,
         jobTimer: null,
-        ownTimer: null,
         lastDraftSha: ""
     };
 
@@ -98,6 +97,7 @@
             method: options.method || "GET",
             credentials: "same-origin",
             cache: "no-store",
+            priority: "high",
             headers: Object.assign({}, options.headers || {})
         };
         if (options.body !== undefined) {
@@ -155,11 +155,11 @@
     }
 
     function loadAll() {
-        loadDraft().finally(function () {
-            loadStatus();
-        });
+        // Start the account check before evidence thumbnails begin loading;
+        // otherwise a full image queue can delay the status request.
+        loadStatus();
+        loadDraft();
         loadJobs();
-        loadOwnMessages();
     }
 
     // ── Draft ──────────────────────────────────────────────────────────────
@@ -330,7 +330,7 @@
                 snippet = item.description;
             }
             var thumbHtml = thumb
-                ? '<img class="sp-evidence-thumb" loading="lazy" src="' + escapeHtml(thumb) + '" alt="">'
+                ? '<img class="sp-evidence-thumb" loading="lazy" decoding="async" fetchpriority="low" src="' + escapeHtml(thumb) + '" alt="">'
                 : '<div class="sp-evidence-thumb sp-evidence-thumb-empty"><i class="fas fa-calendar-check"></i></div>';
             return '<article class="sp-evidence sp-evidence-compact" data-evidence-index="' + index + '" tabindex="0" role="button" aria-label="查看行程详情">' +
                 thumbHtml +
@@ -371,7 +371,7 @@
                 '<div>' + escapeHtml(message.text || "[" + (message.type || "消息") + "]") + "</div>";
             if (message.image_url) {
                 html += '<a href="' + escapeHtml(message.image_url) + '" target="_blank" rel="noopener noreferrer">' +
-                    '<img class="sp-quote-image" loading="lazy" src="' + escapeHtml(message.image_url) + '" alt="口袋消息图片"></a>';
+                    '<img class="sp-quote-image" loading="lazy" decoding="async" fetchpriority="low" src="' + escapeHtml(message.image_url) + '" alt="口袋消息图片"></a>';
             }
             return html + "</div>";
         }).join("");
@@ -379,7 +379,7 @@
             var safe = safeUrl(url) || String(url || "");
             if (!safe) return "";
             return '<a href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer">' +
-                '<img loading="lazy" src="' + escapeHtml(safe) + '" alt="行程图片"></a>';
+                '<img loading="lazy" decoding="async" fetchpriority="low" src="' + escapeHtml(safe) + '" alt="行程图片"></a>';
         }).join("");
         var missing = (item.missing_message_ids || []).length
             ? '<div class="sp-missing">部分口袋消息 ID 未在本地归档中找到：' +
@@ -601,8 +601,7 @@
             closeModal("deleteConfirmModal");
             S.deleteTarget = null;
             toast("消息已删除", "success");
-            loadOwnMessages();
-            loadStatus();
+            loadStatus().finally(loadOwnMessages);
         }).catch(function (error) {
             showError($("deleteConfirmError"), "删除失败：" + error.message);
         }).finally(function () {
@@ -683,9 +682,8 @@
             toast("已发送到陈嘉仪公开房间", "success");
             track("send", { length: text.length });
             if (data.last_sent) renderLastSent(data.last_sent);
-            loadStatus();
+            loadStatus().finally(loadOwnMessages);
             loadJobs();
-            loadOwnMessages();
         }).catch(function (error) {
             showError($("sendConfirmError"), "发送失败：" + error.message);
             toast("发送失败：" + error.message, "error");
@@ -814,20 +812,13 @@
 
     function startTimers() {
         clearInterval(S.jobTimer);
-        clearInterval(S.ownTimer);
         S.jobTimer = setInterval(function () {
             if (!document.hidden && S.verified) loadJobs();
         }, 15000);
-        S.ownTimer = setInterval(function () {
-            if (!document.hidden && S.verified) loadOwnMessages();
-        }, 20000);
     }
 
     document.addEventListener("visibilitychange", function () {
-        if (!document.hidden && S.verified) {
-            loadJobs();
-            loadOwnMessages();
-        }
+        if (!document.hidden && S.verified) loadJobs();
     });
 
     setMode("now");
