@@ -499,7 +499,7 @@
             if (probeResult.valid) {
                 badge.textContent = "账号可用";
                 badge.className = "sp-badge is-ok";
-                setAccountNote("账号检查通过");
+                setAccountNote("");
             } else if (probeResult.transient) {
                 badge.textContent = "检查失败";
                 badge.className = "sp-badge is-warn";
