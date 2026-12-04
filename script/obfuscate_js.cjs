@@ -67,23 +67,9 @@ if (jsFiles.length === 0) {
     const originalSize = Buffer.byteLength(srcCode, 'utf-8');
 
     try {
-      // The schedule publisher uses Promise.finally + dynamic modal wiring;
-      // the shared string-array transform breaks its post-load callbacks in
-      // current Chromium. Keep identifiers/compact output but skip that one
-      // transform for this page.
-      const pageOptions = file === 'yyh_schedule_publish.js'
-        ? {
-            identifierNamesGenerator: 'mangled',
-            stringArray: false,
-            splitStrings: false,
-            controlFlowFlattening: false,
-            deadCodeInjection: false,
-          }
-        : {};
       const result = JavaScriptObfuscator.obfuscate(srcCode, {
         ...OPTIONS,
         ...(file === 'tracker.js' ? { deadCodeInjection: false } : {}),
-        ...pageOptions,
       });
 
       const obfuscated = result.getObfuscatedCode();
