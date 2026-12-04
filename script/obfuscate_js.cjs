@@ -67,9 +67,20 @@ if (jsFiles.length === 0) {
     const originalSize = Buffer.byteLength(srcCode, 'utf-8');
 
     try {
+      // The schedule publisher's modal/event wiring is sensitive to
+      // control-flow flattening and dead-code injection. Keep string-array
+      // obfuscation but disable those two transforms for this page.
+      const pageOptions = file === 'yyh_schedule_publish.js'
+        ? {
+            controlFlowFlattening: false,
+            deadCodeInjection: false,
+            splitStrings: false,
+          }
+        : {};
       const result = JavaScriptObfuscator.obfuscate(srcCode, {
         ...OPTIONS,
         ...(file === 'tracker.js' ? { deadCodeInjection: false } : {}),
+        ...pageOptions,
       });
 
       const obfuscated = result.getObfuscatedCode();

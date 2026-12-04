@@ -291,12 +291,21 @@
     }
 
     function cardImage(item) {
-        if ((item.images || []).length) return item.images[0];
-        var messages = item.room_messages || [];
-        for (var i = 0; i < messages.length; i += 1) {
-            if (messages[i].image_url) return messages[i].image_url;
+        var image = "";
+        if ((item.images || []).length) {
+            image = item.images[0];
+        } else {
+            var messages = item.room_messages || [];
+            for (var i = 0; i < messages.length; i += 1) {
+                if (messages[i].image_url) { image = messages[i].image_url; break; }
+            }
         }
-        return "";
+        // Small Weibo thumbnails keep the card backgrounds light enough that
+        // they never block the high-priority account/message requests.
+        return String(image || "")
+            .replace("/image-proxy/orj1080/", "/image-proxy/thumbnail/")
+            .replace("/image-proxy/orj960/", "/image-proxy/thumbnail/")
+            .replace("/image-proxy/large/", "/image-proxy/thumbnail/");
     }
 
     function cardLinks(item) {
@@ -371,22 +380,14 @@
             var card = cards.shift();
             var url = card.getAttribute("data-card-image") || "";
             if (!url) { next(); return; }
-            var image = new Image();
-            image.decoding = "async";
-            try { image.fetchPriority = "low"; } catch (error) { /* ignore */ }
-            image.onload = function () {
-                var safe = url.replace(/\\/g, "%5C").replace(/"/g, "%22");
-                card.style.backgroundImage =
-                    'linear-gradient(180deg,rgba(8,8,18,.18) 0%,rgba(8,8,18,.62) 45%,rgba(8,8,18,.94) 100%),url("' + safe + '")';
-                card.classList.add("has-bg");
-                next();
-            };
-            image.onerror = function () { next(); };
-            image.src = url;
+            var safe = url.replace(/\\/g, "%5C").replace(/"/g, "%22");
+            card.style.backgroundImage =
+                'linear-gradient(180deg,rgba(8,8,18,.18) 0%,rgba(8,8,18,.62) 45%,rgba(8,8,18,.94) 100%),url("' + safe + '")';
+            card.classList.add("has-bg");
+            setTimeout(next, 120);
         }
-        // Keep at most two image requests in flight so progress/history API
-        // calls are not stuck behind a full queue of large room screenshots.
-        next();
+        // One background at a time keeps the image loader from blocking the
+        // account/probe/own-message requests.
         next();
     }
 
