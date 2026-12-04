@@ -258,6 +258,26 @@ class SchedulePublishApiTests(unittest.TestCase):
         self.assertEqual(payload["payload"]["text"], "阿里云转发")
         self.assertEqual(payload["payload"]["confirm"], "确认发送")
 
+    def test_peer_read_action_retries_once_after_bridge_busy(self) -> None:
+        with mock.patch.object(api, "_is_primary", return_value=False), mock.patch.object(
+            api,
+            "_perform_peer",
+            side_effect=[api.BridgeUnavailable("busy"), {"valid": True}],
+        ) as peer:
+            result = api._perform_action("probe", {})
+        self.assertEqual(result, {"valid": True})
+        self.assertEqual(peer.call_count, 2)
+
+    def test_peer_send_is_not_retried(self) -> None:
+        with mock.patch.object(api, "_is_primary", return_value=False), mock.patch.object(
+            api,
+            "_perform_peer",
+            side_effect=api.BridgeUnavailable("busy"),
+        ) as peer:
+            with self.assertRaises(api.BridgeUnavailable):
+                api._perform_action("send", {"text": "hello"})
+        self.assertEqual(peer.call_count, 1)
+
     def test_own_messages_reads_local_send_log(self) -> None:
         self._login()
         self.state.mkdir(parents=True, exist_ok=True)

@@ -496,9 +496,19 @@
         var badge = $("sendBadge");
         var button = $("probeBtn");
         if (probeResult) {
-            badge.textContent = probeResult.valid ? "账号可用" : "账号异常";
-            badge.className = "sp-badge " + (probeResult.valid ? "is-ok" : "is-bad");
-            setAccountNote(probeResult.valid ? "账号检查通过" : "账号检查失败，请联系维护者");
+            if (probeResult.valid) {
+                badge.textContent = "账号可用";
+                badge.className = "sp-badge is-ok";
+                setAccountNote("账号检查通过");
+            } else if (probeResult.transient) {
+                badge.textContent = "检查失败";
+                badge.className = "sp-badge is-warn";
+                setAccountNote("账号检查请求失败，可稍后重试");
+            } else {
+                badge.textContent = "账号异常";
+                badge.className = "sp-badge is-bad";
+                setAccountNote("账号检查失败，请联系维护者");
+            }
             button.textContent = "重新检查";
             button.disabled = false;
             bindProbeButton();
@@ -547,8 +557,8 @@
             renderAccount(data);
             toast(data.valid ? "账号检查通过" : "账号检查失败，请联系维护者", data.valid ? "success" : "error");
         }).catch(function (error) {
-            toast("账号检查失败：" + error.message, "error");
-            renderAccount({ valid: false, message: error.message });
+            toast("账号检查请求失败：" + error.message, "error");
+            renderAccount({ valid: false, transient: true, message: error.message });
         });
     }
 

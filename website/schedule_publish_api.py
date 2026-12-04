@@ -87,6 +87,7 @@ URL_FIELDS = (
 
 _state_lock = threading.RLock()
 _message_lock = threading.Lock()
+_peer_action_lock = threading.Lock()
 _message_cache: "collections.OrderedDict[str, dict[str, Any]]" = collections.OrderedDict()
 _scheduler_started = False
 
@@ -375,7 +376,23 @@ def _perform_peer(action: str, payload: dict[str, Any]) -> dict[str, Any]:
 def _perform_action(action: str, payload: dict[str, Any]) -> dict[str, Any]:
     if _is_primary():
         return _perform_local(action, payload)
-    return _perform_peer(action, payload)
+    # Aliyun reaches Pocket48 through the shared-state SSH bridge.  Serialize
+    # bridge calls so the page's status poll cannot race a user-triggered probe
+    # into a transient 503 on the Tencent relay.  Only read-only actions are
+    # retried; send/delete stay single-shot to avoid duplicate outcomes.
+    with _peer_action_lock:
+        if action in {"status", "probe", "history"}:
+            last_error: BridgeUnavailable | None = None
+            for attempt in range(2):
+                try:
+                    return _perform_peer(action, payload)
+                except BridgeUnavailable as exc:
+                    last_error = exc
+                    if attempt == 0:
+                        time.sleep(0.4)
+            assert last_error is not None
+            raise last_error
+        return _perform_peer(action, payload)
 
 
 def _account_from_status(data: dict[str, Any]) -> dict[str, Any] | None:
