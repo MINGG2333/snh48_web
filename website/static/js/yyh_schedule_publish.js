@@ -344,12 +344,17 @@
             }
             var image = cardImage(item);
             var links = cardLinks(item);
-            var linksHtml = links.slice(0, 2).map(function (link) {
+            var labelSeen = {};
+            var linksHtml = links.slice(0, 3).map(function (link) {
+                var label = link.label || "链接";
+                var seen = (labelSeen[label] || 0) + 1;
+                labelSeen[label] = seen;
+                if (seen > 1) label += " " + seen;
                 return '<a class="sp-card-link" href="' + escapeHtml(safeUrl(link.url)) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(link.url) + '">' +
-                    '<i class="fas fa-arrow-up-right-from-square"></i>' + escapeHtml(link.label || "链接") + "</a>";
+                    '<i class="fas fa-arrow-up-right-from-square"></i>' + escapeHtml(label) + "</a>";
             }).join("");
-            if (links.length > 2) {
-                linksHtml += '<span class="sp-card-link sp-card-link-more">+' + (links.length - 2) + "</span>";
+            if (links.length > 3) {
+                linksHtml += '<span class="sp-card-link sp-card-link-more">+' + (links.length - 3) + "</span>";
             }
             return '<article class="sp-evidence sp-playing-card' + (image ? " has-image" : "") + '" data-evidence-index="' + index + '" data-card-image="' + escapeHtml(image) + '" tabindex="0" role="button" aria-label="查看行程详情">' +
                 '<div class="sp-playing-card-top"><span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +

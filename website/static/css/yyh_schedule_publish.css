@@ -355,7 +355,9 @@
     border-radius: 18px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.17);
-    background: linear-gradient(155deg, #302235 0%, #151825 62%, #0e111b 100%);
+    background:
+        radial-gradient(circle at 86% 8%, rgba(255, 107, 157, 0.20), transparent 38%),
+        linear-gradient(155deg, #302235 0%, #151825 62%, #0e111b 100%);
     background-size: cover;
     background-position: center;
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.30);
@@ -365,6 +367,21 @@
     color: #fff;
 }
 .sp-playing-card.has-image { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55); }
+.sp-playing-card::before {
+    content: "\f073";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.045);
+    font-size: 4.6rem;
+    pointer-events: none;
+}
+.sp-playing-card.has-bg::before { display: none; }
 .sp-playing-card::after {
     content: "";
     position: absolute;
