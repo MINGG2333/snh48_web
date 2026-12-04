@@ -278,16 +278,6 @@
     }
 
     // ── Evidence cards ─────────────────────────────────────────────────────
-    function evidenceThumb(item) {
-        var images = item.images || [];
-        if (images.length) return images[0];
-        var messages = item.room_messages || [];
-        for (var i = 0; i < messages.length; i += 1) {
-            if (messages[i].image_url) return messages[i].image_url;
-        }
-        return "";
-    }
-
     function sourceSummary(item) {
         var bits = [];
         var official = (item.links || []).filter(function (link) {
@@ -309,7 +299,6 @@
         }
         container.innerHTML = S.entries.map(function (item, index) {
             var title = item.display_name || item.name || "未命名行程";
-            var thumb = evidenceThumb(item);
             var timeBits = [];
             if (item.time) timeBits.push(item.time);
             if (item.weekday) timeBits.push("周" + item.weekday);
@@ -329,9 +318,10 @@
             } else if (item.description) {
                 snippet = item.description;
             }
-            var thumbHtml = thumb
-                ? '<img class="sp-evidence-thumb" loading="lazy" decoding="async" fetchpriority="low" src="' + escapeHtml(thumb) + '" alt="">'
-                : '<div class="sp-evidence-thumb sp-evidence-thumb-empty"><i class="fas fa-calendar-check"></i></div>';
+            var thumbIcon = (item.images || []).length
+                ? "fa-image"
+                : ((item.room_messages || []).length ? "fa-comments" : "fa-calendar-check");
+            var thumbHtml = '<div class="sp-evidence-thumb sp-evidence-thumb-empty"><i class="fas ' + thumbIcon + '"></i></div>';
             return '<article class="sp-evidence sp-evidence-compact" data-evidence-index="' + index + '" tabindex="0" role="button" aria-label="查看行程详情">' +
                 thumbHtml +
                 '<div class="sp-evidence-compact-body">' +
