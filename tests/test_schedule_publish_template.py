@@ -29,6 +29,11 @@ class SchedulePublishTemplateTests(unittest.TestCase):
         self.assertNotIn('id="confirmWordInput"', source)
         self.assertIn("确认发送", source)
         self.assertIn("我发送的消息", source)
+        self.assertIn('id="targetRoom"', source)
+        self.assertIn('id="targetAccount"', source)
+        self.assertIn('id="sendBadge"', source)
+        self.assertIn('id="accountNote"', source)
+        self.assertNotIn('id="sendState"', source)
         self.assertNotIn("房间最近消息", source)
         self.assertNotIn("personal=是", source)
         self.assertNotIn("频道：", source)
@@ -45,6 +50,8 @@ class SchedulePublishTemplateTests(unittest.TestCase):
         self.assertIn("/draft", source)
         self.assertIn("/send", source)
         self.assertIn("/jobs", source)
+        self.assertIn("sp-playing-card", source)
+        self.assertIn("loadCardImages", source)
         self.assertNotIn("localStorage", source)
         self.assertNotIn("sessionStorage", source)
         self.assertNotIn("X-YYH-Schedule-Publish-Password", source)
@@ -59,6 +66,8 @@ class SchedulePublishTemplateTests(unittest.TestCase):
         self.assertIn('name="viewport"', template)
         self.assertIn("sp-grid", template)
         self.assertIn("sp-mode-btn", template)
+        self.assertIn("sp-playing-card", source)
+        self.assertIn("sp-send-target-bar", source)
 
 
 if __name__ == "__main__":
