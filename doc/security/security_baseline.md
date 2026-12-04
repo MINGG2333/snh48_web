@@ -155,7 +155,7 @@ python3 script/prewarm_image_proxy.py --base-url https://cjy.plus --limit 10 --d
 - `/replay/{live_id}` 的外部 HLS 回放在 Chrome/Firefox 中可播放。
 - `/room-voice-replays` 页面返回 200；未登录访问 `/api/room-voice-replays/sessions` 返回 401；使用真实密码后列表、详情和音频 Range 请求正常，响应不暴露服务器文件路径或流 URL。
 - `/room/messenger` 页面返回 200 且带 `X-Robots-Tag: noindex, nofollow`；未登录访问 `/api/room-messenger/verify` 返回 401；登录后 `/account`、`/catalog` 返回 200，响应不含 Token；不得在自动验收中调用 `/send` 或创建后启动真实发送任务。
-- `/yyh/schedule-publish` 页面返回 200 且带 `X-Robots-Tag: noindex, nofollow`；未登录访问 `/api/yyh/schedule-publish/verify` 返回 401；登录后 `/draft`、`/status`、`/jobs` 返回 200，且响应只出现固定账号 `174063630` 和固定频道 `36376935`；不得在自动验收中调用真实 `/send` 或创建到点任务。
+- `/yyh/schedule-publish` 页面返回 200 且带 `X-Robots-Tag: noindex, nofollow`；未登录访问 `/api/yyh/schedule-publish/verify` 返回 401；登录后 `/draft`、`/status`、`/own-messages`、`/jobs` 返回 200，且响应只出现固定账号 `174063630` 和固定频道 `36376935`；不得在自动验收中调用真实 `/send` 或创建到点任务。
 - `/flip-cards` 页面返回 200；未登录访问 `/api/flip-cards/status` 返回 401；`POST /api/flip-cards/login` 只校验密码、不返回 `Set-Cookie`；带 `X-Flip-Cards-Password` 后应用 JSON 正常，返回的媒体签名 URL 在无请求头时也能完成 MP3/MP4 Range 请求，签名被篡改或过期时返回 401；响应不暴露服务器文件路径或口袋48 Token。
 - `/social-credentials-admin` 页面返回 200 且带 `X-Robots-Tag: noindex, nofollow`；腾讯云未登录访问 status 返回 401，登录后只返回各槽位是否配置和最近验证时间，不含 Cookie。阿里云 API 返回 403，即使误设 enable 也不能写入。
 - `/business/redblue2026` 页面返回 200；未登录访问 `/api/redblue/data` 返回 401；登录响应的 Cookie 带 `HttpOnly`、`Secure`、`SameSite=strict`、`Path=/api/redblue`，带 Cookie 访问数据和导出返回 200，登出后恢复 401；页面源码不含 `sessionStorage`/`localStorage` 保存密码。
