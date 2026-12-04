@@ -344,17 +344,30 @@
             }
             var image = cardImage(item);
             var links = cardLinks(item);
+            var firstByLabel = [];
+            var repeated = [];
             var labelSeen = {};
-            var linksHtml = links.slice(0, 3).map(function (link) {
+            links.forEach(function (link) {
                 var label = link.label || "链接";
-                var seen = (labelSeen[label] || 0) + 1;
-                labelSeen[label] = seen;
+                if (labelSeen[label]) {
+                    repeated.push(link);
+                } else {
+                    labelSeen[label] = 1;
+                    firstByLabel.push(link);
+                }
+            });
+            var displayLinks = firstByLabel.concat(repeated).slice(0, 3);
+            var displayCounts = {};
+            var linksHtml = displayLinks.map(function (link) {
+                var label = link.label || "链接";
+                var seen = (displayCounts[label] || 0) + 1;
+                displayCounts[label] = seen;
                 if (seen > 1) label += " " + seen;
                 return '<a class="sp-card-link" href="' + escapeHtml(safeUrl(link.url)) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(link.url) + '">' +
                     '<i class="fas fa-arrow-up-right-from-square"></i>' + escapeHtml(label) + "</a>";
             }).join("");
-            if (links.length > 3) {
-                linksHtml += '<span class="sp-card-link sp-card-link-more">+' + (links.length - 3) + "</span>";
+            if (links.length > displayLinks.length) {
+                linksHtml += '<span class="sp-card-link sp-card-link-more">+' + (links.length - displayLinks.length) + "</span>";
             }
             return '<article class="sp-evidence sp-playing-card' + (image ? " has-image" : "") + '" data-evidence-index="' + index + '" data-card-image="' + escapeHtml(image) + '" tabindex="0" role="button" aria-label="查看行程详情">' +
                 '<div class="sp-playing-card-top"><span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +
