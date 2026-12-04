@@ -3,11 +3,12 @@
 ## 2026-12-04 应援会行程发布台（双端已生效）
 
 - 需求：新增 `/yyh/schedule-publish`（短入口 `/yyh/schedule`）三栏页面：口袋房间待发布文案、逐条行程证据、固定账号发送；只使用 `174063630 嘉仪行程小助理` 发到陈嘉仪公开房间 `36376935`/server `29298737`；支持立即发送和单次定时发送；确认词默认填好；不提供 Messenger 跳转；腾讯云和阿里云都启用。
-- 代码：网站 `9ef9416`；fan-hub `b3387f856`（发布稿 JSON、固定账号 relay、JSON 缺失且指纹不变时只补写不重复通知）。
+- 代码：网站 `2600b25`（基础页 `9ef9416` + 跨节点 last_sent 共享修复）；fan-hub `3521b8c99`（发布稿 JSON、固定账号 relay、JSON 缺失且指纹不变时只补写不重复通知、阿里云发送后回写腾讯云 last_sent）。
 - 数据：`assistant_schedule_draft.py` 现在与 Markdown 同时写 `private_handover/移交包/行程组/小助理行程发布稿.json`（schema v1，含 `pocket.text`/`chars`/`generated_at`/`fingerprint`/`entries`）；网页模块 1 只读 JSON，模块 2 从 `chenjiayi_events.csv` 未来行和 `source_msg_id` 对应的房间消息 JSONL 取证据，不再解析 Markdown。2026-12-04 15:08:56 CST 已在阿里云生成：6 条未来行程、口袋主块 183 字；JSON 与 Markdown 均为 `0644`，网站用户可读。
 - 鉴权：`SCHEDULE_PUBLISH_PASSWORD` 留空时复用 `SCORE_GIFTS_PASSWORD`；60 分钟、路径限定 `/api/yyh/schedule-publish` 的 HttpOnly Cookie；`/probe`、`/send`、`/jobs` 要求同源。
 - 发送通道：腾讯云走本机 `snh48-privileged-bridge-flip.service`；阿里云直连 Pocket48 返回 HTTP 403，经既有共享状态 SSH 桥 `schedule-publish` 转发腾讯云。腾讯云已安装新版 `/usr/local/sbin/snh48-shared-state-peer-bridge`，`/root/.ssh/authorized_keys` 中 `snh48-web@cjy-aliyun` 行已备份为 `authorized_keys.bak.20261204_schedule_publish` 并加入 `schedule-publish`。从阿里云以 `snh48-web` 用户实测 `status` 返回固定账号、`probe` 返回 `valid=true`、`history` 返回消息。
-- 部署：网站两端 `git pull` 到 `9ef9416`；fan-hub 两端到 `b3387f856`。腾讯云 `snh48-web.service` 重启后 active，MainPID `1157855`（2026-12-04 15:09:37 CST）；阿里云 `snh48-aliyun.service` 重启后 active，MainPID `914181`（15:09:30 CST）。两端启动日志均显示 `YYH schedule-publish scheduler started`，无异常。
+- 部署：网站两端 `git pull` 到 `2600b25`；fan-hub 两端到 `3521b8c99`。腾讯云 `snh48-web.service` 重启后 active，MainPID `1170076`（2026-12-04 15:18:08 CST，启动完成 15:18:14）；阿里云 `snh48-aliyun.service` 重启后 active，MainPID `929419`（15:18:08 CST，启动完成 15:18:10）。两端启动日志均显示 `YYH schedule-publish scheduler started`，无异常。
+- 状态共享：`last_sent` 由腾讯云 relay 统一回写，阿里云 `/status` 经 `schedule-publish` 读取腾讯云结果，因此跨节点发送后两端都能看到“已发送当前文案”；定时任务列表仍按节点本地保存，创建它的节点负责执行。
 - 只读烟测：两端页面 200；未登录 `/api/yyh/schedule-publish/verify` 401；登录后 verify/draft/status/jobs/history 均 200；draft 183 字、6 条证据、无 warning；腾讯云 `relay=local`、阿里云 `relay=tencent`，账号均为 `174063630 嘉仪行程小助理`；probe 200 且 `valid=true`；jobs 0；history 12 条。Playwright 桌面视口验证三栏渲染、6 条证据、12 条房间消息、确认词默认“确认发送”、发送按钮可用，无 JS 错误（仅首次 verify 预期 401）。**未调用真实 `/send`，未发送任何口袋消息。**
 - 同步说明：两端 root 直接 `git pull` 没有 fan-hub GitHub 权限（`openclaw_*` key 对 `snh48-fan-hub` 返回 Repository not found）；fan-hub 的正常入口是 `codex-feishu` 用户的 `cjy-project git pull fan-hub`。本次首次部署用 Git bundle 从台式机传输并在服务端 `git merge --ff-only`（Git-native，不是 rsync 覆盖工作区），随后已用两端的 `codex-feishu` + `cjy-project git pull fan-hub` 验证 `Already up to date`。网站仓库仍可经 root 的 GitHub key 正常拉取。
 
