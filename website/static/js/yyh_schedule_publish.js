@@ -334,9 +334,6 @@
                 snippet = item.description;
             }
             var image = cardImage(item);
-            var style = image
-                ? ' style="background-image:linear-gradient(180deg,rgba(8,8,18,.18) 0%,rgba(8,8,18,.62) 45%,rgba(8,8,18,.94) 100%),url(&quot;' + escapeHtml(image) + '&quot;)"'
-                : "";
             var links = cardLinks(item);
             var linksHtml = links.slice(0, 2).map(function (link) {
                 return '<a class="sp-card-link" href="' + escapeHtml(safeUrl(link.url)) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(link.url) + '">' +
@@ -345,7 +342,7 @@
             if (links.length > 2) {
                 linksHtml += '<span class="sp-card-link sp-card-link-more">+' + (links.length - 2) + "</span>";
             }
-            return '<article class="sp-evidence sp-playing-card' + (image ? " has-image" : "") + '" data-evidence-index="' + index + '" tabindex="0" role="button" aria-label="查看行程详情"' + style + ">" +
+            return '<article class="sp-evidence sp-playing-card' + (image ? " has-image" : "") + '" data-evidence-index="' + index + '" data-card-image="' + escapeHtml(image) + '" tabindex="0" role="button" aria-label="查看行程详情">' +
                 '<div class="sp-playing-card-top"><span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +
                 (item.type ? '<span class="sp-playing-card-type">' + escapeHtml(item.type) + "</span>" : "") + "</div>" +
                 '<div class="sp-playing-card-body">' +
@@ -360,6 +357,36 @@
                 '<div class="sp-playing-card-foot"><span>查看详情</span><i class="fas fa-chevron-right"></i></div>' +
                 "</article>";
         }).join("");
+        setTimeout(loadCardImages, 240);
+    }
+
+    function loadCardImages() {
+        var cards = Array.prototype.slice.call(
+            document.querySelectorAll("#evidenceList [data-card-image]")
+        ).filter(function (card) {
+            return card.getAttribute("data-card-image");
+        });
+        function next() {
+            if (!cards.length) return;
+            var card = cards.shift();
+            var url = card.getAttribute("data-card-image") || "";
+            if (!url) { next(); return; }
+            var image = new Image();
+            image.decoding = "async";
+            try { image.fetchPriority = "low"; } catch (error) { /* ignore */ }
+            image.onload = function () {
+                var safe = url.replace(/\\/g, "%5C").replace(/"/g, "%22");
+                card.style.backgroundImage =
+                    'linear-gradient(180deg,rgba(8,8,18,.18) 0%,rgba(8,8,18,.62) 45%,rgba(8,8,18,.94) 100%),url("' + safe + '")';
+                next();
+            };
+            image.onerror = function () { next(); };
+            image.src = url;
+        }
+        // Keep at most two image requests in flight so progress/history API
+        // calls are not stuck behind a full queue of large room screenshots.
+        next();
+        next();
     }
 
     function detailHtml(item) {
