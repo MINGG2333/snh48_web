@@ -378,6 +378,7 @@
                 var safe = url.replace(/\\/g, "%5C").replace(/"/g, "%22");
                 card.style.backgroundImage =
                     'linear-gradient(180deg,rgba(8,8,18,.18) 0%,rgba(8,8,18,.62) 45%,rgba(8,8,18,.94) 100%),url("' + safe + '")';
+                card.classList.add("has-bg");
                 next();
             };
             image.onerror = function () { next(); };

@@ -391,7 +391,8 @@
     font-size: 0.64rem;
     white-space: nowrap;
 }
-.sp-playing-card-body { position: relative; z-index: 1; padding: 0 12px; margin-top: auto; }
+.sp-playing-card-body { position: relative; z-index: 1; padding: 0 12px; margin-top: 12px; }
+.sp-playing-card.has-bg .sp-playing-card-body { margin-top: auto; }
 .sp-playing-card-body h3 { margin: 6px 0 4px; color: #fff; font-size: 0.89rem; line-height: 1.36; word-break: break-word; }
 .sp-playing-card-meta { color: rgba(255, 255, 255, 0.74); font-size: 0.67rem; line-height: 1.5; }
 .sp-playing-card-meta i { color: #ffa2c4; font-size: 0.6rem; margin-right: 2px; }
