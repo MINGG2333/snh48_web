@@ -446,9 +446,15 @@ def _replicate_or_queue(resource: str, doc: dict[str, Any]) -> bool:
     return True
 
 
-def peer_command(command: str, payload: dict[str, Any]) -> dict[str, Any]:
+def peer_command(
+    command: str,
+    payload: dict[str, Any],
+    *,
+    timeout_seconds: int | None = None,
+) -> dict[str, Any]:
     if not cfg.SHARED_STATE_PEER:
         raise SharedStatePeerError("shared-state peer is not configured")
+    timeout = max(5, int(timeout_seconds or cfg.SHARED_STATE_TIMEOUT_SECONDS))
     remote = (
         f"cd {shlex.quote(str(cfg.SHARED_STATE_REMOTE_ROOT))} && "
         f"{shlex.quote(str(cfg.SHARED_STATE_REMOTE_PYTHON))} "
@@ -476,7 +482,7 @@ def peer_command(command: str, payload: dict[str, Any]) -> dict[str, Any]:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
-            timeout=cfg.SHARED_STATE_TIMEOUT_SECONDS,
+            timeout=timeout,
             check=False,
         )
     except subprocess.TimeoutExpired as exc:

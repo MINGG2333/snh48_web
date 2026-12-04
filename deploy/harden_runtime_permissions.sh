@@ -18,6 +18,8 @@ install -o root -g root -m 0755 deploy/privileged/snh48_privileged_bridge_server
     /usr/local/libexec/snh48-privileged-bridge-server
 install -o root -g root -m 0755 deploy/privileged/snh48_privileged_bridge_client.py \
     /usr/local/bin/snh48-privileged-bridge-client
+install -o root -g root -m 0755 deploy/privileged/snh48-shared-state-peer-bridge \
+    /usr/local/sbin/snh48-shared-state-peer-bridge
 install -o root -g root -m 0644 deploy/systemd/snh48-privileged-bridge-flip.service \
     /etc/systemd/system/snh48-privileged-bridge-flip.service
 install -o root -g root -m 0644 deploy/systemd/snh48-privileged-bridge-social.service \
@@ -35,6 +37,7 @@ for path in \
     "$FAN_ROOT/live_record" \
     "$FAN_ROOT/room_record" \
     "$FAN_ROOT/schedule_record" \
+    "$FAN_ROOT/private_handover/移交包/行程组" \
     "$FAN_ROOT/flip_data" \
     "$FAN_ROOT/social_record"; do
     [ -e "$path" ] && setfacl -R -m u:"$SERVICE_USER":rX "$path"

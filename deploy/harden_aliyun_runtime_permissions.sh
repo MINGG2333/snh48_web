@@ -45,6 +45,7 @@ for path in \
     "$FAN_ROOT/live_record" \
     "$FAN_ROOT/room_record" \
     "$FAN_ROOT/schedule_record" \
+    "$FAN_ROOT/private_handover/移交包/行程组" \
     "$FAN_ROOT/flip_data/web" \
     "$FAN_ROOT/social_record/timeline"; do
     [ -e "$path" ] && setfacl -R -m u:"$SERVICE_USER":rX "$path"

@@ -456,6 +456,75 @@ SCORE_YUEYAOQU_DATA_PATH = os.getenv(
     ),
 )
 
+# ── 应援会行程发布台（/yyh/schedule-publish） ─────────────────────────
+# 默认复用 score 页密码；两个生产节点都启用，但阿里云的实际发送经腾讯云
+# 共享状态桥转发（阿里云直连口袋48接口会返回 HTTP 403）。
+SCHEDULE_PUBLISH_PASSWORD = (
+    os.getenv("SCHEDULE_PUBLISH_PASSWORD") or SCORE_GIFTS_PASSWORD
+)
+_schedule_publish_enabled = os.getenv("SCHEDULE_PUBLISH_ENABLED", "").strip().lower()
+SCHEDULE_PUBLISH_ENABLED = (
+    bool(SCHEDULE_PUBLISH_PASSWORD)
+    and _schedule_publish_enabled not in ("0", "false", "no")
+)
+SCHEDULE_PUBLISH_STATE_DIR = os.getenv(
+    "SCHEDULE_PUBLISH_STATE_DIR", "/var/lib/snh48-web/schedule_publish"
+)
+SCHEDULE_PUBLISH_DRAFT_JSON_PATH = os.getenv(
+    "SCHEDULE_PUBLISH_DRAFT_JSON_PATH",
+    str(
+        PROJECT_ROOT.parent
+        / "snh48-fan-hub"
+        / "private_handover"
+        / "移交包"
+        / "行程组"
+        / "小助理行程发布稿.json"
+    ),
+)
+SCHEDULE_PUBLISH_DRAFT_STATE_PATH = os.getenv(
+    "SCHEDULE_PUBLISH_DRAFT_STATE_PATH",
+    str(
+        PROJECT_ROOT.parent
+        / "snh48-fan-hub"
+        / "notifications"
+        / "assistant_schedule_draft_state.json"
+    ),
+)
+SCHEDULE_PUBLISH_EVENTS_CSV_PATH = os.getenv(
+    "SCHEDULE_PUBLISH_EVENTS_CSV_PATH",
+    str(
+        PROJECT_ROOT.parent
+        / "snh48-fan-hub"
+        / "schedule_record"
+        / "chenjiayi_events.csv"
+    ),
+)
+SCHEDULE_PUBLISH_ROOM_METADATA_DIR = os.getenv(
+    "SCHEDULE_PUBLISH_ROOM_METADATA_DIR",
+    str(
+        PROJECT_ROOT.parent
+        / "snh48-fan-hub"
+        / "room_record"
+        / "陈嘉仪_161808449"
+        / "metadata"
+    ),
+)
+SCHEDULE_PUBLISH_ROOM_MEDIA_ROOT = os.getenv(
+    "SCHEDULE_PUBLISH_ROOM_MEDIA_ROOT",
+    str(
+        PROJECT_ROOT.parent
+        / "snh48-fan-hub"
+        / "room_record"
+        / "陈嘉仪_161808449"
+    ),
+)
+SCHEDULE_PUBLISH_HISTORY_LIMIT = int(
+    os.getenv("SCHEDULE_PUBLISH_HISTORY_LIMIT", "12")
+)
+SCHEDULE_PUBLISH_SCHEDULER_ENABLED = os.getenv(
+    "SCHEDULE_PUBLISH_SCHEDULER_ENABLED", "true"
+).lower() not in ("0", "false", "no")
+
 # ── Business Tasks (应援会业务管理页) ────────────────────────────────
 # 默认复用礼物回复页密码；如需单独管理可设置 BUSINESS_ADMIN_PASSWORD。
 BUSINESS_ADMIN_PASSWORD = os.getenv("BUSINESS_ADMIN_PASSWORD", GIFT_REPLIES_PASSWORD)

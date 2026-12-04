@@ -96,6 +96,22 @@ def _room_messenger_inline_css() -> str:
     return ""
 
 
+def _yyh_schedule_publish_inline_css() -> str:
+    """Inline room-messenger base CSS plus the schedule page CSS."""
+    parts: list[str] = []
+    for name in ("room_messenger.css", "yyh_schedule_publish.css"):
+        for path in (
+            cfg.STATIC_DIR / "css-dist" / name,
+            cfg.STATIC_DIR / "css" / name,
+        ):
+            try:
+                parts.append(path.read_text(encoding="utf-8"))
+                break
+            except OSError:
+                continue
+    return "\n".join(parts)
+
+
 # ── Favicon (random rotation) ──────────────────────────────────────────────
 
 FAVICON_DIR = cfg.STATIC_DIR / "images" / "favicons"
@@ -566,6 +582,29 @@ async def room_messenger_page(request: Request):
     return response
 
 
+@app.get("/yyh/schedule-publish", response_class=HTMLResponse)
+@app.get("/yyh/schedule", response_class=HTMLResponse)
+async def yyh_schedule_publish_page(request: Request):
+    """Password-protected 应援会 itinerary publish page."""
+    response = templates.TemplateResponse(
+        "yyh_schedule_publish.html",
+        {
+            "request": request,
+            "site_title": cfg.SITE_TITLE,
+            "site_icp": cfg.SITE_ICP,
+            "site_police_icp": cfg.SITE_POLICE_ICP,
+            "site_police_icp_code": cfg.SITE_POLICE_ICP_CODE,
+            "static_version": static_version,
+            "inline_css": _yyh_schedule_publish_inline_css(),
+            "yyh_schedule_publish_enabled": cfg.SCHEDULE_PUBLISH_ENABLED,
+            "yyh_schedule_publish_node": cfg.SHARED_STATE_NODE_ID,
+        },
+    )
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
 @app.get("/radio", response_class=HTMLResponse)
 @app.get("/room-voice-replays", response_class=HTMLResponse)
 async def room_voice_replays_page(request: Request):
@@ -810,6 +849,15 @@ async def startup():
     except Exception as e:
         print(f"! Room messenger scheduler failed to start: {e}")
 
+    try:
+        from website.schedule_publish_api import start_scheduler as start_schedule_publish_scheduler
+        if start_schedule_publish_scheduler():
+            print("✓ YYH schedule-publish scheduler started.")
+        else:
+            print("  YYH schedule-publish is disabled on this node.")
+    except Exception as e:
+        print(f"! YYH schedule-publish scheduler failed to start: {e}")
+
     if not cfg.QA_ENABLED:
         print("  QA is disabled on this node; routes and warmup are not loaded.")
     elif cfg.QA_WARMUP_ON_STARTUP:
@@ -899,6 +947,9 @@ app.include_router(room_messages_router)
 
 from website.room_messenger_api import router as room_messenger_router
 app.include_router(room_messenger_router)
+
+from website.schedule_publish_api import router as schedule_publish_router
+app.include_router(schedule_publish_router)
 
 from website.room_voice_replays_api import router as room_voice_replays_router
 app.include_router(room_voice_replays_router)

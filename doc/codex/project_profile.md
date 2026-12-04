@@ -258,6 +258,25 @@ node script/obfuscate_js.cjs
 - 发送任务由网站进程内守护线程执行并持久化；网站重启时遗留 `sending` 标记为 `unknown` 并暂停，不自动重发。
 - 自动测试和 agent 不得向真实频道发送消息；真实发送验收由 owner 手动完成。
 
+### 应援会行程发布台（固定账号/房间）
+
+入口和文档：
+
+- 页面入口：`/yyh/schedule-publish`，短入口：`/yyh/schedule`
+- API：`/api/yyh/schedule-publish/login`、`/logout`、`/verify`、`/draft`、`/status`、`/probe`、`/history`、`/send`、`/jobs`、`/jobs/{id}/cancel`、`/media`
+- 密码：`SCHEDULE_PUBLISH_PASSWORD`，留空复用 `SCORE_GIFTS_PASSWORD`
+- 数据源：`schedule_record/chenjiayi_events.csv`；`assistant_schedule_draft.py` 生成的 `private_handover/移交包/行程组/小助理行程发布稿.json`；房间消息 `room_record/陈嘉仪_161808449/metadata/messages*.jsonl`
+- 运行状态：`/var/lib/snh48-web/schedule_publish/`（last_sent、jobs、audit、sent；0600/0700）
+
+维护边界：
+
+- 发送账号固定 `174063630 嘉仪行程小助理`，目标固定陈嘉仪公开房间 `36376935` / server `29298737`；页面和 API 都不接受其他账号或频道。
+- 腾讯云走既有 `snh48-privileged-bridge-flip.service` 的 `messenger-status/probe/history/send`；阿里云因 Pocket48 对阿里云出口返回 403，`peer_command("schedule-publish")` 经共享状态 SSH 桥转发腾讯云。
+- 阿里云转发要求腾讯云 `/usr/local/sbin/snh48-shared-state-peer-bridge` 和 `authorized_keys` 允许 `schedule-publish`；relay 仅接受 `status/probe/history/send`，发送目标仍固定。
+- 立即发送和定时发送均由服务端校验确认词“确认发送”；确认框可默认填入，但 API 不接受空确认词。
+- 定时任务由当前节点网站进程守护线程执行，网站重启把遗留 `sending` 标记为 `unknown`，不自动重发；超过 1 小时的错过任务直接失败。
+- 页面不提供 Messenger 跳转、账号切换、房间选择或批量发送。
+
 ### 计分礼物管理页
 
 入口和文档：

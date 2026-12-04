@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex,nofollow">
+    <title>行程发布台 - {{ site_title }}</title>
+    <link rel="icon" href="/favicon.ico" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"></noscript>
+    <style>{{ inline_css|safe }}</style>
+</head>
+<body class="rm-body sp-body">
+<div id="loginOverlay" class="rm-login-overlay">
+    <form id="loginForm" class="rm-login-card sp-login-card" autocomplete="off">
+        <div class="rm-login-icon"><i class="fas fa-calendar-check"></i></div>
+        <h1>行程发布台</h1>
+        <p class="sp-login-hint">应援会 · 陈嘉仪近期行程</p>
+        <label class="rm-field">
+            <span>密码</span>
+            <input id="loginPassword" type="password" autocomplete="new-password" placeholder="请输入密码" required>
+        </label>
+        <div id="loginError" class="rm-form-error" hidden></div>
+        <button id="loginSubmit" class="rm-btn rm-btn-primary rm-btn-block" type="submit">进入</button>
+    </form>
+</div>
+
+<div id="app" class="sp-app" hidden>
+    <header class="sp-header">
+        <div class="sp-brand">
+            <div class="sp-brand-mark"><i class="fas fa-calendar-check"></i></div>
+            <div>
+                <h1>行程发布台</h1>
+                <p>陈嘉仪近期行程 · 小助理文案与证据核对</p>
+            </div>
+        </div>
+        <div class="sp-header-actions">
+            <span id="nodeLabel" class="sp-node"></span>
+            <button id="refreshBtn" class="rm-btn rm-btn-small" type="button"><i class="fas fa-rotate"></i> 刷新</button>
+            <button id="logoutBtn" class="rm-btn rm-btn-small rm-btn-ghost" type="button">退出</button>
+        </div>
+    </header>
+
+    <div id="banner" class="sp-banner" hidden></div>
+
+    <main class="sp-grid">
+        <section class="sp-card sp-draft-card">
+            <header class="sp-card-head">
+                <div>
+                    <h2><i class="fas fa-message"></i> 待发布文案</h2>
+                    <p>来自行程 CSV 生成的口袋房间版</p>
+                </div>
+                <span id="draftBadge" class="sp-badge">读取中</span>
+            </header>
+            <div id="draftMeta" class="sp-meta"></div>
+            <pre id="draftText" class="sp-draft-text">正在读取发布稿…</pre>
+            <div class="sp-actions">
+                <button id="copyDraftBtn" class="rm-btn rm-btn-small" type="button"><i class="fas fa-copy"></i> 复制文案</button>
+                <button id="fillDraftBtn" class="rm-btn rm-btn-small rm-btn-primary" type="button"><i class="fas fa-arrow-down"></i> 填入发送框</button>
+            </div>
+        </section>
+
+        <section class="sp-card sp-evidence-card">
+            <header class="sp-card-head">
+                <div>
+                    <h2><i class="fas fa-list-check"></i> 逐条行程证据</h2>
+                    <p>官方微博、口袋消息、图片与 CSV 备注</p>
+                </div>
+                <span id="evidenceCount" class="sp-badge">0 条</span>
+            </header>
+            <div id="evidenceList" class="sp-evidence-list">
+                <div class="sp-empty">正在读取未来行程…</div>
+            </div>
+        </section>
+
+        <section class="sp-card sp-send-card">
+            <header class="sp-card-head">
+                <div>
+                    <h2><i class="fas fa-paper-plane"></i> 发送到口袋房间</h2>
+                    <p>固定账号与固定公开房间</p>
+                </div>
+                <span id="sendBadge" class="sp-badge">待检查</span>
+            </header>
+
+            <div id="targetCard" class="sp-target"></div>
+            <div id="accountCard" class="sp-account"></div>
+
+            <div id="sendState" class="sp-send-state"></div>
+
+            <label class="rm-field sp-field">
+                <span>消息内容 <b id="charCount" class="sp-char-count">0 / 1000</b></span>
+                <textarea id="messageInput" rows="8" maxlength="1000" placeholder="点击“填入发送框”带入当前发布稿，也可以在这里修改"></textarea>
+            </label>
+
+            <div class="sp-mode-tabs" role="tablist">
+                <button class="sp-mode-btn is-active" data-mode="now" type="button">立即发送</button>
+                <button class="sp-mode-btn" data-mode="schedule" type="button">定时发送</button>
+            </div>
+
+            <label id="scheduleFields" class="rm-field sp-field" hidden>
+                <span>定时时间（北京时间）</span>
+                <input id="scheduleTime" type="datetime-local">
+            </label>
+
+            <label class="rm-field sp-field">
+                <span>确认词（已默认填好）</span>
+                <input id="confirmWordInput" value="确认发送" autocomplete="off">
+            </label>
+
+            <div id="sendError" class="rm-form-error" hidden></div>
+            <div class="sp-send-actions">
+                <button id="sendBtn" class="rm-btn rm-btn-primary rm-btn-block" type="button"><i class="fas fa-paper-plane"></i> 立即发送</button>
+                <button id="scheduleBtn" class="rm-btn rm-btn-primary rm-btn-block" type="button" hidden><i class="fas fa-calendar-clock"></i> 创建定时发送</button>
+            </div>
+
+            <div id="jobSection" class="sp-subsection">
+                <div class="sp-subhead">
+                    <h3><i class="fas fa-list-check"></i> 定时任务</h3>
+                    <span class="sp-muted">由当前节点执行</span>
+                </div>
+                <div id="jobList" class="sp-job-list"><div class="sp-empty-small">暂无定时任务</div></div>
+            </div>
+
+            <div id="historySection" class="sp-subsection">
+                <div class="sp-subhead">
+                    <h3><i class="fas fa-comments"></i> 房间最近消息</h3>
+                    <button id="historyRefreshBtn" class="rm-btn rm-btn-small rm-btn-ghost" type="button">刷新</button>
+                </div>
+                <div id="historyList" class="sp-history-list"><div class="sp-empty-small">正在读取…</div></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div id="toast" class="rm-toast" hidden></div>
+<script src="/static/js/tracker.js?v={{ static_version('js/tracker.js') }}"></script>
+<script>
+window.YYH_SCHEDULE_PUBLISH_BOOT = {
+    enabled: {{ 'true' if yyh_schedule_publish_enabled else 'false' }},
+    node: {{ yyh_schedule_publish_node|tojson }},
+    accountId: "174063630",
+    accountName: "嘉仪行程小助理",
+    channelId: "36376935",
+    serverId: "29298737"
+};
+</script>
+<script src="/static/js/yyh_schedule_publish.js?v={{ static_version('js/yyh_schedule_publish.js') }}"></script>
+</body>
+</html>

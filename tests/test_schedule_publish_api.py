@@ -1,0 +1,328 @@
+from __future__ import annotations
+
+import csv
+import json
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest import mock
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from website import schedule_publish_api as api
+
+
+BJT = timezone(timedelta(hours=8))
+CSV_FIELDS = [
+    "date", "day_of_week", "time", "type", "name", "display_name", "delete",
+    "reason", "source_msg_id", "updated_at", "description", "snh48_weibo_urls",
+    "snh48_bilibili_urls", "location", "image_urls", "llm_analyzed",
+    "source_url", "chenjiayi_weibo_urls", "cover_url", "event_type",
+    "event_link", "event_images", "remark", "video_urls", "show_no",
+    "occurrence_status", "ticket_info", "ticket_bid_url", "ticket_sale_url",
+]
+
+
+def make_client() -> TestClient:
+    app = FastAPI()
+    app.include_router(api.router)
+    return TestClient(app)
+
+
+class SchedulePublishApiTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.draft = self.root / "draft.json"
+        self.events = self.root / "events.csv"
+        self.state = self.root / "state"
+        self.metadata = self.root / "room" / "metadata"
+        self.room_root = self.root / "room"
+        self.metadata.mkdir(parents=True)
+        (self.room_root / "images").mkdir(parents=True)
+
+        self.draft.write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "generated_at": "2026-12-04 10:00:00",
+                    "today": "2026-12-04",
+                    "fingerprint": "abc",
+                    "future_rows": 1,
+                    "pocket": {
+                        "text": "📅 近期行程\n\n12/5（六）14:00 新人TOP16巡演·北京站\n\n神秘代码：488132320（招新扩员中）",
+                        "chars": 70,
+                        "over_limit": False,
+                        "count": 1,
+                        "layout": "spaced",
+                    },
+                    "entries": [{"date": "2026-12-05"}],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        with self.events.open("w", encoding="utf-8-sig", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+            writer.writeheader()
+            row = {field: "" for field in CSV_FIELDS}
+            row.update(
+                {
+                    "date": "2026-12-05",
+                    "day_of_week": "六",
+                    "time": "14:00",
+                    "type": "公演",
+                    "name": "新人TOP16巡演·北京站",
+                    "display_name": "新人TOP16巡演·北京站",
+                    "source_msg_id": "abc123",
+                    "updated_at": "2026-12-04 09:00:00",
+                    "description": "北京站演出",
+                    "snh48_weibo_urls": "https://weibo.com/2689280541/5368416094915150",
+                    "image_urls": "https://wx1.sinaimg.cn/large/demo.jpg",
+                    "event_type": "行程",
+                    "remark": "来源：SNH48官博",
+                    "occurrence_status": "未来",
+                    "location": "北京壹空间",
+                }
+            )
+            writer.writerow(row)
+        (self.metadata / "messages.jsonl").write_text(
+            json.dumps(
+                {
+                    "id": "abc123",
+                    "server_id": "9001",
+                    "bj_time": "2026-12-04 12:00:00",
+                    "sender_name": "陈坚强",
+                    "sender_id": "161808449",
+                    "msg_type": "TEXT",
+                    "text": "12月5日北京站见",
+                    "media_path": "",
+                    "room_label": "公开房间",
+                },
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        (self.room_root / "images" / "test.jpg").write_bytes(b"fake-jpg")
+
+        self.patches = [
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_ENABLED", True),
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_PASSWORD", "correct-password"),
+            mock.patch.object(api.cfg, "SECURE_COOKIES", False),
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_STATE_DIR", str(self.state)),
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_DRAFT_JSON_PATH", str(self.draft)),
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_DRAFT_STATE_PATH", str(self.root / "missing-state.json")),
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_EVENTS_CSV_PATH", str(self.events)),
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_ROOM_METADATA_DIR", str(self.metadata)),
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_ROOM_MEDIA_ROOT", str(self.room_root)),
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_HISTORY_LIMIT", 12),
+            mock.patch.object(api.cfg, "SHARED_STATE_NODE_ID", "tencent"),
+            mock.patch.object(api.cfg, "SHARED_STATE_IS_PRIMARY", True),
+        ]
+        for item in self.patches:
+            item.start()
+        api._message_cache.clear()
+        self.client = make_client()
+
+    def tearDown(self) -> None:
+        for item in reversed(self.patches):
+            item.stop()
+        api._message_cache.clear()
+        self.temp.cleanup()
+
+    def _login(self):
+        response = self.client.post(
+            "/api/yyh/schedule-publish/login",
+            json={"password": "correct-password"},
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+
+    def test_requires_password_and_logs_in_with_cookie(self) -> None:
+        self.assertEqual(self.client.get("/api/yyh/schedule-publish/verify").status_code, 401)
+        wrong = self.client.post(
+            "/api/yyh/schedule-publish/login",
+            json={"password": "wrong"},
+        )
+        self.assertEqual(wrong.status_code, 403)
+        self._login()
+        verify = self.client.get("/api/yyh/schedule-publish/verify")
+        self.assertEqual(verify.status_code, 200)
+        self.assertEqual(verify.json()["verified"], True)
+
+    def test_draft_combines_generated_text_and_csv_evidence(self) -> None:
+        self._login()
+        response = self.client.get("/api/yyh/schedule-publish/draft")
+        self.assertEqual(response.status_code, 200, response.text)
+        data = response.json()
+        self.assertIn("12/5（六）", data["draft"]["text"])
+        self.assertEqual(data["counts"]["future_rows"], 1)
+        entry = data["entries"][0]
+        self.assertTrue(entry["draft_match"])
+        self.assertIn({"label": "SNH48官博", "url": "https://weibo.com/2689280541/5368416094915150"}, entry["links"])
+        self.assertIn("/image-proxy/large/demo.jpg", entry["images"])
+        self.assertEqual(entry["room_messages"][0]["text"], "12月5日北京站见")
+        self.assertEqual(entry["missing_message_ids"], [])
+        self.assertEqual(entry["badges"], ["官方链接", "口袋消息", "图片"])
+
+    def test_send_is_fixed_to_account_and_room(self) -> None:
+        captured = {}
+
+        def fake_action(action, payload):
+            captured["action"] = action
+            captured["payload"] = payload
+            return {"results": [{"ok": True, "msg_id_server": "9002", "time": 1780000000000}]}
+
+        self._login()
+        with mock.patch.object(api, "_perform_action", side_effect=fake_action):
+            wrong = self.client.post(
+                "/api/yyh/schedule-publish/send",
+                headers={"Origin": "http://testserver"},
+                json={"text": "测试行程", "confirm": "错误确认词"},
+            )
+            self.assertEqual(wrong.status_code, 422)
+            self.assertEqual(captured, {})
+
+            response = self.client.post(
+                "/api/yyh/schedule-publish/send",
+                headers={"Origin": "http://testserver"},
+                json={"text": "测试行程", "confirm": "确认发送"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(captured["action"], "send")
+        self.assertEqual(captured["payload"]["text"], "测试行程")
+        self.assertEqual(captured["payload"]["confirm"], "确认发送")
+        self.assertTrue((self.state / "last_sent.json").is_file())
+        self.assertTrue((self.state / "audit.jsonl").is_file())
+        self.assertTrue((self.state / "sent.jsonl").is_file())
+
+        draft = self.client.get("/api/yyh/schedule-publish/draft").json()
+        self.assertEqual(draft["last_sent"]["state"], "pending")
+
+    def test_send_requires_same_origin(self) -> None:
+        self._login()
+        response = self.client.post(
+            "/api/yyh/schedule-publish/send",
+            headers={"Origin": "https://evil.example"},
+            json={"text": "测试", "confirm": "确认发送"},
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_job_create_list_and_cancel(self) -> None:
+        self._login()
+        scheduled_at = (datetime.now(BJT) + timedelta(days=1)).isoformat(timespec="minutes")
+        response = self.client.post(
+            "/api/yyh/schedule-publish/jobs",
+            headers={"Origin": "http://testserver"},
+            json={
+                "text": "定时行程",
+                "scheduled_at": scheduled_at,
+                "confirm": "确认发送",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        job_id = response.json()["job"]["id"]
+        jobs = self.client.get("/api/yyh/schedule-publish/jobs").json()["jobs"]
+        self.assertEqual(jobs[0]["id"], job_id)
+        self.assertEqual(jobs[0]["status"], "scheduled")
+
+        cancelled = self.client.post(
+            f"/api/yyh/schedule-publish/jobs/{job_id}/cancel",
+            headers={"Origin": "http://testserver"},
+            json={},
+        )
+        self.assertEqual(cancelled.status_code, 200, cancelled.text)
+        self.assertEqual(cancelled.json()["job"]["status"], "cancelled")
+
+    def test_aliyun_send_forwards_fixed_payload_to_peer(self) -> None:
+        self._login()
+        with mock.patch.object(api.cfg, "SHARED_STATE_IS_PRIMARY", False), mock.patch(
+            "website.shared_runtime_state.peer_command",
+            return_value={
+                "ok": True,
+                "results": [{"ok": True, "msg_id_server": "9004", "time": 1780000000000}],
+            },
+        ) as peer:
+            response = self.client.post(
+                "/api/yyh/schedule-publish/send",
+                headers={"Origin": "http://testserver"},
+                json={"text": "阿里云转发", "confirm": "确认发送"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        peer.assert_called_once()
+        self.assertEqual(peer.call_args.args[0], "schedule-publish")
+        payload = peer.call_args.args[1]
+        self.assertEqual(payload["action"], "send")
+        self.assertEqual(payload["payload"]["text"], "阿里云转发")
+        self.assertEqual(payload["payload"]["confirm"], "确认发送")
+
+    def test_due_job_is_sent_once_and_restart_marks_sending_unknown(self) -> None:
+        due = (datetime.now(BJT) - timedelta(seconds=30)).isoformat(timespec="seconds")
+        api._save_jobs(
+            [
+                {
+                    "id": "a" * 32,
+                    "text": "到点发送",
+                    "text_preview": "到点发送",
+                    "text_length": 4,
+                    "scheduled_at": due,
+                    "created_at": datetime.now(BJT).isoformat(timespec="seconds"),
+                    "status": "scheduled",
+                    "error": "",
+                    "sent_at": "",
+                    "msg_id_client": "b" * 32,
+                    "msg_id_server": "",
+                    "origin_node": "tencent",
+                }
+            ]
+        )
+        with mock.patch.object(
+            api, "_send_text", return_value={"sent_at": "2026-12-04T12:00:00+08:00", "msg_id_server": "9003"}
+        ) as send:
+            api._run_due_jobs()
+        self.assertEqual(send.call_count, 1)
+        jobs = api._load_jobs()
+        self.assertEqual(jobs[0]["status"], "sent")
+        self.assertEqual(jobs[0]["msg_id_server"], "9003")
+
+        jobs[0]["status"] = "sending"
+        api._save_jobs(jobs)
+        api._recover_jobs()
+        self.assertEqual(api._load_jobs()[0]["status"], "unknown")
+
+    def test_media_is_path_confined(self) -> None:
+        self._login()
+        ok = self.client.get("/api/yyh/schedule-publish/media", params={"path": "images/test.jpg"})
+        self.assertEqual(ok.status_code, 200)
+        bad = self.client.get("/api/yyh/schedule-publish/media", params={"path": "../secret.jpg"})
+        self.assertEqual(bad.status_code, 404)
+
+    def test_aliyun_forwards_to_tencent_peer(self) -> None:
+        self._login()
+        with mock.patch.object(api.cfg, "SHARED_STATE_IS_PRIMARY", False), mock.patch(
+            "website.shared_runtime_state.peer_command",
+            return_value={
+                "ok": True,
+                "account": {
+                    "id": "174063630",
+                    "nickname": "嘉仪行程小助理",
+                    "has_token": True,
+                    "personal": True,
+                    "in_pool": False,
+                    "updated_at": "2026-11-20 14:27:11",
+                },
+            },
+        ) as peer:
+            response = self.client.get("/api/yyh/schedule-publish/status")
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["relay"], "tencent")
+        self.assertEqual(response.json()["account"]["id"], "174063630")
+        peer.assert_called_once()
+        self.assertEqual(peer.call_args.args[0], "schedule-publish")
+        self.assertEqual(peer.call_args.args[1]["action"], "status")
+
+
+if __name__ == "__main__":
+    unittest.main()

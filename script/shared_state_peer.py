@@ -73,6 +73,40 @@ def main() -> int:
         event = payload.get("event")
         installed = install_event(event)
         response = {"ok": True, "event_id": installed.get("event_id", "")}
+    elif command == "schedule-publish":
+        if cfg.SHARED_STATE_SYNC_ENABLED and not cfg.SHARED_STATE_IS_PRIMARY:
+            raise SharedStateError("schedule-publish relay only runs on the authoritative node")
+        action = str(payload.get("action") or "")
+        if action not in {"status", "probe", "history", "send"}:
+            raise SharedStateError("unsupported schedule-publish action")
+        cli = "/home/snh48-fan-hub/scripts/web/schedule_publish_relay.py"
+        python = "/home/snh48-fan-hub/venv/bin/python3"
+        try:
+            proc = subprocess.run(
+                [python, cli, action],
+                input=json.dumps(payload.get("payload") or {}, ensure_ascii=False),
+                text=True,
+                capture_output=True,
+                timeout=200,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise SharedStateError(f"schedule-publish relay failed: {exc}") from exc
+        if proc.returncode != 0:
+            detail = (proc.stdout or "").strip() or (proc.stderr or "").strip() or f"exit {proc.returncode}"
+            try:
+                parsed = json.loads(detail.splitlines()[-1])
+                detail = str(parsed.get("error") or detail)
+            except (json.JSONDecodeError, IndexError):
+                pass
+            raise SharedStateError(detail[:300])
+        try:
+            data = json.loads((proc.stdout or "").strip().splitlines()[-1])
+        except (json.JSONDecodeError, IndexError) as exc:
+            raise SharedStateError("schedule-publish relay returned invalid JSON") from exc
+        if not isinstance(data, dict):
+            raise SharedStateError("schedule-publish relay returned invalid data")
+        response = {"ok": True} | data
     elif command == "weidian-admin":
         action = str(payload.get("action") or "")
         if action not in {

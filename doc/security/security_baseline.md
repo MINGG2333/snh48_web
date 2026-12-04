@@ -37,8 +37,9 @@
 | 红蓝计分台账访问控制 | `/api/redblue/*` 要求 `REDBLUE_LEDGER_PASSWORD`；`POST /api/redblue/login` 成功后签发路径限定、60 分钟、内存密钥的 `HttpOnly`、`Secure`、`SameSite=Strict` Cookie，旧/未知 Cookie 返回 401 不计限流，`/logout` 删除 Cookie；前端不再把密码写入 `sessionStorage`/`localStorage`，数据、导出、轮询和同步请求统一使用 Cookie；`X-Redblue-Password` 仅保留旧客户端兼容 | 避免明文后台密码长期留在浏览器存储并被同源 XSS、恶意扩展或共享设备读取；默认复用业务管理/礼物回复密码时降低连带泄露影响 | Cookie 仅对 `/api/redblue` 生效，服务重启后旧 Cookie 失效需重新登录；不得恢复 `autocomplete="current-password"` 或 Web Storage 保存密码；静态护栏见 `tests/test_password_page_security.py`，实现规范见 `doc/security/password_page_best_practices.md` |
 | 社交 Cookie 隐藏管理 | `/api/social-credentials/*` 要求独立密码或迁移期复用 `OB_PASSWORD`，使用 60 分钟、路径限定、内存密钥的 `HttpOnly`、`SameSite=Strict` Cookie（旧/未知 Cookie 返回 401 不计限流）；更新 POST 校验同源并受 `SHARED_STATE_IS_PRIMARY` 硬门禁；固定命令由独立受限服务执行 | 避免微博/抖音/B站/闲鱼 Cookie 被公开、跨站替换或进入阿里云，同时避免网页进程直接获得 root 或凭据目录写权限 | Cookie 只经 HTTPS、Unix Socket 请求体和 stdin-only 短进程传递；响应、状态、命令行和日志不得回显；严格桥先验证再原子保存，失败保留旧配置；闲鱼用 mtop 搜索轻量验证，成功后写腾讯云 `config/xianyu_cookie.json`（600），经 hub 组同步阿里云供每日查价（2026-11-04 用户批准的例外），失败/恢复写通知中心并走飞书 Bot；页面不进导航并设置 `noindex,nofollow`；2026-11-06 增加 48 商城：两槽分别验证 `shop.48.cn`/`48.gnz48.com` 的 `GetShowBids`，成功后原子写 fan-hub `config/shop48_cookie_snh.txt`/`gnz.txt`（600），只供 48 竞价归档读取，不回显、不进 Git、不同步阿里云。 |
 | 房间信使（个人号发送） | `/api/room-messenger/*` 复用 `ROOM_MESSAGES_PASSWORD`（`ROOM_MESSENGER_PASSWORD` 留空时）和 60 分钟路径限定 HttpOnly Cookie；登录个人号用手机验证码，成功后立即 `personal` 标记且不入池；历史与发送经本机 root 特权桥，Token 不进入网页进程；即时发送要求确认词，任务有间隔/每日上限/暂停取消 | 让 owner 用个人号在网页查看并发送房间消息，同时避免个人号被自动化采集复用、Token 暴露给网页进程或误批量刷屏 | 仅腾讯云启用；`/var/lib/snh48-web/room_messenger` 0600/0700，`sent.jsonl` 保存完整发送文本、`deleted.json` 保存删除墓碑；桥命令 `messenger-status/probe/switch/history/send/delete` 加入既有 flip 白名单，不新增服务；QChat 发送脚本不记录 Token；真实发送验收必须由 owner 手动完成，自动测试不得调用真实频道；详见 `doc/codex/room_messenger.md` |
+| 应援会行程发布台 | `/api/yyh/schedule-publish/*` 使用 `SCHEDULE_PUBLISH_PASSWORD`（留空复用 `SCORE_GIFTS_PASSWORD`）和 60 分钟、路径限定 `/api/yyh/schedule-publish` 的 HttpOnly Cookie；`/send`、`/jobs` 和 `/probe` 要求同源，确认词默认填入但仍由服务端校验；账号和房间在服务端写死为 `174063630` 与 `36376935/29298737`，不提供账号/房间选择，也不跳转 Messenger；腾讯云走本机 root 特权桥，阿里云因 Pocket48 对阿里云出口返回 HTTP 403，经既有共享状态 SSH 桥 `schedule-publish` 转发腾讯云 | 让应援会人工核对行程证据并快速发布到固定公开房间，同时把权限缩小到单一账号、单一房间和文本消息，避免网页进程接触 Token 或误发到其他房间 | 仅在腾讯云和阿里云 `SCHEDULE_PUBLISH_ENABLED` 启用；`/var/lib/snh48-web/schedule_publish` 0600/0700，审计/发送记录/任务均本机保存；阿里云转发要求腾讯云 `authorized_keys` 与 `/usr/local/sbin/snh48-shared-state-peer-bridge` 允许 `schedule-publish`，relay 只接受 `status/probe/history/send`；自动测试不得调用真实 `/send`；详见 `doc/website_pages.md` 与 `doc/security/shared_state_bridge.md` |
 | 密码页三种模式（2026-11-09 起） | 按 `doc/security/password_page_best_practices.md` 第 1 节选择：A=HttpOnly Cookie 60 分钟（`password_session.py`，内存密钥，F5 60 分钟内免密）；B=页面内存密码 + 请求头（F5 必须重输，无媒体）；C=页面内存密码 + 短时媒体签名 URL（F5 必须重输，有 audio/video）。三种模式都要求旧/未知会话 401 不计限流、每个密码组独立限流、密码不写 Web Storage/URL | 统一安全底线，同时保留“F5 是否重输”的产品差异，避免为一致性错误迁移页面 | 不得恢复已归档的 `private_handover/存档/停用密钥/redblue_ledger_cookie_secret` 等持久密钥；新页面先选模式再实现；存量页面只在有具体需求时迁移 |
-| 防滥用限速 | QA、密码尝试、scroller 登录、邮箱提交、追踪事件、投诉、记忆提交、余额查询、OB/礼物回复页/房间消息页/上麦回放页/翻牌页/记忆页模式登录尝试均有限速；翻牌页使用独立的 `FLIP_LOGIN_MAX_PER_WINDOW`/`FLIP_LOGIN_WINDOW_SECONDS`，不与观察页共用预算 | 控制 API 成本和暴力尝试 | 默认阈值在 `website/config.py`，可由 `.env` 覆盖 |
+| 防滥用限速 | QA、密码尝试、scroller 登录、邮箱提交、追踪事件、投诉、记忆提交、余额查询、OB/礼物回复页/房间消息页/上麦回放页/翻牌页/行程发布台/记忆页模式登录尝试均有限速；翻牌页使用独立的 `FLIP_LOGIN_MAX_PER_WINDOW`/`FLIP_LOGIN_WINDOW_SECONDS`，不与观察页共用预算 | 控制 API 成本和暴力尝试 | 默认阈值在 `website/config.py`，可由 `.env` 覆盖 |
 | 余额接口缓存 | `/api/balance` 对成功结果短期缓存 | 减少公开接口对第三方 API 的压力 | 只缓存成功状态，不缓存缺少 API key 等配置错误 |
 | 外部资源清单 | `doc/security/external_resources.md` 记录 CDN、地图、图片、HLS、第三方 API、图片代理和服务端出站请求 | 降低新增外链、代理或第三方调用时漏评估 CSP/封禁/SSRF 风险 | 新增或删除外部资源时必须同步更新 |
 | 阿里云主动拉取腾讯云运行数据（正向）与腾讯云拉取阿里云派生数据（反向） | 正向在阿里云每分钟按 `core`/`dynamic`/`hub` 组检查腾讯云源数据指纹；反向在腾讯云每分钟按 `derived`/`notify` 组检查阿里云源数据指纹（2026-10-16 起）；源数据变化时才拉取。陈嘉仪直播录制之外的房间数据按白名单复制；上麦回放以 manifest 原子提交；翻牌多账号先同步脱敏账号 JSON 和媒体，再原子提交 `web/accounts.json`（两个方向一致）；网站消费数据的所有接收文件强制为网站组只读 | 保留只读数据约 1 分钟同步延迟，同时避免读到半个发布包或因原子替换丢失网站读取权限 | 不要恢复腾讯云侧常驻推送；`live_record/` 直播录制和下载回放视频不得进入阿里云；不得加入 Cookie、NIM 密码、手机号、登录会话、私信或任务日志；不得移除网站消费数据的接收端属组和权限参数（hub 组为 fan-hub 自动化输入例外：`config/accounts.json`、`config/koudai_token.json`、`config/xianyu_cookie.json` 保持 root-only（闲鱼 Cookie 为 2026-11-04 用户批准的阿里云同步例外），微博/B站清单等保持源端 root 权限）；粉丝数记录页 `social_record/fan_counts/` 与口袋48榜单快照 `pocket48_ranks/陈嘉仪_161808449/` 为公开只读数据可入 `dynamic` 组，应援会业务管理页 `private_handover/web_state/` 含暗账名单，禁止加入任何同步分组；反向同步不用 `--delete`、统一加 `--update` 防回滚、源缺失不删腾讯云本地文件，`private_handover/移交包/行程组/` 为阿里云权威只反向；2026-10-20 起飞书凭据按"本地化直用"原则在阿里云本地部署所需副本（600/700 权限、scp 直传不落对话），通知事件与 xlsx 推送不再回流腾讯云 relay，`notification_events.jsonl` 与 `xlsx_push_request.json` 已移出反向 notify 组；其他既有排除规则不变 |
@@ -101,6 +102,11 @@ ROOM_MESSENGER_CATALOG_PATH=/home/snh48-fan-hub/room_record/陈嘉仪_161808449/
 ROOM_MESSENGER_ROOM_CONFIG_PATH=/home/snh48-fan-hub/config/room_monitor.json
 ROOM_MESSENGER_COMMAND=留空回退 FLIP_CARDS_ACCOUNT_ADMIN_COMMAND（flip 桥）
 ROOM_MESSENGER_DAILY_SEND_CAP=0（0 为不限）
+SCHEDULE_PUBLISH_PASSWORD=留空复用 SCORE_GIFTS_PASSWORD
+SCHEDULE_PUBLISH_ENABLED=腾讯云/阿里云 true（留空且密码存在时启用）
+SCHEDULE_PUBLISH_STATE_DIR=/var/lib/snh48-web/schedule_publish
+SCHEDULE_PUBLISH_DRAFT_JSON_PATH=/home/snh48-fan-hub/private_handover/移交包/行程组/小助理行程发布稿.json
+SCHEDULE_PUBLISH_SCHEDULER_ENABLED=true
 ```
 
 云安全组只应公网放行 `80/443`，以及必要的 SSH `22` 管理入口；`22` 建议限制来源 IP 或配套强认证。不应公网放行后端 `8000` 或图片代理 `8899`。如果备案前或故障排查需要临时暴露 `8000`/`8899`，完成后必须撤销。
@@ -124,6 +130,8 @@ curl -sS -D - -o /dev/null https://cjy.plus/room-voice-replays
 curl -sS -D - -o /dev/null https://cjy.plus/api/room-voice-replays/sessions
 curl -sS -D - -o /dev/null https://cjy.plus/room/messenger
 curl -sS -D - -o /dev/null https://cjy.plus/api/room-messenger/verify
+curl -sS -D - -o /dev/null https://cjy.plus/yyh/schedule-publish
+curl -sS -D - -o /dev/null https://cjy.plus/api/yyh/schedule-publish/verify
 curl -sS -D - -o /dev/null https://cjy.plus/flip-cards
 curl -sS -D - -o /dev/null https://cjy.plus/api/flip-cards/status
 curl -sS -D - -o /dev/null https://cjy.plus/social-credentials-admin
@@ -147,6 +155,7 @@ python3 script/prewarm_image_proxy.py --base-url https://cjy.plus --limit 10 --d
 - `/replay/{live_id}` 的外部 HLS 回放在 Chrome/Firefox 中可播放。
 - `/room-voice-replays` 页面返回 200；未登录访问 `/api/room-voice-replays/sessions` 返回 401；使用真实密码后列表、详情和音频 Range 请求正常，响应不暴露服务器文件路径或流 URL。
 - `/room/messenger` 页面返回 200 且带 `X-Robots-Tag: noindex, nofollow`；未登录访问 `/api/room-messenger/verify` 返回 401；登录后 `/account`、`/catalog` 返回 200，响应不含 Token；不得在自动验收中调用 `/send` 或创建后启动真实发送任务。
+- `/yyh/schedule-publish` 页面返回 200 且带 `X-Robots-Tag: noindex, nofollow`；未登录访问 `/api/yyh/schedule-publish/verify` 返回 401；登录后 `/draft`、`/status`、`/jobs` 返回 200，且响应只出现固定账号 `174063630` 和固定频道 `36376935`；不得在自动验收中调用真实 `/send` 或创建到点任务。
 - `/flip-cards` 页面返回 200；未登录访问 `/api/flip-cards/status` 返回 401；`POST /api/flip-cards/login` 只校验密码、不返回 `Set-Cookie`；带 `X-Flip-Cards-Password` 后应用 JSON 正常，返回的媒体签名 URL 在无请求头时也能完成 MP3/MP4 Range 请求，签名被篡改或过期时返回 401；响应不暴露服务器文件路径或口袋48 Token。
 - `/social-credentials-admin` 页面返回 200 且带 `X-Robots-Tag: noindex, nofollow`；腾讯云未登录访问 status 返回 401，登录后只返回各槽位是否配置和最近验证时间，不含 Cookie。阿里云 API 返回 403，即使误设 enable 也不能写入。
 - `/business/redblue2026` 页面返回 200；未登录访问 `/api/redblue/data` 返回 401；登录响应的 Cookie 带 `HttpOnly`、`Secure`、`SameSite=strict`、`Path=/api/redblue`，带 Cookie 访问数据和导出返回 200，登出后恢复 401；页面源码不含 `sessionStorage`/`localStorage` 保存密码。

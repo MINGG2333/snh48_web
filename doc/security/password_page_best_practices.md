@@ -27,7 +27,7 @@
 
 ### 1.2 当前页面归属（2026-11-09）
 
-- **模式 A**：`/radio`（上麦回放）、`/business/redblue2026`、`/weidian-orders`、`/social-credentials-admin`、`/scroller-admin`、`/room/messenger`（房间信使）、`/score/2026-summer`、`/score/2026-winter`、`/score/all-members`（2026-11-13 起）
+- **模式 A**：`/radio`（上麦回放）、`/business/redblue2026`、`/weidian-orders`、`/social-credentials-admin`、`/scroller-admin`、`/room/messenger`（房间信使）、`/yyh/schedule-publish`（应援会行程发布台）、`/score/2026-summer`、`/score/2026-winter`、`/score/all-members`（2026-11-13 起）
 - **模式 B**：`/room`（房间消息）、`/gift-replies`、`/business-admin`、`/ob`、记忆页、QA
 - **模式 C**：`/flip`、`/flip-cards`
 
@@ -49,6 +49,7 @@
 - 正确做法：为该页声明独立环境变量（如 `ROOM_MESSENGER_PASSWORD`），**默认留空**；为空时复用最接近的业务页密码。
 - 当前映射：
   - `/room/messenger` → `ROOM_MESSENGER_PASSWORD`，为空复用 `ROOM_MESSAGES_PASSWORD`，再回退 `GIFT_REPLIES_PASSWORD`；
+  - `/yyh/schedule-publish` → `SCHEDULE_PUBLISH_PASSWORD`，为空复用 `SCORE_GIFTS_PASSWORD`（用户要求与 score 页相同）；
   - 其他新页面按同样方式选择语义最接近的现有密码组，并在 `.env.example` 和本文登记。
 - 只有确实需要隔离风险时，才由 owner 显式填写该页面的独立密码；代码和部署流程不得自动生成或写入新密码。
 
@@ -462,6 +463,7 @@ assert s.get("https://example.com/api/xxx/data", timeout=15).status_code == 401
 - `website/room_voice_replays_api.py`：模式 A，路径限定 Cookie、独立监控 Token、音频 Range 鉴权。
 - `website/social_credentials_admin_api.py`：模式 A，短时会话 + 同源校验 + 凭据桥。
 - `website/room_messenger_api.py` / `website/templates/room_messenger.html`：模式 A，房间信使；个人号 Token 不进网页进程，经本机 root 桥发送；即时发送要求确认词。
+- `website/schedule_publish_api.py` / `website/templates/yyh_schedule_publish.html`：模式 A，应援会行程发布台；固定账号/房间发送，腾讯云走本机桥、阿里云经共享状态桥转发；支持立即与单次定时发送。
 - `website/room_messages_api.py` / `website/templates/room_messages.html`：模式 B，请求头密码 + 页面内存。
 - `website/flip_cards_api.py` / `website/templates/flip_cards.html`：模式 C，请求头密码 + 媒体短时签名 URL。
 - `tests/test_password_page_security.py`：密码页静态护栏测试。
