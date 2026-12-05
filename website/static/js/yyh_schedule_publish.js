@@ -314,6 +314,12 @@
         });
     }
 
+    function shortMessageTime(value) {
+        var text = String(value || "");
+        var match = text.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/);
+        return match ? match[2] + "-" + match[3] + " " + match[4] : text;
+    }
+
     function renderEvidence() {
         var container = $("evidenceList");
         $("evidenceCount").textContent = (S.entries.length || 0) + " 条";
@@ -342,11 +348,12 @@
             }).join("");
             var messageRows = messages.map(function (message) {
                 var meta = [];
-                if (message.time) meta.push(message.time);
+                if (message.time) meta.push(shortMessageTime(message.time));
                 if (message.sender_name) meta.push(message.sender_name);
+                var prefix = meta.length ? meta.join(" · ") + "：" : "";
                 var text = message.text || (message.image_url ? "[图片]" : "[" + (message.type || "消息") + "]");
                 return '<div class="sp-ev-msg">' +
-                    (meta.length ? '<span class="sp-ev-msg-meta">' + escapeHtml(meta.join(" · ")) + "</span>" : "") +
+                    (prefix ? '<span class="sp-ev-msg-meta">' + escapeHtml(prefix) + "</span>" : "") +
                     '<span class="sp-ev-msg-text">' + escapeHtml(text) + "</span></div>";
             }).join("");
             if (!messageRows && (item.remark || item.description)) {
