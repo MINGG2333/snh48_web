@@ -43,6 +43,7 @@
     <div id="banner" class="sp-banner" hidden></div>
 
     <main class="sp-grid">
+        <div class="sp-left">
         <section class="sp-card sp-draft-card">
             <header class="sp-card-head">
                 <div>
@@ -71,6 +72,7 @@
                 <div class="sp-empty">正在读取未来行程…</div>
             </div>
         </section>
+        </div>
 
         <section class="sp-card sp-send-card">
             <header class="sp-card-head">
@@ -83,10 +85,8 @@
                 <span id="targetRoom" class="sp-target-room">陈嘉仪公开房间</span>
                 <span class="sp-target-sep">·</span>
                 <span id="targetAccount" class="sp-target-account">嘉仪行程小助理</span>
-                <span id="sendBadge" class="sp-badge">待检查</span>
-                <button id="probeBtn" class="rm-btn rm-btn-small" type="button">检查</button>
+                <span id="sendBadge" class="sp-badge">状态读取中</span>
             </div>
-            <div id="accountNote" class="sp-account-note" hidden></div>
 
             <label class="rm-field sp-field">
                 <span>消息内容 <b id="charCount" class="sp-char-count">0 / 1000</b></span>
@@ -173,6 +173,22 @@
             <div class="sp-modal-actions">
                 <button class="rm-btn rm-btn-ghost" type="button" data-close="deleteConfirmModal">取消</button>
                 <button id="deleteConfirmBtn" class="rm-btn rm-btn-danger" type="button">确认删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="supportModal" class="sp-modal" hidden>
+    <div class="sp-modal-backdrop" data-close="supportModal"></div>
+    <div class="sp-modal-card sp-modal-support" role="dialog" aria-modal="true" aria-labelledby="supportModalTitle">
+        <div class="sp-modal-head">
+            <h3 id="supportModalTitle">暂时无法发送</h3>
+            <button class="sp-modal-close" type="button" data-close="supportModal" aria-label="关闭">×</button>
+        </div>
+        <div class="sp-modal-body">
+            <p class="sp-support-text">请向网站维护组反馈</p>
+            <div class="sp-modal-actions">
+                <button class="rm-btn rm-btn-primary" type="button" data-close="supportModal">知道了</button>
             </div>
         </div>
     </div>

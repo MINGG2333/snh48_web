@@ -155,7 +155,7 @@
     }
 
     function loadAll() {
-        // Start the account check before evidence thumbnails begin loading;
+        // Start the account status before evidence covers begin loading;
         // otherwise a full image queue can delay the status request.
         loadStatus();
         loadDraft();
@@ -326,21 +326,32 @@
             var timeBits = [];
             if (item.time) timeBits.push(item.time);
             if (item.weekday) timeBits.push("周" + item.weekday);
-            if (item.type) timeBits.push(item.type);
+            var messages = item.room_messages || [];
+            var officialCount = (item.links || []).filter(function (link) {
+                return link.label === "SNH48官博" || link.label === "嘉仪微博";
+            }).length;
             var badges = (item.badges || []).map(function (badge) {
+                var label = badge;
+                if (badge === "口袋消息") label += " " + messages.length;
+                if (badge === "官方链接") label += " " + officialCount;
+                if (badge === "图片") label += " " + (item.images || []).length;
                 var cls = "sp-badge";
                 if (badge === "官方链接" || badge === "口袋消息" || badge === "图片") cls += " is-ok";
                 if (badge === "仅备注") cls += " is-warn";
-                return '<span class="' + cls + '">' + escapeHtml(badge) + "</span>";
+                return '<span class="' + cls + '">' + escapeHtml(label) + "</span>";
             }).join("");
-            var snippet = "";
-            if ((item.room_messages || []).length) {
-                var first = item.room_messages[0];
-                snippet = (first.sender_name ? first.sender_name + "：" : "") + (first.text || "");
-            } else if (item.remark) {
-                snippet = item.remark;
-            } else if (item.description) {
-                snippet = item.description;
+            var messageRows = messages.map(function (message) {
+                var meta = [];
+                if (message.time) meta.push(message.time);
+                if (message.sender_name) meta.push(message.sender_name);
+                var text = message.text || (message.image_url ? "[图片]" : "[" + (message.type || "消息") + "]");
+                return '<div class="sp-ev-msg">' +
+                    (meta.length ? '<span class="sp-ev-msg-meta">' + escapeHtml(meta.join(" · ")) + "</span>" : "") +
+                    '<span class="sp-ev-msg-text">' + escapeHtml(text) + "</span></div>";
+            }).join("");
+            if (!messageRows && (item.remark || item.description)) {
+                messageRows = '<div class="sp-ev-msg"><span class="sp-ev-msg-text">' +
+                    escapeHtml(item.remark || item.description) + "</span></div>";
             }
             var image = cardImage(item);
             var links = cardLinks(item);
@@ -369,19 +380,18 @@
             if (links.length > displayLinks.length) {
                 linksHtml += '<span class="sp-card-link sp-card-link-more">+' + (links.length - displayLinks.length) + "</span>";
             }
-            return '<article class="sp-evidence sp-playing-card' + (image ? " has-image" : "") + '" data-evidence-index="' + index + '" data-card-image="' + escapeHtml(image) + '" tabindex="0" role="button" aria-label="查看行程详情">' +
-                '<div class="sp-playing-card-top"><span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +
-                (item.type ? '<span class="sp-playing-card-type">' + escapeHtml(item.type) + "</span>" : "") + "</div>" +
-                '<div class="sp-playing-card-body">' +
-                "<h3>" + escapeHtml(title) + "</h3>" +
-                '<div class="sp-playing-card-meta">' + escapeHtml(timeBits.join(" · ")) + "</div>" +
-                (item.location ? '<div class="sp-playing-card-meta"><i class="fas fa-location-dot"></i> ' + escapeHtml(item.location) + "</div>" : "") +
+            return '<article class="sp-evidence sp-evidence-tile" data-evidence-index="' + index + '" tabindex="0" role="button" aria-label="查看行程详情">' +
+                '<div class="sp-ev-cover"' + (image ? ' data-card-image="' + escapeHtml(image) + '"' : "") + ">" +
+                (image ? "" : '<i class="fas fa-calendar-check"></i>') + "</div>" +
+                '<div class="sp-ev-head"><span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +
+                (item.type ? '<span class="sp-ev-type">' + escapeHtml(item.type) + "</span>" : "") + "</div>" +
+                '<h3 class="sp-ev-title">' + escapeHtml(title) + "</h3>" +
+                '<div class="sp-ev-meta">' + escapeHtml(timeBits.join(" · ")) + "</div>" +
+                (item.location ? '<div class="sp-ev-meta"><i class="fas fa-location-dot"></i> ' + escapeHtml(item.location) + "</div>" : "") +
                 '<div class="sp-badge-row">' + badges + "</div>" +
-                (linksHtml ? '<div class="sp-card-links">' + linksHtml + "</div>" : "") +
-                '<div class="sp-card-summary">' + escapeHtml(sourceSummary(item)) + "</div>" +
-                (snippet ? '<div class="sp-card-snippet">' + escapeHtml(snippet) + "</div>" : "") +
-                "</div>" +
-                '<div class="sp-playing-card-foot"><span>查看详情</span><i class="fas fa-chevron-right"></i></div>' +
+                (linksHtml ? '<div class="sp-ev-links">' + linksHtml + "</div>" : "") +
+                (messageRows ? '<div class="sp-ev-msgs">' + messageRows + "</div>" : "") +
+                '<div class="sp-ev-foot"><span>详情</span><i class="fas fa-chevron-right"></i></div>' +
                 "</article>";
         }).join("");
         setTimeout(loadCardImages, 240);
@@ -405,7 +415,7 @@
             setTimeout(next, 120);
         }
         // One background at a time keeps the image loader from blocking the
-        // account/probe/own-message requests.
+        // status and own-message requests.
         next();
     }
 
@@ -472,94 +482,40 @@
         $("targetAccount").textContent = target.account_name || BOOT.accountName || "嘉仪行程小助理";
     }
 
+    function isAccountSendable() {
+        var account = S.status && S.status.account;
+        return Boolean(account && account.personal && account.has_token && !account.in_pool);
+    }
+
     function loadStatus() {
         return api("/status").then(function (data) {
             S.status = data;
             renderTarget(data.target || {});
             renderAccount();
             renderLastSent(data.last_sent || {});
-        }).catch(function (error) {
-            var note = $("accountNote");
-            note.textContent = "账号状态读取失败：" + error.message;
-            note.hidden = false;
+        }).catch(function () {
+            S.status = {};
+            renderAccount();
         });
     }
 
-    function setAccountNote(message) {
-        var note = $("accountNote");
-        note.textContent = message || "";
-        note.hidden = !message;
-    }
-
-    function renderAccount(probeResult) {
-        var account = S.status && S.status.account;
+    function renderAccount() {
         var badge = $("sendBadge");
-        var button = $("probeBtn");
-        if (probeResult) {
-            if (probeResult.valid) {
-                badge.textContent = "账号可用";
-                badge.className = "sp-badge is-ok";
-                setAccountNote("");
-            } else if (probeResult.transient) {
-                badge.textContent = "检查失败";
-                badge.className = "sp-badge is-warn";
-                setAccountNote("账号检查请求失败，可稍后重试");
-            } else {
-                badge.textContent = "账号异常";
-                badge.className = "sp-badge is-bad";
-                setAccountNote("账号检查失败，请联系维护者");
-            }
-            button.textContent = "重新检查";
-            button.disabled = false;
-            bindProbeButton();
-            return;
-        }
-        if (!account) {
-            badge.textContent = "账号未就绪";
-            badge.className = "sp-badge is-bad";
-            button.textContent = "检查";
-            setAccountNote("请联系维护者确认发送账号状态。");
-            return;
-        }
-        if (!account.personal || account.in_pool || !account.has_token) {
-            badge.textContent = "账号异常";
-            badge.className = "sp-badge is-bad";
-            setAccountNote("账号状态异常，请联系维护者。");
-        } else if (account.personal && account.has_token && !account.in_pool) {
-            badge.textContent = "可发送";
-            badge.className = "sp-badge is-ok";
-            setAccountNote("");
-        } else {
-            badge.textContent = "待检查";
+        if (!badge) return;
+        if (!S.status) {
+            badge.textContent = "状态读取中";
             badge.className = "sp-badge is-warn";
-            setAccountNote("");
+            return;
         }
-        button.textContent = probeResult ? "重新检查" : "检查";
-        button.disabled = false;
-        bindProbeButton();
-    }
-
-    function bindProbeButton() {
-        var button = $("probeBtn");
-        if (button && !button._bound) {
-            button._bound = true;
-            button.addEventListener("click", probeAccount);
+        var account = S.status.account;
+        if (!account) {
+            badge.textContent = "不可发送";
+            badge.className = "sp-badge is-bad";
+            return;
         }
-    }
-
-    function probeAccount() {
-        var button = $("probeBtn");
-        if (button) {
-            button.disabled = true;
-            button.textContent = "检查中…";
-        }
-        api("/probe", { method: "POST", body: {} }).then(function (data) {
-            renderAccount(data);
-            toast(data.valid ? "账号检查通过" : "账号检查失败，请联系维护者", data.valid ? "success" : "error");
-        }).catch(function (error) {
-            toast("账号检查请求失败：" + error.message, "error");
-            renderAccount({ valid: false, transient: true, message: error.message });
-        });
+        var sendable = isAccountSendable();
+        badge.textContent = sendable ? "可发送" : "不可发送";
+        badge.className = "sp-badge " + (sendable ? "is-ok" : "is-bad");
     }
 
     function renderLastSent(lastSent) {
@@ -717,6 +673,10 @@
     }
 
     function openSendConfirm(mode) {
+        if (!isAccountSendable()) {
+            showSupportNotice("暂时无法发送");
+            return;
+        }
         var text = $("messageInput").value.trim();
         showError($("sendError"), "");
         if (!text) {
@@ -749,6 +709,10 @@
 
     function sendNow() {
         if (S.sending) return;
+        if (!isAccountSendable()) {
+            showSupportNotice("暂时无法发送");
+            return;
+        }
         var text = $("messageInput").value.trim();
         S.sending = true;
         updateSendButtons();
@@ -765,7 +729,7 @@
             loadJobs();
         }).catch(function (error) {
             showError($("sendConfirmError"), "发送失败：" + error.message);
-            toast("发送失败：" + error.message, "error");
+            showSupportNotice("发送失败");
         }).finally(function () {
             S.sending = false;
             button.disabled = false;
@@ -776,6 +740,10 @@
 
     function createJob() {
         if (S.sending) return;
+        if (!isAccountSendable()) {
+            showSupportNotice("暂时无法发送");
+            return;
+        }
         var text = $("messageInput").value.trim();
         var scheduledAt = toShanghaiIso($("scheduleTime").value);
         S.sending = true;
@@ -794,12 +762,18 @@
             loadJobs();
         }).catch(function (error) {
             showError($("sendConfirmError"), "创建定时任务失败：" + error.message);
+            showSupportNotice("创建定时发送失败");
         }).finally(function () {
             S.sending = false;
             button.disabled = false;
             button.textContent = "确认创建定时发送";
             updateSendButtons();
         });
+    }
+
+    function showSupportNotice(title) {
+        $("supportModalTitle").textContent = title || "暂时无法发送";
+        openModal("supportModal");
     }
 
     // ── Modals ─────────────────────────────────────────────────────────────
@@ -842,8 +816,20 @@
         copyText(S.draft && S.draft.text, "发布稿");
     });
     $("fillDraftBtn").addEventListener("click", fillComposer);
-    $("sendBtn").addEventListener("click", function () { openSendConfirm("now"); });
-    $("scheduleBtn").addEventListener("click", function () { openSendConfirm("schedule"); });
+    $("sendBtn").addEventListener("click", function () {
+        if (!isAccountSendable()) {
+            showSupportNotice("暂时无法发送");
+            return;
+        }
+        openSendConfirm("now");
+    });
+    $("scheduleBtn").addEventListener("click", function () {
+        if (!isAccountSendable()) {
+            showSupportNotice("暂时无法发送");
+            return;
+        }
+        openSendConfirm("schedule");
+    });
     $("sendConfirmBtn").addEventListener("click", confirmPendingSend);
     $("deleteConfirmBtn").addEventListener("click", confirmDelete);
     $("messageInput").addEventListener("input", function () {
@@ -887,7 +873,7 @@
     });
     document.addEventListener("keydown", function (event) {
         if (event.key !== "Escape") return;
-        ["evidenceModal", "sendConfirmModal", "deleteConfirmModal"].forEach(closeModal);
+        ["evidenceModal", "sendConfirmModal", "deleteConfirmModal", "supportModal"].forEach(closeModal);
     });
 
     function startTimers() {
@@ -904,7 +890,6 @@
     setMode("now");
     updateCharCount();
     updateSendButtons();
-    bindProbeButton();
     startTimers();
     boot();
 })();
