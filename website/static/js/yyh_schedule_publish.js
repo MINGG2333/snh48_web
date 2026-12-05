@@ -350,10 +350,8 @@
                 var meta = [];
                 if (message.time) meta.push(shortMessageTime(message.time));
                 if (message.sender_name) meta.push(message.sender_name);
-                var prefix = meta.length ? meta.join(" · ") + "：" : "";
                 var text = message.text || (message.image_url ? "[图片]" : "[" + (message.type || "消息") + "]");
-                return '<div class="sp-ev-msg">' +
-                    (prefix ? '<span class="sp-ev-msg-meta">' + escapeHtml(prefix) + "</span>" : "") +
+                return '<div class="sp-ev-msg" title="' + escapeHtml(meta.join(" · ")) + '">' +
                     '<span class="sp-ev-msg-text">' + escapeHtml(text) + "</span></div>";
             }).join("");
             if (!messageRows && (item.remark || item.description)) {
