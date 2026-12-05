@@ -279,6 +279,7 @@
 .sp-field textarea:focus,
 .sp-field input:focus { border-color: rgba(255, 107, 157, 0.65); }
 .sp-field textarea { min-height: 150px; }
+.sp-send-card .sp-field textarea { min-height: 300px; }
 
 .sp-mode-tabs {
     display: grid;
@@ -622,6 +623,7 @@
     .sp-grid { grid-template-columns: minmax(0, 1fr); }
     .sp-card { padding: 14px; border-radius: 18px; }
     .sp-draft-text { max-height: 42vh; min-height: 180px; }
+    .sp-send-card .sp-field textarea { min-height: 200px; }
     .sp-evidence-list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
     .sp-modal { padding: 10px; }
     .sp-modal-card { max-height: 92vh; }
