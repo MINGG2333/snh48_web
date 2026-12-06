@@ -350,6 +350,10 @@
                 if (message.sender_name) meta.push(message.sender_name);
                 var text = message.text || (message.image_url ? "[图片]" : "[" + (message.type || "消息") + "]");
                 var tip = meta.concat([text]).join(" · ");
+                if (messages.length === 1 && text.length > 120) {
+                    return '<div class="sp-ev-msg sp-ev-msg-long" title="' + escapeHtml(tip) + '">' +
+                        '<span class="sp-ev-msg-text">来源说明较长，点击详情查看</span></div>';
+                }
                 return '<div class="sp-ev-msg" title="' + escapeHtml(tip) + '">' +
                     '<span class="sp-ev-msg-text">' + escapeHtml(text) + "</span></div>";
             }).join("");

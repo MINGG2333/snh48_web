@@ -456,6 +456,7 @@
     word-break: break-word;
 }
 .sp-ev-msg-meta { display: inline; margin-right: 4px; color: var(--text-dim); font-size: 0.55rem; }
+.sp-ev-msg-long { color: var(--text-dim); font-style: italic; }
 .sp-ev-msg-text {
     display: -webkit-box;
     -webkit-line-clamp: 4;
