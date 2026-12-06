@@ -161,6 +161,7 @@
         loadStatus();
         loadDraft();
         loadJobs();
+        loadOwnMessages();
     }
 
     // ── Draft ──────────────────────────────────────────────────────────────
