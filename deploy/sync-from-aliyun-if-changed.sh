@@ -27,6 +27,7 @@ case "$group" in
       /home/snh48-fan-hub/schedule_record/chenjiayi_events.csv
       /home/snh48-fan-hub/schedule_record/chenjiayi_milestones.csv
       /home/snh48-fan-hub/schedule_record/schedule.csv
+      /home/snh48-fan-hub/schedule_record/venue_override.json
       /home/snh48-fan-hub/schedule_record/backups
       /home/snh48-fan-hub/room_record/陈嘉仪_161808449/gift_replies
       /home/snh48-fan-hub/room_record/陈嘉仪_161808449/audio_transcripts
