@@ -121,6 +121,7 @@ class SchedulePublishApiTests(unittest.TestCase):
             mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_HISTORY_LIMIT", 12),
             mock.patch.object(api.cfg, "SHARED_STATE_NODE_ID", "tencent"),
             mock.patch.object(api.cfg, "SHARED_STATE_IS_PRIMARY", True),
+            mock.patch.object(api, "_today_iso", return_value="2026-12-04"),
         ]
         for item in self.patches:
             item.start()

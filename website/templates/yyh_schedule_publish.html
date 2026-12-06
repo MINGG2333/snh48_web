@@ -42,21 +42,31 @@
 
     <div id="banner" class="sp-banner" hidden></div>
 
+    <div class="sp-guide" aria-label="使用步骤">
+        <span><b>1</b> 核对文案</span>
+        <i class="fas fa-chevron-right"></i>
+        <span><b>2</b> 核对证据</span>
+        <i class="fas fa-chevron-right"></i>
+        <span><b>3</b> 填入发送框</span>
+        <i class="fas fa-chevron-right"></i>
+        <span><b>4</b> 发送</span>
+    </div>
+
     <main class="sp-grid">
         <div class="sp-left">
         <section class="sp-card sp-draft-card">
             <header class="sp-card-head">
                 <div>
                     <h2><i class="fas fa-message"></i> 待发布文案</h2>
-                    <p>发布前核对与复制</p>
+                    <p>确认日期、时间和地点无误</p>
                 </div>
                 <span id="draftBadge" class="sp-badge">读取中</span>
             </header>
             <div id="draftMeta" class="sp-meta"></div>
-            <pre id="draftText" class="sp-draft-text">正在读取发布稿…</pre>
+            <pre id="draftText" class="sp-draft-text">正在读取文案…</pre>
             <div class="sp-actions">
                 <button id="copyDraftBtn" class="rm-btn rm-btn-small" type="button"><i class="fas fa-copy"></i> 复制文案</button>
-                <button id="fillDraftBtn" class="rm-btn rm-btn-small rm-btn-primary" type="button"><i class="fas fa-arrow-down"></i> 填入发送框</button>
+                <button id="fillDraftBtn" class="rm-btn rm-btn-small" type="button"><i class="fas fa-arrow-down"></i> 填入发送框</button>
             </div>
         </section>
 
@@ -64,7 +74,7 @@
             <header class="sp-card-head">
                 <div>
                     <h2><i class="fas fa-list-check"></i> 逐条行程证据</h2>
-                    <p>点击卡片查看详情</p>
+                    <p>点击卡片查看完整来源</p>
                 </div>
                 <span id="evidenceCount" class="sp-badge">0 条</span>
             </header>
@@ -78,6 +88,7 @@
             <header class="sp-card-head">
                 <div>
                     <h2><i class="fas fa-paper-plane"></i> 发送到口袋房间</h2>
+                    <p>先填入文案，再确认发送</p>
                 </div>
             </header>
 
@@ -88,10 +99,13 @@
                 <span id="sendBadge" class="sp-badge">状态读取中</span>
             </div>
 
-            <label class="rm-field sp-field">
-                <span>消息内容 <b id="charCount" class="sp-char-count">0 / 1000</b></span>
-                <textarea id="messageInput" rows="8" maxlength="1000" placeholder="点击“填入发送框”带入当前发布稿，也可以在这里修改"></textarea>
-            </label>
+            <div class="sp-field sp-composer-field">
+                <div class="sp-field-head">
+                    <span>消息内容 <b id="charCount" class="sp-char-count">0 / 1000</b></span>
+                    <button id="fillDraftInlineBtn" class="sp-inline-btn" type="button">填入当前文案</button>
+                </div>
+                <textarea id="messageInput" rows="8" maxlength="1000" placeholder="先点“填入当前文案”，核对后再发送"></textarea>
+            </div>
 
             <div class="sp-mode-tabs" role="tablist">
                 <button class="sp-mode-btn is-active" data-mode="now" type="button">立即发送</button>
@@ -112,7 +126,7 @@
             <div id="jobSection" class="sp-subsection">
                 <div class="sp-subhead">
                     <h3><i class="fas fa-list-check"></i> 定时任务</h3>
-                    <span class="sp-muted">按创建节点执行</span>
+                    <span class="sp-muted">到点自动发送</span>
                 </div>
                 <div id="jobList" class="sp-job-list"><div class="sp-empty-small">暂无定时任务</div></div>
             </div>

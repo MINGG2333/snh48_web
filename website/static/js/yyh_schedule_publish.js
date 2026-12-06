@@ -132,6 +132,7 @@
         S.verified = true;
         $("loginOverlay").hidden = true;
         $("app").hidden = false;
+        clearComposer();
     }
 
     function logoutPage() {
@@ -172,18 +173,15 @@
             renderEvidence();
             renderLastSent(data.last_sent || {});
             renderBanner(data.warnings || []);
-            if (!S.composerDirty) {
-                $("messageInput").value = S.draft.text || "";
-            }
             updateCharCount();
             updateSendButtons();
             if (S.lastDraftSha && S.draft.sha256 && S.lastDraftSha !== S.draft.sha256 &&
                 $("messageInput").value.trim() && $("messageInput").value.trim() !== S.draft.text.trim()) {
-                showBanner("发布稿已更新。发送框里仍是旧内容，点击“填入发送框”可替换。");
+                showBanner("文案已更新。发送框里仍是旧内容，点击“填入当前文案”可替换。");
             }
             S.lastDraftSha = S.draft.sha256 || "";
         }).catch(function (error) {
-            $("draftText").textContent = "发布稿读取失败：" + error.message;
+            $("draftText").textContent = "文案读取失败：" + error.message;
             $("draftBadge").textContent = "读取失败";
             $("draftBadge").className = "sp-badge is-bad";
         });
@@ -194,9 +192,8 @@
         $("draftText").textContent = draft.text || "";
         var generated = draft.generated_at ? formatDateTime(draft.generated_at) : "未知";
         $("draftMeta").innerHTML =
-            "<span>生成：<strong>" + escapeHtml(generated) + "</strong></span>" +
-            "<span>未来行程：<strong>" + escapeHtml(data.counts && data.counts.future_rows || 0) + "</strong></span>" +
-            "<span>文案：<strong>" + escapeHtml(draft.chars || 0) + "</strong> 字</span>";
+            "<span>更新于 <strong>" + escapeHtml(generated) + "</strong></span>" +
+            "<span><strong>" + escapeHtml(data.counts && data.counts.future_rows || 0) + "</strong> 条未来行程</span>";
         var badge = $("draftBadge");
         if (draft.over_limit) {
             badge.textContent = "超过 300 字提示阈值";
@@ -232,7 +229,7 @@
 
     function fillComposer() {
         if (!S.draft || !S.draft.text) {
-            toast("发布稿还没有读取成功", "error");
+            toast("文案还没有读取成功", "error");
             return;
         }
         $("messageInput").value = S.draft.text;
@@ -336,13 +333,14 @@
             var officialCount = (item.links || []).filter(function (link) {
                 return link.label === "SNH48官博" || link.label === "嘉仪微博";
             }).length;
-            var badges = (item.badges || []).map(function (badge) {
+            var badges = (item.badges || []).filter(function (badge) {
+                return badge !== "口袋消息";
+            }).map(function (badge) {
                 var label = badge;
-                if (badge === "口袋消息") label += " " + messages.length;
                 if (badge === "官方链接") label += " " + officialCount;
                 if (badge === "图片") label += " " + (item.images || []).length;
                 var cls = "sp-badge";
-                if (badge === "官方链接" || badge === "口袋消息" || badge === "图片") cls += " is-ok";
+                if (badge === "官方链接" || badge === "图片") cls += " is-ok";
                 if (badge === "仅备注") cls += " is-warn";
                 return '<span class="' + cls + '">' + escapeHtml(label) + "</span>";
             }).join("");
@@ -372,7 +370,7 @@
                     firstByLabel.push(link);
                 }
             });
-            var displayLinks = firstByLabel.concat(repeated).slice(0, 3);
+            var displayLinks = firstByLabel.concat(repeated).slice(0, 2);
             var displayCounts = {};
             var linksHtml = displayLinks.map(function (link) {
                 var label = link.label || "链接";
@@ -386,14 +384,13 @@
                 linksHtml += '<span class="sp-card-link sp-card-link-more">+' + (links.length - displayLinks.length) + "</span>";
             }
             return '<article class="sp-evidence sp-evidence-tile" data-evidence-index="' + index + '" tabindex="0" role="button" aria-label="查看行程详情">' +
-                '<div class="sp-ev-cover"' + (image ? ' data-card-image="' + escapeHtml(image) + '"' : "") + ">" +
-                (image ? "" : '<i class="fas fa-calendar-check"></i>') + "</div>" +
+                (image ? '<div class="sp-ev-cover" data-card-image="' + escapeHtml(image) + '"></div>' : "") +
                 '<div class="sp-ev-head"><span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +
                 (item.type ? '<span class="sp-ev-type">' + escapeHtml(item.type) + "</span>" : "") + "</div>" +
                 '<h3 class="sp-ev-title">' + escapeHtml(title) + "</h3>" +
                 '<div class="sp-ev-meta">' + escapeHtml(timeBits.join(" · ")) + "</div>" +
                 (item.location ? '<div class="sp-ev-meta"><i class="fas fa-location-dot"></i> ' + escapeHtml(item.location) + "</div>" : "") +
-                '<div class="sp-badge-row">' + badges + "</div>" +
+                (badges ? '<div class="sp-badge-row">' + badges + "</div>" : "") +
                 (linksHtml ? '<div class="sp-ev-links">' + linksHtml + "</div>" : "") +
                 (messageRows ? '<div class="sp-ev-msgs">' + messageRows + "</div>" : "") +
                 '<div class="sp-ev-foot"><span>详情</span><i class="fas fa-chevron-right"></i></div>' +
@@ -651,6 +648,13 @@
     }
 
     // ── Composer / send / schedule ─────────────────────────────────────────
+    function clearComposer() {
+        $("messageInput").value = "";
+        S.composerDirty = false;
+        updateCharCount();
+        updateSendButtons();
+    }
+
     function updateCharCount() {
         var value = $("messageInput").value || "";
         $("charCount").textContent = value.length + " / 1000";
@@ -698,7 +702,7 @@
         $("sendConfirmTarget").innerHTML = "<strong>陈嘉仪公开房间</strong> · 嘉仪行程小助理";
         $("sendConfirmPreview").textContent = text;
         $("sendConfirmNote").textContent = mode === "schedule"
-            ? "将在 " + formatDateTime(toShanghaiIso($("scheduleTime").value)) + " 由当前节点执行。"
+            ? "将在 " + formatDateTime(toShanghaiIso($("scheduleTime").value)) + " 自动发送。"
             : "发送后会显示在陈嘉仪公开房间。";
         showError($("sendConfirmError"), "");
         openModal("sendConfirmModal");
@@ -728,6 +732,7 @@
         api("/send", { method: "POST", body: { text: text, confirm: "确认发送" } }).then(function (data) {
             closeModal("sendConfirmModal");
             toast("已发送到陈嘉仪公开房间", "success");
+            clearComposer();
             track("send", { length: text.length });
             if (data.last_sent) renderLastSent(data.last_sent);
             loadStatus().finally(loadOwnMessages);
@@ -763,6 +768,7 @@
         }).then(function () {
             closeModal("sendConfirmModal");
             toast("定时任务已创建", "success");
+            clearComposer();
             track("schedule", { length: text.length });
             loadJobs();
         }).catch(function (error) {
@@ -818,9 +824,10 @@
     });
     $("ownMessagesRefreshBtn").addEventListener("click", loadOwnMessages);
     $("copyDraftBtn").addEventListener("click", function () {
-        copyText(S.draft && S.draft.text, "发布稿");
+        copyText(S.draft && S.draft.text, "文案");
     });
     $("fillDraftBtn").addEventListener("click", fillComposer);
+    $("fillDraftInlineBtn").addEventListener("click", fillComposer);
     $("sendBtn").addEventListener("click", function () {
         if (!isAccountSendable()) {
             showSupportNotice("暂时无法发送");

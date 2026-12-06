@@ -58,6 +58,31 @@
     white-space: nowrap;
 }
 
+.sp-guide {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 0 0 14px;
+    color: var(--text-dim);
+    font-size: 0.72rem;
+}
+.sp-guide span { display: inline-flex; align-items: center; gap: 5px; }
+.sp-guide b {
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 107, 157, 0.26);
+    background: rgba(255, 107, 157, 0.12);
+    color: #ffc0d6;
+    font-size: 0.6rem;
+    font-weight: 700;
+}
+.sp-guide i { font-size: 0.5rem; opacity: 0.45; }
+
 .sp-banner {
     margin: 0 0 16px;
     padding: 12px 16px;
@@ -261,7 +286,18 @@
 .sp-send-state strong { color: #fff; }
 
 .sp-field { margin-top: 12px; }
-.sp-field > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sp-field > span,
+.sp-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sp-field-head { color: var(--text-dim); font-size: 0.76rem; margin-bottom: 5px; }
+.sp-inline-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #ffb3cf;
+    font-size: 0.72rem;
+    cursor: pointer;
+}
+.sp-inline-btn:hover { text-decoration: underline; }
 .sp-char-count { color: var(--text-dim); font-size: 0.7rem; font-weight: 400; }
 .sp-field textarea,
 .sp-field input {
