@@ -358,8 +358,8 @@
                     '<span class="sp-ev-msg-text">' + escapeHtml(text) + "</span></div>";
             }).join("");
             if (!messageRows && (item.remark || item.description)) {
-                messageRows = '<div class="sp-ev-msg"><span class="sp-ev-msg-text">' +
-                    escapeHtml(item.remark || item.description) + "</span></div>";
+                messageRows = '<div class="sp-ev-msg sp-ev-msg-long">' +
+                    '<span class="sp-ev-msg-text">来源说明较长，点击详情查看</span></div>';
             }
             var image = cardImage(item);
             var links = cardLinks(item);
