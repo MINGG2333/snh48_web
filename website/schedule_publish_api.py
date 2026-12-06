@@ -1648,14 +1648,15 @@ def submit_feedback(
         else:
             # Aliyun is a consumer of the feedback center; write through the
             # fixed Tencent relay so the next hub sync does not overwrite it.
-            result = _perform_peer(
-                "feedback",
-                {
-                    "text": marker["text"],
-                    "date": marker["date"],
-                    "event": marker["event"],
-                },
-            )
+            with _peer_action_lock:
+                result = _perform_peer(
+                    "feedback",
+                    {
+                        "text": marker["text"],
+                        "date": marker["date"],
+                        "event": marker["event"],
+                    },
+                )
             if not isinstance(result, dict) or not result.get("ok"):
                 raise FeedbackWriteUnavailable("反馈转发到腾讯云失败")
     except FeedbackError as exc:
