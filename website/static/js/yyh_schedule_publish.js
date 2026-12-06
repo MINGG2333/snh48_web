@@ -290,7 +290,6 @@
         updateSendButtons();
         $("messageInput").focus();
         toast("已填入发送框", "success");
-        track("fill_composer", { length: S.draft.text.length });
     }
 
     function copyText(text, label) {
@@ -301,7 +300,6 @@
         }
         function done() {
             toast((label || "内容") + "已复制", "success");
-            track("copy", { label: label || "text", length: value.length });
             auditEvent("copy_text", { label: label || "text", length: value.length });
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -912,7 +910,6 @@
             toast("已发送到陈嘉仪公开房间", "success");
             clearComposer();
             auditEvent("send_success", { msg_id: data.msg_id_client || "", length: text.length });
-            track("send", { length: text.length });
             if (data.last_sent) renderLastSent(data.last_sent);
             loadStatus().finally(loadOwnMessages);
             loadJobs();
@@ -949,7 +946,6 @@
             toast("定时任务已创建", "success");
             clearComposer();
             auditEvent("schedule_success", { job_id: (data.job && data.job.id) || "", scheduled_at: scheduledAt, length: text.length });
-            track("schedule", { length: text.length });
             loadJobs();
         }).catch(function (error) {
             handleSendError(error, "schedule");
