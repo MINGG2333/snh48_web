@@ -457,7 +457,7 @@
         });
 
         var citationState = {official: 0, ticket: 0, bili: 0, other: 0, message: 0};
-        function nextCitation(category) {
+        function nextCitation(category, advance) {
             var buckets = {
                 official: officialLinks,
                 ticket: ticketLinks,
@@ -467,12 +467,17 @@
             };
             var bucket = buckets[category] || [];
             if (!bucket.length) {
-                if (category !== "official" && officialLinks.length) return nextCitation("official");
-                if (category !== "message" && messageItems.length) return nextCitation("message");
+                if (category !== "official" && officialLinks.length) return nextCitation("official", advance);
+                if (category !== "message" && messageItems.length) return nextCitation("message", advance);
                 return null;
             }
-            var index = citationState[category] % bucket.length;
-            citationState[category] += 1;
+            var index;
+            if (!advance && category === "official" && citationState.official > 0) {
+                index = (citationState.official - 1) % bucket.length;
+            } else {
+                index = citationState[category] % bucket.length;
+                citationState[category] += 1;
+            }
             if (category === "message") {
                 return {id: "m" + (index + 1), label: "M" + (index + 1)};
             }
@@ -480,8 +485,8 @@
             var linkIndex = linkItems.indexOf(link) + 1;
             return {id: String(linkIndex), label: String(linkIndex)};
         }
-        function citeMarker(category) {
-            var ref = nextCitation(category);
+        function citeMarker(category, advance) {
+            var ref = nextCitation(category, advance);
             if (!ref) return "";
             return ' <a class="sp-cite" href="#cite-' + ref.id + '">[' + ref.label + ']</a>';
         }
@@ -503,7 +508,10 @@
             if (!segments.length) return "";
             var lines = segments.map(function (segment) {
                 var category = noteCategory(segment);
-                return '<p class="sp-cite-line">' + escapeHtml(segment) + citeMarker(category) + "</p>";
+                var advance = category === "official"
+                    ? /^来源[:：]|SNH48官博|官博|微博/.test(segment)
+                    : true;
+                return '<p class="sp-cite-line">' + escapeHtml(segment) + citeMarker(category, advance) + "</p>";
             }).join("");
             return '<div class="sp-evidence-block"><h4>来源说明</h4>' + lines + "</div>";
         }
