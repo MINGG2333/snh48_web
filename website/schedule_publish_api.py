@@ -1645,9 +1645,12 @@ def create_job(payload: JobRequest, request: Request, response: Response, _=Depe
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"消息长度必须在 1-{MAX_TEXT_LENGTH} 字之间",
         )
-    review = _review_or_raise(text, mode="schedule")
     try:
         scheduled_at = _parse_scheduled_at(payload.scheduled_at)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    review = _review_or_raise(text, mode="schedule")
+    try:
         job = _create_job(text, scheduled_at)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc

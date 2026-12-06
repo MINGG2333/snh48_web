@@ -486,10 +486,12 @@
             return ' <a class="sp-cite" href="#cite-' + ref.id + '">[' + ref.label + ']</a>';
         }
         function noteCategory(text) {
-            if (/票务|竞价|开售|售票|票价/.test(text) && ticketLinks.length) return "ticket";
+            if (/^票务[:：]/.test(text) && ticketLinks.length) return "ticket";
+            if (/房间|本人消息|自报/.test(text) && messageItems.length) return "message";
+            if (/^来源[:：]|SNH48官博|官博|微博/.test(text) && officialLinks.length) return "official";
             if (/B站|视频|回放|BV/i.test(text) && biliLinks.length) return "bili";
-            if (/房间|本人消息|自报|消息/.test(text) && messageItems.length) return "message";
-            if (/官博|微博|来源|场地|地址|场馆/.test(text) && officialLinks.length) return "official";
+            if (/票务|竞价|开售|售票|票价/.test(text) && ticketLinks.length) return "ticket";
+            if (/场地|地址|场馆/.test(text) && officialLinks.length) return "official";
             if (officialLinks.length) return "official";
             if (messageItems.length) return "message";
             return "";
