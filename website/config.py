@@ -532,6 +532,14 @@ SCHEDULE_PUBLISH_REVIEW_MODEL = os.getenv("SCHEDULE_PUBLISH_REVIEW_MODEL", LLM_M
 SCHEDULE_PUBLISH_REVIEW_TIMEOUT_SECONDS = int(
     os.getenv("SCHEDULE_PUBLISH_REVIEW_TIMEOUT_SECONDS", "30")
 )
+# 行程发布台“行程反馈”入口。只追加带标记的表格行；由 fan-hub 的无工具抽取器处理。
+SCHEDULE_PUBLISH_FEEDBACK_FILE = os.getenv(
+    "SCHEDULE_PUBLISH_FEEDBACK_FILE",
+    str(PROJECT_ROOT.parent / "snh48-fan-hub" / "notifications" / "admin_feedback_center.md"),
+)
+SCHEDULE_PUBLISH_FEEDBACK_MAX_CHARS = int(
+    os.getenv("SCHEDULE_PUBLISH_FEEDBACK_MAX_CHARS", "600")
+)
 
 # ── Business Tasks (应援会业务管理页) ────────────────────────────────
 # 默认复用礼物回复页密码；如需单独管理可设置 BUSINESS_ADMIN_PASSWORD。

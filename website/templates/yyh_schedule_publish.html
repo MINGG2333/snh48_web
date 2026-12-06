@@ -81,6 +81,33 @@
             <div id="evidenceList" class="sp-evidence-list">
                 <div class="sp-empty">正在读取未来行程…</div>
             </div>
+
+            <div class="sp-feedback-box">
+                <div class="sp-subhead">
+                    <h3><i class="fas fa-pen-to-square"></i> 行程反馈</h3>
+                    <span class="sp-muted">提交到管理员反馈中心</span>
+                </div>
+                <label class="rm-field sp-field sp-feedback-target">
+                    <span>关联行程（可选）</span>
+                    <select id="feedbackTarget">
+                        <option value="">不指定（按反馈文本匹配）</option>
+                    </select>
+                </label>
+                <div class="sp-field sp-feedback-field">
+                    <div class="sp-field-head">
+                        <span>反馈内容 <b id="feedbackCount" class="sp-char-count">0 / 600</b></span>
+                    </div>
+                    <textarea id="feedbackInput" rows="3" maxlength="600" placeholder="例如：12/11 的《Another Season》时间是 19:30，不是 19:00；或反馈某个地点/取消信息。"></textarea>
+                </div>
+                <div class="sp-feedback-note">
+                    能唯一匹配未来行程的更正会自动更新待发布文案；取消、删除、新增或冲突项会转管理员确认。
+                </div>
+                <div id="feedbackError" class="rm-form-error" hidden></div>
+                <div id="feedbackResult" class="sp-feedback-result" hidden></div>
+                <div class="sp-feedback-actions">
+                    <button id="feedbackSubmitBtn" class="rm-btn rm-btn-small rm-btn-primary" type="button"><i class="fas fa-paper-plane"></i> 提交反馈</button>
+                </div>
+            </div>
         </section>
         </div>
 
@@ -101,10 +128,10 @@
 
             <div class="sp-field sp-composer-field">
                 <div class="sp-field-head">
-                    <span>消息内容 <b id="charCount" class="sp-char-count">0 / 1000</b></span>
+                    <span>消息内容 <b id="charCount" class="sp-char-count">0 / 1000 · 建议 300 字内</b></span>
                     <button id="fillDraftInlineBtn" class="sp-inline-btn" type="button">填入当前文案</button>
                 </div>
-                <textarea id="messageInput" rows="8" maxlength="1000" placeholder="先点“填入当前文案”，核对内容后再点“立即发送”"></textarea>
+                <textarea id="messageInput" rows="8" maxlength="1000" placeholder="先点“填入当前文案”，核对内容后再点“立即发送”（平台上限 1000 字，建议 300 字内）"></textarea>
             </div>
 
             <div class="sp-mode-tabs" role="tablist">
@@ -114,7 +141,7 @@
 
             <label id="scheduleFields" class="rm-field sp-field" hidden>
                 <span>定时时间（北京时间）</span>
-                <input id="scheduleTime" type="datetime-local">
+                <span class="sp-datetime-wrap"><input id="scheduleTime" type="datetime-local"></span>
             </label>
 
             <div id="sendError" class="rm-form-error" hidden></div>

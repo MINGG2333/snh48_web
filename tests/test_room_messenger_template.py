@@ -28,6 +28,8 @@ class RoomMessengerTemplateTests(unittest.TestCase):
         self.assertIn("tokenWarning", source)
         self.assertIn("sendAccountWarning", source)
         self.assertIn("scheduleAccountWarning", source)
+        self.assertIn("建议 300 字内", source)
+        self.assertIn("rm-datetime-wrap", source)
         self.assertNotIn("个人号专用", source)
         self.assertNotIn("HttpOnly", source)
 
@@ -48,6 +50,8 @@ class RoomMessengerTemplateTests(unittest.TestCase):
         self.assertIn("auto_switch", source)
         self.assertIn("sendAccountWarning", source)
         self.assertIn("去切换小号", source)
+        self.assertIn("recommended_text_length", source)
+        self.assertIn("发送结果未知", source)
 
     def test_mobile_and_accessibility_hooks_exist(self) -> None:
         source = TEMPLATE.read_text(encoding="utf-8")

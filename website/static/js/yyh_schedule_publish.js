@@ -15,8 +15,10 @@
         entries: [],
         counts: null,
         status: null,
+        lastSent: null,
         jobs: [],
         ownMessages: [],
+        feedbackBusy: false,
         mode: "now",
         pendingSendMode: "now",
         deleteTarget: null,
@@ -113,6 +115,41 @@
             String(date.getDate()).padStart(2, "0") + "T" +
             String(date.getHours()).padStart(2, "0") + ":" +
             String(date.getMinutes()).padStart(2, "0");
+    }
+
+    function timestampMs(value) {
+        var text = String(value || "").trim();
+        if (!text) return 0;
+        if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(text)) {
+            text = text.replace(" ", "T") + "+08:00";
+        }
+        var ms = Date.parse(text);
+        return isNaN(ms) ? 0 : ms;
+    }
+
+    function updateDraftBadge() {
+        var badge = $("draftBadge");
+        if (!badge) return;
+        var last = S.lastSent || {};
+        var generatedMs = timestampMs(S.draft && S.draft.generated_at);
+        var sentMs = timestampMs(last.at);
+        if (!last.state || last.state === "never") {
+            badge.textContent = "尚未发送";
+            badge.className = "sp-badge is-warn";
+            return;
+        }
+        if (generatedMs && sentMs && generatedMs > sentMs) {
+            badge.textContent = "有新文案待发送";
+            badge.className = "sp-badge is-warn";
+            return;
+        }
+        if (last.state === "sent") {
+            badge.textContent = "已发送，无新文案";
+            badge.className = "sp-badge is-ok";
+            return;
+        }
+        badge.textContent = "当前文案尚未发送";
+        badge.className = "sp-badge is-warn";
     }
 
     function toShanghaiIso(value) {
@@ -238,20 +275,13 @@
         var draft = data.draft || {};
         $("draftText").textContent = draft.text || "";
         var generated = draft.generated_at ? formatDateTime(draft.generated_at) : "未知";
+        var softLimit = (data.counts && data.counts.recommended_chars) || 300;
         $("draftMeta").innerHTML =
             "<span>更新于 <strong>" + escapeHtml(generated) + "</strong></span>" +
-            "<span><strong>" + escapeHtml(data.counts && data.counts.future_rows || 0) + "</strong> 条未来行程</span>";
-        var badge = $("draftBadge");
-        if (draft.over_limit) {
-            badge.textContent = "超过 300 字提示阈值";
-            badge.className = "sp-badge is-warn";
-        } else if (data.last_sent && data.last_sent.state === "sent") {
-            badge.textContent = "已发送当前文案";
-            badge.className = "sp-badge is-ok";
-        } else {
-            badge.textContent = "待发送";
-            badge.className = "sp-badge is-warn";
-        }
+            "<span><strong>" + escapeHtml(data.counts && data.counts.future_rows || 0) + "</strong> 条未来行程</span>" +
+            (draft.over_limit ? '<span class="sp-meta-warn">超过建议 ' + escapeHtml(softLimit) + " 字</span>" : "");
+        S.lastSent = data.last_sent || S.lastSent || {};
+        updateDraftBadge();
     }
 
     function renderBanner(warnings) {
@@ -373,6 +403,7 @@
         $("evidenceCount").textContent = (S.entries.length || 0) + " 条";
         if (!S.entries.length) {
             container.innerHTML = '<div class="sp-empty">当前没有未来行程。</div>';
+            renderFeedbackTargets();
             return;
         }
         container.innerHTML = S.entries.map(function (item, index) {
@@ -440,7 +471,96 @@
                 '<div class="sp-ev-foot"><span>详情</span><i class="fas fa-chevron-right"></i></div>' +
                 "</article>";
         }).join("");
+        renderFeedbackTargets();
         setTimeout(loadCardImages, 240);
+    }
+
+    function renderFeedbackTargets() {
+        var select = $("feedbackTarget");
+        if (!select) return;
+        var previous = select.value;
+        var options = ['<option value="">不指定（按反馈文本匹配）</option>'];
+        (S.entries || []).forEach(function (item, index) {
+            var name = item.display_name || item.name || "未命名行程";
+            options.push(
+                '<option value="' + index + '">' +
+                escapeHtml((item.date || "") + " " + name) +
+                "</option>"
+            );
+        });
+        select.innerHTML = options.join("");
+        if (previous && Number(previous) < (S.entries || []).length) {
+            select.value = previous;
+        }
+    }
+
+    function updateFeedbackCount() {
+        var input = $("feedbackInput");
+        var count = $("feedbackCount");
+        if (!input || !count) return;
+        var max = (S.counts && S.counts.feedback_max_chars) ||
+            (S.status && S.status.limits && S.status.limits.feedback_max_chars) || 600;
+        input.maxLength = max;
+        var length = input.value.length;
+        count.textContent = length + " / " + max;
+        count.classList.toggle("is-warn", length > Math.floor(max * 0.85));
+    }
+
+    function submitFeedback() {
+        if (S.feedbackBusy) return;
+        var input = $("feedbackInput");
+        var select = $("feedbackTarget");
+        var text = input ? input.value.trim() : "";
+        var targetIndex = select && select.value !== "" ? Number(select.value) : -1;
+        var target = targetIndex >= 0 ? (S.entries[targetIndex] || {}) : {};
+        showError($("feedbackError"), "");
+        $("feedbackResult").hidden = true;
+        if (!text) {
+            showError($("feedbackError"), "请先填写行程反馈");
+            input.focus();
+            return;
+        }
+        var maxFeedback = Number(input.maxLength) || 600;
+        if (text.length > maxFeedback) {
+            showError($("feedbackError"), "反馈最多 " + maxFeedback + " 字");
+            input.focus();
+            return;
+        }
+        S.feedbackBusy = true;
+        var button = $("feedbackSubmitBtn");
+        button.disabled = true;
+        button.textContent = "提交中…";
+        auditEvent("feedback_submit", {
+            length: text.length,
+            target_date: target.date || "",
+            target_name: target.display_name || target.name || ""
+        });
+        api("/feedback", {
+            method: "POST",
+            body: {
+                text: text,
+                date: target.date || "",
+                event: target.display_name || target.name || ""
+            }
+        }).then(function (data) {
+            input.value = "";
+            select.value = "";
+            updateFeedbackCount();
+            $("feedbackResult").textContent =
+                "已提交到管理员反馈中心（编号 " + (data.id || "").slice(0, 8) + "）。" +
+                "能唯一匹配的行程更正会自动更新文案；取消、删除、新增或冲突项会转管理员确认。";
+            $("feedbackResult").hidden = false;
+            auditEvent("feedback_success", { id: data.id || "", target_date: target.date || "" });
+            toast("行程反馈已提交", "success");
+        }).catch(function (error) {
+            var message = String((error && error.message) || "提交失败");
+            showError($("feedbackError"), message);
+            auditEvent("feedback_failure", { error: message.slice(0, 160) });
+        }).finally(function () {
+            S.feedbackBusy = false;
+            button.disabled = false;
+            button.textContent = "提交反馈";
+        });
     }
 
     function loadCardImages() {
@@ -688,16 +808,8 @@
 
     function renderLastSent(lastSent) {
         if (!lastSent || !lastSent.state) return;
-        var badge = $("draftBadge");
-        if (badge && S.draft && !S.draft.over_limit) {
-            if (lastSent.state === "sent") {
-                badge.textContent = "已发送当前文案";
-                badge.className = "sp-badge is-ok";
-            } else if (lastSent.state === "pending" && badge.textContent === "已发送当前文案") {
-                badge.textContent = "待发送";
-                badge.className = "sp-badge is-warn";
-            }
-        }
+        S.lastSent = lastSent;
+        updateDraftBadge();
     }
 
     // ── Jobs ───────────────────────────────────────────────────────────────
@@ -736,7 +848,7 @@
                 '<div class="sp-job-head"><span>' + escapeHtml(formatDateTime(job.scheduled_at)) + "</span>" +
                 '<span class="' + cls + '">' + escapeHtml(statusLabel) + "</span></div>" +
                 '<div class="sp-job-text">' + escapeHtml(job.text_preview || "") + "</div>" +
-                (job.error ? '<div class="sp-missing">' + escapeHtml(job.error) + "</div>" : "") +
+                (job.error ? '<div class="sp-missing"><strong>口袋反馈：</strong>' + escapeHtml(job.error) + "</div>" : "") +
                 (cancel ? '<div class="sp-job-actions">' + cancel + "</div>" : "") +
                 "</div>";
         }).join("");
@@ -830,7 +942,13 @@
 
     function updateCharCount() {
         var value = $("messageInput").value || "";
-        $("charCount").textContent = value.length + " / 1000";
+        var limits = (S.status && S.status.limits) || (S.draft && S.draft.limits) || {};
+        var max = limits.max_text_length || (S.counts && S.counts.max_text_length) || 1000;
+        var soft = limits.recommended_text_length || (S.counts && S.counts.recommended_chars) || 300;
+        var count = $("charCount");
+        count.textContent = value.length + " / " + max + " · 建议 " + soft + " 字内";
+        count.classList.toggle("is-warn", value.length > soft);
+        count.title = "口袋48文本消息平台上限 " + max + " 字；超过 " + soft + " 字会提示精简，但不阻止发送。";
     }
 
     function updateSendButtons() {
@@ -978,13 +1096,24 @@
         if (message.indexOf("审核服务") === 0) {
             auditEvent("review_unavailable", { mode: mode, error: message.slice(0, 160) });
             closeModal("sendConfirmModal");
-            showSupportNotice("审核服务不可用");
+            showSupportNotice("审核服务不可用", message);
             return;
         }
-        auditEvent("send_failure", { mode: mode, error: message.slice(0, 160) });
+        var outcomeUnknown = /结果未知|响应超时|发送桥超时|发送桥暂时不可用|发送桥返回异常|HTTP 504/.test(message);
+        auditEvent(outcomeUnknown ? "send_outcome_unknown" : "send_failure", {
+            mode: mode,
+            error: message.slice(0, 160)
+        });
+        if (outcomeUnknown) {
+            showSupportNotice(
+                "发送结果未知",
+                message + "\n\n请先到“我发送的消息”核对房间记录；确认没有发出前不要立即重发，避免重复消息。"
+            );
+            return;
+        }
         var prefix = mode === "schedule" ? "创建定时任务失败：" : "发送失败：";
         showError($("sendConfirmError"), prefix + message);
-        showSupportNotice(mode === "schedule" ? "创建定时发送失败" : "发送失败");
+        showSupportNotice(mode === "schedule" ? "创建定时发送失败" : "发送失败", message);
     }
 
     // ── Modals ─────────────────────────────────────────────────────────────
@@ -1096,6 +1225,8 @@
         event.preventDefault();
         openEvidence(target.getAttribute("data-evidence-index"));
     });
+    $("feedbackInput").addEventListener("input", updateFeedbackCount);
+    $("feedbackSubmitBtn").addEventListener("click", submitFeedback);
     document.querySelectorAll("[data-close]").forEach(function (button) {
         button.addEventListener("click", function () {
             closeModal(button.getAttribute("data-close"));
@@ -1119,6 +1250,7 @@
 
     setMode("now");
     updateCharCount();
+    updateFeedbackCount();
     updateSendButtons();
     startTimers();
     boot();

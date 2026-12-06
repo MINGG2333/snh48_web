@@ -721,6 +721,7 @@ a { color: var(--primary); }
     margin-top: 4px;
 }
 .rm-char-count { font-size: 0.7rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.rm-char-count.is-warn { color: #ffd28a; }
 .rm-composer-actions { display: flex; gap: 8px; }
 
 /* ── Buttons / fields ──────────────────────────────────────────────────── */
@@ -754,12 +755,16 @@ a { color: var(--primary); }
 .rm-btn-block { width: 100%; }
 .rm-btn-small { padding: 7px 9px; font-size: 0.74rem; border-radius: 9px; }
 
-.rm-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.rm-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; min-width: 0; }
 .rm-field > span { font-size: 0.76rem; color: var(--text-dim); }
+.rm-datetime-wrap { display: block; width: 100%; min-width: 0; }
 .rm-field input,
 .rm-field select,
 .rm-field textarea {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 10px 12px;
     border-radius: 11px;
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -767,6 +772,14 @@ a { color: var(--primary); }
     color: var(--text);
     font-size: 0.88rem;
     outline: none;
+}
+.rm-field input[type="datetime-local"] {
+    display: block;
+    -webkit-appearance: none;
+    appearance: none;
+}
+@supports (-webkit-touch-callout: none) {
+    .rm-field input[type="datetime-local"] { font-size: 16px; }
 }
 .rm-field input:focus,
 .rm-field select:focus,

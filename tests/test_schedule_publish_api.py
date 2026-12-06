@@ -37,6 +37,7 @@ class SchedulePublishApiTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.draft = self.root / "draft.json"
         self.events = self.root / "events.csv"
+        self.feedback_file = self.root / "admin_feedback_center.md"
         self.state = self.root / "state"
         self.metadata = self.root / "room" / "metadata"
         self.room_root = self.root / "room"
@@ -118,6 +119,8 @@ class SchedulePublishApiTests(unittest.TestCase):
             mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_EVENTS_CSV_PATH", str(self.events)),
             mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_ROOM_METADATA_DIR", str(self.metadata)),
             mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_ROOM_MEDIA_ROOT", str(self.room_root)),
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_FEEDBACK_FILE", str(self.feedback_file)),
+            mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_FEEDBACK_MAX_CHARS", 600),
             mock.patch.object(api.cfg, "SCHEDULE_PUBLISH_HISTORY_LIMIT", 12),
             mock.patch.object(api.cfg, "SHARED_STATE_NODE_ID", "tencent"),
             mock.patch.object(api.cfg, "SHARED_STATE_IS_PRIMARY", True),
@@ -258,6 +261,81 @@ class SchedulePublishApiTests(unittest.TestCase):
 
         draft = self.client.get("/api/yyh/schedule-publish/draft").json()
         self.assertEqual(draft["last_sent"]["state"], "pending")
+
+    def test_feedback_appends_marked_row_to_admin_feedback_center(self) -> None:
+        self.feedback_file.write_text(
+            "| 时间 | 关联通知 | 反馈 | 操作人 |\n|------|----------|------|--------|\n",
+            encoding="utf-8",
+        )
+        self._login()
+        response = self.client.post(
+            "/api/yyh/schedule-publish/feedback",
+            headers={"Origin": "http://testserver"},
+            json={
+                "text": "12/5 的北京站地点改到北京壹空间 A 厅",
+                "date": "2099-12-05",
+                "event": "新人TOP16巡演·北京站",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        receipt = response.json()
+        self.assertTrue(receipt["id"])
+        row = self.feedback_file.read_text(encoding="utf-8").splitlines()[-1]
+        self.assertIn("[SCHEDULE_FEEDBACK]", row)
+        self.assertIn("应援会用户（行程发布台）", row)
+        marker_json = row.split("[SCHEDULE_FEEDBACK]", 1)[1].rsplit("|", 2)[0].strip()
+        payload = json.loads(marker_json.replace("\\|", "|").replace("\\\\", "\\"))
+        self.assertEqual(payload["id"], receipt["id"])
+        self.assertEqual(payload["date"], "2099-12-05")
+        self.assertEqual(payload["text"], "12/5 的北京站地点改到北京壹空间 A 厅")
+        audit = (self.state / "feedback.jsonl").read_text(encoding="utf-8")
+        self.assertIn(receipt["id"], audit)
+
+    def test_aliyun_feedback_is_forwarded_to_tencent_relay(self) -> None:
+        self._login()
+        receipt = {
+            "ok": True,
+            "id": "b" * 32,
+            "at": "2026-12-06T21:00:00+08:00",
+            "operator": "应援会用户（行程发布台）",
+        }
+        with mock.patch.object(api, "_is_primary", return_value=False), mock.patch.object(
+            api, "_perform_peer", return_value=receipt
+        ) as peer:
+            response = self.client.post(
+                "/api/yyh/schedule-publish/feedback",
+                headers={"Origin": "http://testserver"},
+                json={"text": "12/5 地点改为 A 厅", "date": "2099-12-05", "event": "北京站"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["id"], "b" * 32)
+        peer.assert_called_once()
+        self.assertEqual(peer.call_args.args[0], "feedback")
+        self.assertEqual(peer.call_args.args[1]["text"], "12/5 地点改为 A 厅")
+        self.assertFalse(self.feedback_file.exists())
+
+    def test_send_timeout_returns_unknown_guidance(self) -> None:
+        self._login()
+        with mock.patch.object(api, "_send_text", side_effect=api.BridgeUnavailable("消息发送桥响应超时")):
+            response = self.client.post(
+                "/api/yyh/schedule-publish/send",
+                headers={"Origin": "http://testserver"},
+                json={"text": "测试行程", "confirm": "确认发送"},
+            )
+        self.assertEqual(response.status_code, 504, response.text)
+        self.assertIn("结果未知", response.json()["detail"])
+        self.assertIn("不要立即重发", response.json()["detail"])
+
+    def test_draft_and_status_expose_soft_and_hard_limits(self) -> None:
+        self._login()
+        draft = self.client.get("/api/yyh/schedule-publish/draft").json()
+        self.assertEqual(draft["limits"]["max_text_length"], 1000)
+        self.assertEqual(draft["limits"]["recommended_text_length"], 300)
+        self.assertEqual(draft["counts"]["max_text_length"], 1000)
+        with mock.patch.object(api, "_perform_action", return_value={}):
+            status = self.client.get("/api/yyh/schedule-publish/status").json()
+        self.assertEqual(status["limits"]["max_text_length"], 1000)
+        self.assertEqual(status["limits"]["recommended_text_length"], 300)
 
     def test_send_requires_same_origin(self) -> None:
         self._login()

@@ -47,8 +47,18 @@ from pydantic import BaseModel
 
 from website import config as cfg
 from website import password_session
-from website.rate_limiter import check_admin_login_limit, get_client_ip
+from website.rate_limiter import (
+    check_admin_login_limit,
+    check_schedule_feedback_limit,
+    get_client_ip,
+)
 from website.room_messenger_api import BridgeError, BridgeUnavailable, _run_bridge
+from website.schedule_feedback import (
+    FeedbackError,
+    FeedbackWriteUnavailable,
+    append_feedback,
+    build_marker_payload,
+)
 from website.schedule_publish_review import (
     ReviewRejected,
     ReviewUnavailable,
@@ -65,7 +75,9 @@ AUTH_COOKIE_MAX_AGE = password_session.cookie_max_age()
 BJ_TZ = timezone(timedelta(hours=8))
 SEND_CONFIRM_WORD = "确认发送"
 MAX_TEXT_LENGTH = 1000
-DRAFT_LIMIT = 300
+RECOMMENDED_TEXT_LENGTH = 300
+DRAFT_LIMIT = RECOMMENDED_TEXT_LENGTH
+CHAR_COUNT_WARN_AT = RECOMMENDED_TEXT_LENGTH
 MAX_JOBS = 30
 JOB_HISTORY_LIMIT = 50
 AUDIT_MAX_BYTES = 20 * 1024 * 1024
@@ -480,7 +492,13 @@ def _load_draft() -> dict[str, Any]:
     return {
         "text": text,
         "chars": chars,
+        # over_limit keeps its historical meaning: the 300-character readability
+        # threshold, not the platform hard limit.
         "over_limit": bool(pocket.get("over_limit")) or chars > DRAFT_LIMIT,
+        "over_soft_limit": bool(pocket.get("over_limit")) or chars > DRAFT_LIMIT,
+        "over_hard_limit": chars > MAX_TEXT_LENGTH,
+        "recommended_chars": DRAFT_LIMIT,
+        "max_chars": MAX_TEXT_LENGTH,
         "count": count,
         "layout": str(pocket.get("layout") or ""),
         "generated_at": generated_at,
@@ -1213,6 +1231,19 @@ def _run_due_jobs() -> None:
                         current["error"] = ""
                         break
                 _save_jobs(jobs)
+        except BridgeUnavailable as exc:  # noqa: BLE001 - job state must be recorded
+            logger.warning("schedule publish job outcome unknown: %s", _safe_error(exc))
+            with _state_lock:
+                jobs = _load_jobs()
+                for current in jobs:
+                    if str(current.get("id") or "") == job_id:
+                        current["status"] = "unknown"
+                        current["error"] = (
+                            "发送桥超时或不可用，发送结果未知；请先核对房间消息，不要立即重发。"
+                            f"（{_safe_error(exc)}）"
+                        )
+                        break
+                _save_jobs(jobs)
         except Exception as exc:  # noqa: BLE001 - job state must be recorded
             logger.warning("schedule publish job failed: %s", _safe_error(exc))
             with _state_lock:
@@ -1282,7 +1313,15 @@ def draft(response: Response, _=Depends(require_auth)):
             "draft_count": draft_data["count"],
             "draft_chars": draft_data["chars"],
             "draft_limit": DRAFT_LIMIT,
+            "recommended_chars": DRAFT_LIMIT,
+            "max_text_length": MAX_TEXT_LENGTH,
             "latest_updated_at": latest_updated_at,
+        },
+        "limits": {
+            "max_text_length": MAX_TEXT_LENGTH,
+            "recommended_text_length": RECOMMENDED_TEXT_LENGTH,
+            "feedback_max_chars": int(cfg.SCHEDULE_PUBLISH_FEEDBACK_MAX_CHARS),
+            "confirm_word": SEND_CONFIRM_WORD,
         },
         "last_sent": _public_last_sent(draft_data["text"]),
         "warnings": warnings,
@@ -1319,7 +1358,12 @@ def status_view(response: Response, _=Depends(require_auth)):
         "account": account,
         "target": _target(),
         "last_sent": last_sent,
-        "limits": {"max_text_length": MAX_TEXT_LENGTH, "confirm_word": SEND_CONFIRM_WORD},
+        "limits": {
+            "max_text_length": MAX_TEXT_LENGTH,
+            "recommended_text_length": RECOMMENDED_TEXT_LENGTH,
+            "feedback_max_chars": int(cfg.SCHEDULE_PUBLISH_FEEDBACK_MAX_CHARS),
+            "confirm_word": SEND_CONFIRM_WORD,
+        },
     }
 
 
@@ -1563,10 +1607,92 @@ def send_now(payload: SendRequest, request: Request, response: Response, _=Depen
     try:
         result = _send_text(text, source="manual")
     except BridgeUnavailable as exc:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail=(
+                "发送桥超时或不可用，发送结果未知。请先在“我发送的消息”核对，"
+                f"不要立即重发。（{_safe_error(exc)}）"
+            ),
+        )
     except BridgeError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     return {**result, "last_sent": _public_last_sent(text), "review": review}
+
+
+class FeedbackRequest(BaseModel):
+    text: str
+    date: str = ""
+    event: str = ""
+
+
+@router.post("/feedback")
+def submit_feedback(
+    payload: FeedbackRequest,
+    request: Request,
+    response: Response,
+    _=Depends(require_auth),
+):
+    """Queue untrusted user feedback for the safe fan-hub processor."""
+    _same_origin(request)
+    _no_store(response)
+    check_schedule_feedback_limit(get_client_ip(request))
+    try:
+        marker = build_marker_payload(
+            text=payload.text,
+            date=payload.date,
+            event=payload.event,
+            origin_node=cfg.SHARED_STATE_NODE_ID,
+        )
+        if _is_primary():
+            result = append_feedback(marker)
+        else:
+            # Aliyun is a consumer of the feedback center; write through the
+            # fixed Tencent relay so the next hub sync does not overwrite it.
+            result = _perform_peer(
+                "feedback",
+                {
+                    "text": marker["text"],
+                    "date": marker["date"],
+                    "event": marker["event"],
+                },
+            )
+            if not isinstance(result, dict) or not result.get("ok"):
+                raise FeedbackWriteUnavailable("反馈转发到腾讯云失败")
+    except FeedbackError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    except BridgeUnavailable as exc:
+        logger.exception("schedule feedback relay failed")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"反馈转发暂时不可用：{_safe_error(exc)}",
+        ) from exc
+    except FeedbackWriteUnavailable as exc:
+        logger.exception("schedule feedback append failed")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        ) from exc
+    try:
+        _append_jsonl(
+            _state_path("feedback.jsonl"),
+            {
+                "at": str(result.get("at") or marker["at"]),
+                "id": str(result.get("id") or marker["id"]),
+                "date": marker["date"],
+                "event": marker["event"],
+                "text": marker["text"],
+                "text_length": len(marker["text"]),
+                "operator": marker["operator"],
+                "origin_node": marker["origin_node"],
+                "status": "queued",
+                "relay": "tencent" if not _is_primary() else "local",
+            },
+            AUDIT_MAX_BYTES,
+        )
+    except OSError:
+        logger.exception("schedule feedback audit write failed")
+    return result
 
 
 class DeleteRequest(BaseModel):

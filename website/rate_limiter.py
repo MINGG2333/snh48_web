@@ -124,6 +124,12 @@ complaint_limiter = SlidingWindowLimiter(
     window_seconds=cfg.COMPLAINT_WINDOW_SECONDS,
 )
 
+# 行程发布台用户反馈：只允许少量提交，避免刷屏管理员反馈中心。
+schedule_feedback_limiter = SlidingWindowLimiter(
+    max_requests=5,
+    window_seconds=600,
+)
+
 # Customer-service chat message requests
 feedback_chat_limiter = SlidingWindowLimiter(
     max_requests=cfg.FEEDBACK_CHAT_MAX_PER_WINDOW,
@@ -541,6 +547,16 @@ def check_complaint_limit(ip: str) -> None:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="投诉提交过于频繁，请稍后再试",
+        )
+
+
+def check_schedule_feedback_limit(ip: str) -> None:
+    """Rate-limit user-submitted schedule feedback."""
+    allowed, _ = schedule_feedback_limiter.check(ip)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="行程反馈提交过于频繁，请十分钟后再试",
         )
 
 

@@ -41,6 +41,7 @@ TZ = timezone(timedelta(hours=8))
 SEND_CONFIRM_WORD = "确认发送"
 DELETE_CONFIRM_WORD = "确认删除"
 MAX_TEXT_LENGTH = 1000
+RECOMMENDED_TEXT_LENGTH = 300
 MAX_CATALOG_PAGE = 100
 MAX_RECENT_CHANNELS = 30
 MAX_JOB_HISTORY = 100
@@ -313,6 +314,7 @@ def _limits_payload() -> dict[str, Any]:
         "daily_cap": max(0, int(getattr(cfg, "ROOM_MESSENGER_DAILY_SEND_CAP", 0))),
         "history_poll": max(5, int(getattr(cfg, "ROOM_MESSENGER_HISTORY_POLL_SECONDS", 20))),
         "max_text_length": MAX_TEXT_LENGTH,
+        "recommended_text_length": RECOMMENDED_TEXT_LENGTH,
         "timezone": "Asia/Shanghai",
         "confirm_word": SEND_CONFIRM_WORD,
         "delete_confirm_word": DELETE_CONFIRM_WORD,
@@ -1181,7 +1183,13 @@ def send_now(payload: SendRequest, request: Request, response: Response, _=Depen
             },
         )
     except BridgeUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
+        raise HTTPException(
+            status_code=504,
+            detail=(
+                "发送桥超时或不可用，发送结果未知。请先核对聊天记录，"
+                f"不要立即重发。（{_safe_error(exc)}）"
+            ),
+        )
     except BridgeError as exc:
         _append_audit(
             {

@@ -20,6 +20,7 @@
             daily_cap: 0,
             history_poll: 20,
             max_text_length: 1000,
+            recommended_text_length: 300,
             timezone: "Asia/Shanghai",
             confirm_word: "确认发送"
         },
@@ -1038,14 +1039,19 @@
         var input = $("messageInput");
         input.style.height = "auto";
         input.style.height = Math.min(180, Math.max(34, input.scrollHeight)) + "px";
-        $("charCount").textContent = input.value.length + " / " + (S.limits.max_text_length || 1000);
+        var max = S.limits.max_text_length || 1000;
+        var soft = S.limits.recommended_text_length || 300;
+        var count = $("charCount");
+        count.textContent = input.value.length + " / " + max + " · 建议 " + soft + " 字内";
+        count.classList.toggle("is-warn", input.value.length > soft);
+        count.title = "口袋48文本消息平台上限 " + max + " 字；超过 " + soft + " 字会提示精简，但不阻止发送。";
     }
 
     function openSendModal() {
         var text = $("messageInput").value.trim();
         if (!text) return;
         if (text.length > (S.limits.max_text_length || 1000)) {
-            toast("消息过长", "error");
+            toast("消息过长：平台上限 " + (S.limits.max_text_length || 1000) + " 字", "error");
             return;
         }
         $("sendTarget").textContent = "发送到：" + channelLabel();
@@ -1097,8 +1103,17 @@
             loadSentLog();
             setTimeout(pollMessages, 900);
         }).catch(function (error) {
-            if (looksLikeTokenError(error.message)) markTokenInvalid(error.message);
-            showError($("sendModalError"), error.message || "发送失败");
+            var message = String((error && error.message) || "发送失败");
+            if (looksLikeTokenError(message)) markTokenInvalid(message);
+            if (/结果未知|响应超时|发送桥超时|发送桥暂时不可用|发送桥返回异常|HTTP 504/.test(message)) {
+                showError(
+                    $("sendModalError"),
+                    "发送结果未知或发送桥异常：" + message +
+                    " 请先核对聊天记录；确认没有发出前不要立即重发，避免重复消息。"
+                );
+            } else {
+                showError($("sendModalError"), "口袋48返回：" + message);
+            }
             track("admin_update", { page: "room_messenger", action: "send_now", result: "fail" });
         }).finally(function () {
             button.disabled = false;
