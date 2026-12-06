@@ -171,6 +171,34 @@ class RoomMessengerApiTests(unittest.TestCase):
         self.assertEqual(response.json()["daily_sent"], 1)
         self.assertEqual(bridge.call_args.args[0], "messenger-send")
 
+    def test_manual_send_timeout_returns_unknown_guidance(self) -> None:
+        self._login()
+        self._bind()
+        payload = {
+            "channel_id": "1001",
+            "server_id": "2001",
+            "text": "hello",
+            "confirm": api.SEND_CONFIRM_WORD,
+        }
+        with patch.object(
+            api,
+            "_run_bridge",
+            side_effect=api.BridgeUnavailable("消息发送桥响应超时"),
+        ):
+            response = self.client.post(
+                "/api/room-messenger/send",
+                json=payload,
+                headers={"Origin": "http://testserver"},
+            )
+        self.assertEqual(response.status_code, 504, response.text)
+        self.assertIn("结果未知", response.json()["detail"])
+        self.assertIn("不要立即重发", response.json()["detail"])
+
+    def test_limits_expose_platform_hard_and_soft_lengths(self) -> None:
+        limits = api._limits_payload()
+        self.assertEqual(limits["max_text_length"], 1000)
+        self.assertEqual(limits["recommended_text_length"], 300)
+
     def test_daily_cap_blocks_manual_send(self) -> None:
         self._login()
         self._bind()
