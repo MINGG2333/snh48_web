@@ -1,5 +1,13 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-06 行程发布台：字数提示、发送结果反馈、草稿徽标与安全反馈入口（双端）
+
+- 需求：消息框按口袋48平台硬上限 1000 字、300 字只做软提示；发送/定时任务失败要显示口袋或桥反馈，超时/未知结果提示先核对不要立即重发；草稿徽标改为比较 `last_sent.at` 与 `draft.generated_at`，显示是否有新文案；修复 iPhone/Safari `datetime-local` 溢出；在证据区新增行程反馈框，反馈进入管理员反馈中心并由自动化安全处理。
+- 网站代码 `30fb1b0`：`schedule_publish_api.py` 增加 `/feedback`（登录 + 同源 + 每 IP 10 分钟 5 次 + 1–600 字 + 日期不早于今天），腾讯云直接追加 `[SCHEDULE_FEEDBACK]` 行，阿里云经 `schedule-publish` relay 转发腾讯云；`draft`/`status` 返回 `max_text_length=1000`、`recommended_text_length=300`、`feedback_max_chars=600`；发送桥超时返回 504 并提示结果未知；定时任务发送桥异常记为 `unknown` 而不是 `failed`；`room_messenger_api.py` 同步返回软/硬字数并改进超时反馈；两个页面同步修复 `datetime-local` 宽度/`min-width`/iOS 16px 字号。
+- fan-hub 代码 `193d8ab66`：新增 `scripts/codex/schedule_feedback_processor.py`。不把用户反馈交给工具型 Agent；无工具 LLM 只输出 `update|none|needs_review`，确定性校验后仅修改唯一匹配未来行的 `time`、`location`/`location_display`，改前备份 CSV，改后运行 `assistant_schedule_draft.py`；取消/删除/新增/改日期/改活动名/多义/低置信度/服务不可用/标记损坏全部 fail-closed 转人工通知。`admin_feedback_watch.py` 增加标记硬路由和第二层兜底，确保 `[SCHEDULE_FEEDBACK]` 永不落入通用 Codex prompt；`schedule_publish_relay.py` 增加 `feedback` 固定动作；`web_data_acl_guard.sh` 每 5 分钟恢复腾讯云 `snh48-web` 对该反馈文件的具名写 ACL。
+- 部署：网站两端 `git pull` 到 `30fb1b0`；fan-hub 两端到 `193d8ab66`。腾讯云 `snh48-web.service` active，MainPID `1681264`（2026-12-06 23:25:59 CST）；阿里云 `snh48-aliyun.service` active，MainPID `3049938`（23:25:56 CST）。两端启动日志均显示 `YYH schedule-publish scheduler started`，无异常；未新增/删除常驻服务或 timer。
+- 验证：网站 62 项相关单测通过（schedule publish API/template/review、room messenger API/template）；fan-hub 16 项相关单测通过（新处理器、管理员反馈分流、relay）。两端页面 200，登录后 `/draft`/`/status`/`/jobs`/`/own-messages` 200；登录后空反馈返回 422“请先填写反馈内容”（未写反馈中心）。Playwright 桌面/移动：反馈框可见、关联行程 8 个选项（含“不指定”）、字数提示“0 / 1000 · 建议 300 字内”；移动端 390px 无横向溢出，`datetime-local` 输入框在容器内（input/wrap 均 336px，页面 scrollWidth=390）；桌面无 JS 错误。阿里云用真实未来行程上下文调用无工具抽取器，返回 `needs_review`（置信度 0.2），未修改 CSV。腾讯云 ACL `user:snh48-web:rw-` 已恢复并实测可写；管理员反馈中心 `status` 仍为 39/39 done、pending 0，`SCHEDULE_FEEDBACK` 行 0 条。**本轮未发送/删除口袋消息，也未写入真实反馈行或修改行程 CSV。**
+
 ## 2026-12-06 行程发布台：发送审核、引用格式与 12/13 数据修正（双端）
 
 - 需求：发送到口袋房间前审核消息是否确实与陈嘉仪行程相关，防止无关/不良/重复刷屏；证据卡去掉“官方链接 N”和“来源说明较长”占位，并显示全部链接；详情中的来源说明按信息点对应链接引用；记录使用者的完整页面操作 trace。
