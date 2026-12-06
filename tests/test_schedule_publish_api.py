@@ -291,6 +291,16 @@ class SchedulePublishApiTests(unittest.TestCase):
         audit = (self.state / "feedback.jsonl").read_text(encoding="utf-8")
         self.assertIn(receipt["id"], audit)
 
+    def test_feedback_requires_same_origin_and_rate_limit(self) -> None:
+        self._login()
+        response = self.client.post(
+            "/api/yyh/schedule-publish/feedback",
+            headers={"Origin": "https://evil.example"},
+            json={"text": "12/5 地点改为 A 厅", "date": "2099-12-05"},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(self.feedback_file.exists())
+
     def test_aliyun_feedback_is_forwarded_to_tencent_relay(self) -> None:
         self._login()
         receipt = {
