@@ -37,6 +37,10 @@
 
     function auditEvent(eventName, data) {
         if (!S.verified) return;
+        // Also feed the site-wide interaction log so the operation appears in
+        // the existing admin observation pages, not only in the dedicated
+        // schedule-publish trace.
+        track(eventName, data || {});
         try {
             fetch(API_ROOT + "/audit", {
                 method: "POST",

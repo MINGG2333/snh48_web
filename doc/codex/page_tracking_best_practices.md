@@ -47,7 +47,7 @@
 
 行程发布台除通用 `tracker.js` 的 `page_view` 外，另有专用的完整操作 trace：
 
-- 前端 `auditEvent()` → `POST /api/yyh/schedule-publish/audit`；需要登录 Cookie 和同源。
+- 前端 `auditEvent()` 同时调用站点通用 `track()`（写入 `interaction_logs/session_*/user_events.jsonl`，便于 `/ob` 查看）和 `POST /api/yyh/schedule-publish/audit`（需要登录 Cookie 和同源）。
 - 输出：`/var/lib/snh48-web/schedule_publish/user_actions.jsonl`（0600，30MB 轮转）。
 - 字段：`at`、`client_ts`、`session_id`、`seq`、`event`、`data`、`ip`、`user_agent`、`origin_node`。
 - 事件包括：`page_open`、`login_success`、`refresh_click`、`draft_loaded`、`status_loaded`、`own_messages_loaded`、`fill_composer`、`copy_text`、`evidence_open`、`evidence_link_click`、`mode_change`、`send_confirm_open`、`send_submit`、`send_success`、`send_failure`、`review_rejected`、`review_unavailable`、`schedule_submit`、`schedule_success`、`delete_confirm_open`、`delete_submit`、`delete_success`、`delete_failure`、`job_cancel`、`modal_open`、`modal_close`、`logout`。
