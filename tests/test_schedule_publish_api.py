@@ -291,7 +291,7 @@ class SchedulePublishApiTests(unittest.TestCase):
         audit = (self.state / "feedback.jsonl").read_text(encoding="utf-8")
         self.assertIn(receipt["id"], audit)
 
-    def test_feedback_requires_same_origin_and_rate_limit(self) -> None:
+    def test_feedback_requires_same_origin(self) -> None:
         self._login()
         response = self.client.post(
             "/api/yyh/schedule-publish/feedback",
