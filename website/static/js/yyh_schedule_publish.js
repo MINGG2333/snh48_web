@@ -331,17 +331,13 @@
             if (item.time) timeBits.push(item.time);
             if (item.weekday) timeBits.push("周" + item.weekday);
             var messages = item.room_messages || [];
-            var officialCount = (item.links || []).filter(function (link) {
-                return link.label === "SNH48官博" || link.label === "嘉仪微博";
-            }).length;
             var badges = (item.badges || []).filter(function (badge) {
-                return badge !== "口袋消息";
+                return badge === "图片" || badge === "仅备注";
             }).map(function (badge) {
                 var label = badge;
-                if (badge === "官方链接") label += " " + officialCount;
                 if (badge === "图片") label += " " + (item.images || []).length;
                 var cls = "sp-badge";
-                if (badge === "官方链接" || badge === "图片") cls += " is-ok";
+                if (badge === "图片") cls += " is-ok";
                 if (badge === "仅备注") cls += " is-warn";
                 return '<span class="' + cls + '">' + escapeHtml(label) + "</span>";
             }).join("");
@@ -352,16 +348,11 @@
                 var text = message.text || (message.image_url ? "[图片]" : "[" + (message.type || "消息") + "]");
                 var tip = meta.concat([text]).join(" · ");
                 if (messages.length === 1 && text.length > 120) {
-                    return '<div class="sp-ev-msg sp-ev-msg-long" title="' + escapeHtml(tip) + '">' +
-                        '<span class="sp-ev-msg-text">来源说明较长，点击详情查看</span></div>';
+                    return "";
                 }
                 return '<div class="sp-ev-msg" title="' + escapeHtml(tip) + '">' +
                     '<span class="sp-ev-msg-text">' + escapeHtml(text) + "</span></div>";
             }).join("");
-            if (!messageRows && (item.remark || item.description)) {
-                messageRows = '<div class="sp-ev-msg sp-ev-msg-long">' +
-                    '<span class="sp-ev-msg-text">来源说明较长，点击详情查看</span></div>';
-            }
             var image = cardImage(item);
             var links = cardLinks(item);
             var firstByLabel = [];
@@ -434,44 +425,149 @@
         if (item.weekday) subParts.push("周" + item.weekday);
         if (item.type) subParts.push(item.type);
         if (item.location) subParts.push(item.location);
-        var links = (item.links || []).map(function (link) {
+
+        var linkItems = [];
+        var seenUrls = {};
+        (item.links || []).forEach(function (link) {
             var url = safeUrl(link.url);
-            if (!url) return "";
-            return '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
-                '<i class="fas fa-arrow-up-right-from-square"></i>' +
-                escapeHtml(link.label || "链接") + " · " + escapeHtml(url) + "</a>";
-        }).join("");
-        var roomMessages = (item.room_messages || []).map(function (message) {
+            if (!url || seenUrls[url]) return;
+            seenUrls[url] = true;
+            linkItems.push({label: link.label || "链接", url: url});
+        });
+        var officialLinks = linkItems.filter(function (link) {
+            return link.label === "SNH48官博" || link.label === "嘉仪微博";
+        });
+        var ticketLinks = linkItems.filter(function (link) {
+            return link.label === "竞价页" || link.label === "票务页";
+        });
+        var biliLinks = linkItems.filter(function (link) {
+            return link.label === "B站" || link.label === "视频";
+        });
+        var otherLinks = linkItems.filter(function (link) {
+            return officialLinks.indexOf(link) < 0 && ticketLinks.indexOf(link) < 0 && biliLinks.indexOf(link) < 0;
+        });
+        var messageItems = (item.room_messages || []).map(function (message) {
+            return {
+                time: message.time || "",
+                sender: message.sender_name || "",
+                room: message.room_label || "",
+                text: message.text || "[" + (message.type || "消息") + "]",
+                image: message.image_url || ""
+            };
+        });
+
+        var citationState = {official: 0, ticket: 0, bili: 0, other: 0, message: 0};
+        function nextCitation(category) {
+            var buckets = {
+                official: officialLinks,
+                ticket: ticketLinks,
+                bili: biliLinks,
+                other: otherLinks,
+                message: messageItems
+            };
+            var bucket = buckets[category] || [];
+            if (!bucket.length) {
+                if (category !== "official" && officialLinks.length) return nextCitation("official");
+                if (category !== "message" && messageItems.length) return nextCitation("message");
+                return null;
+            }
+            var index = citationState[category] % bucket.length;
+            citationState[category] += 1;
+            if (category === "message") {
+                return {id: "m" + (index + 1), label: "M" + (index + 1)};
+            }
+            var link = bucket[index];
+            var linkIndex = linkItems.indexOf(link) + 1;
+            return {id: String(linkIndex), label: String(linkIndex)};
+        }
+        function citeMarker(category) {
+            var ref = nextCitation(category);
+            if (!ref) return "";
+            return ' <a class="sp-cite" href="#cite-' + ref.id + '">[' + ref.label + ']</a>';
+        }
+        function noteCategory(text) {
+            if (/票务|竞价|开售|售票|票价/.test(text) && ticketLinks.length) return "ticket";
+            if (/B站|视频|回放|BV/i.test(text) && biliLinks.length) return "bili";
+            if (/房间|本人消息|自报|消息/.test(text) && messageItems.length) return "message";
+            if (/官博|微博|来源|场地|地址|场馆/.test(text) && officialLinks.length) return "official";
+            if (officialLinks.length) return "official";
+            if (messageItems.length) return "message";
+            return "";
+        }
+        function citationNote(text) {
+            var segments = String(text || "").split(/[；;]/).map(function (part) {
+                return part.trim();
+            }).filter(Boolean);
+            if (!segments.length) return "";
+            var lines = segments.map(function (segment) {
+                var category = noteCategory(segment);
+                return '<p class="sp-cite-line">' + escapeHtml(segment) + citeMarker(category) + "</p>";
+            }).join("");
+            return '<div class="sp-evidence-block"><h4>来源说明</h4>' + lines + "</div>";
+        }
+
+        var messageQuotes = messageItems.map(function (message, index) {
             var meta = [];
             if (message.time) meta.push(message.time);
-            if (message.sender_name) meta.push(message.sender_name);
-            if (message.room_label) meta.push(message.room_label);
-            var html = '<div class="sp-quote"><div class="sp-quote-meta">' +
-                meta.map(escapeHtml).join(" · ") + "</div>" +
-                '<div>' + escapeHtml(message.text || "[" + (message.type || "消息") + "]") + "</div>";
-            if (message.image_url) {
-                html += '<a href="' + escapeHtml(message.image_url) + '" target="_blank" rel="noopener noreferrer">' +
-                    '<img class="sp-quote-image" loading="lazy" decoding="async" fetchpriority="low" src="' + escapeHtml(message.image_url) + '" alt="口袋消息图片"></a>';
+            if (message.sender) meta.push(message.sender);
+            if (message.room) meta.push(message.room);
+            var ref = "M" + (index + 1);
+            var html = '<div class="sp-quote" id="cite-m' + (index + 1) + '">' +
+                '<div class="sp-quote-meta">' + meta.map(escapeHtml).join(" · ") +
+                ' <a class="sp-cite" href="#cite-m' + (index + 1) + '">[' + ref + "]</a></div>" +
+                "<div>" + escapeHtml(message.text) + "</div>";
+            if (message.image) {
+                html += '<a href="' + escapeHtml(message.image) + '" target="_blank" rel="noopener noreferrer">' +
+                    '<img class="sp-quote-image" loading="lazy" decoding="async" fetchpriority="low" src="' + escapeHtml(message.image) + '" alt="口袋消息图片"></a>';
             }
             return html + "</div>";
         }).join("");
+
         var images = (item.images || []).map(function (url) {
             var safe = safeUrl(url) || String(url || "");
             if (!safe) return "";
             return '<a href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer">' +
                 '<img loading="lazy" decoding="async" fetchpriority="low" src="' + escapeHtml(safe) + '" alt="行程图片"></a>';
         }).join("");
+
+        var referenceRows = [];
+        linkItems.forEach(function (link, index) {
+            referenceRows.push(
+                '<div class="sp-cite-ref" id="cite-' + (index + 1) + '">' +
+                '<span class="sp-cite-ref-label">[' + (index + 1) + "]</span> " +
+                '<span class="sp-cite-ref-kind">' + escapeHtml(link.label) + "</span> " +
+                '<a href="' + escapeHtml(link.url) + '" target="_blank" rel="noopener noreferrer">' +
+                escapeHtml(link.url) + "</a></div>"
+            );
+        });
+        messageItems.forEach(function (message, index) {
+            var meta = [];
+            if (message.time) meta.push(message.time);
+            if (message.sender) meta.push(message.sender);
+            if (message.room) meta.push(message.room);
+            referenceRows.push(
+                '<div class="sp-cite-ref" id="cite-m' + (index + 1) + '">' +
+                '<span class="sp-cite-ref-label">[M' + (index + 1) + "]</span> " +
+                '<span class="sp-cite-ref-kind">口袋消息</span> ' +
+                escapeHtml(meta.join(" · ")) + "</div>"
+            );
+        });
+        var references = referenceRows.length
+            ? '<div class="sp-evidence-block"><h4>引用来源</h4><div class="sp-cite-list">' +
+                referenceRows.join("") + "</div></div>"
+            : "";
+
         var missing = (item.missing_message_ids || []).length
             ? '<div class="sp-missing">部分口袋消息 ID 未在本地归档中找到：' +
                 escapeHtml((item.missing_message_ids || []).join("、")) + "</div>"
             : "";
         return '<div class="sp-detail-head"><div class="sp-date-pill">' + escapeHtml(item.date || "") + "</div>" +
             "<h3>" + escapeHtml(title) + "</h3><p>" + escapeHtml(subParts.join(" · ")) + "</p></div>" +
-            (links ? '<div class="sp-evidence-block"><h4>官方链接</h4><div class="sp-link-list">' + links + "</div></div>" : "") +
-            (roomMessages ? '<div class="sp-evidence-block"><h4>口袋消息</h4>' + roomMessages + "</div>" : "") +
+            (messageQuotes ? '<div class="sp-evidence-block"><h4>口袋消息</h4>' + messageQuotes + "</div>" : "") +
             (images ? '<div class="sp-evidence-block"><h4>图片</h4><div class="sp-image-grid">' + images + "</div></div>" : "") +
-            (item.remark ? '<div class="sp-evidence-block"><h4>来源备注</h4><div class="sp-detail-text">' + escapeHtml(item.remark) + "</div></div>" : "") +
+            (item.remark ? citationNote(item.remark) : "") +
             (item.description ? '<div class="sp-evidence-block"><h4>补充说明</h4><div class="sp-detail-text">' + escapeHtml(item.description) + "</div></div>" : "") +
+            references +
             missing;
     }
 
@@ -744,8 +840,7 @@
             loadStatus().finally(loadOwnMessages);
             loadJobs();
         }).catch(function (error) {
-            showError($("sendConfirmError"), "发送失败：" + error.message);
-            showSupportNotice("发送失败");
+            handleSendError(error, "now");
         }).finally(function () {
             S.sending = false;
             button.disabled = false;
@@ -778,8 +873,7 @@
             track("schedule", { length: text.length });
             loadJobs();
         }).catch(function (error) {
-            showError($("sendConfirmError"), "创建定时任务失败：" + error.message);
-            showSupportNotice("创建定时发送失败");
+            handleSendError(error, "schedule");
         }).finally(function () {
             S.sending = false;
             button.disabled = false;
@@ -788,9 +882,31 @@
         });
     }
 
-    function showSupportNotice(title) {
+    function showSupportNotice(title, message) {
         $("supportModalTitle").textContent = title || "暂时无法发送";
+        $("supportModalText").textContent = message || "请向网站维护组反馈";
         openModal("supportModal");
+    }
+
+    function handleSendError(error, mode) {
+        var message = String((error && error.message) || "发送失败");
+        if (message.indexOf("审核未通过") === 0) {
+            closeModal("sendConfirmModal");
+            showSupportNotice(
+                "内容审核未通过",
+                "请修改为与陈嘉仪行程相关的内容后再发送；如认为误判，请向网站维护组反馈。"
+            );
+            $("messageInput").focus();
+            return;
+        }
+        if (message.indexOf("审核服务") === 0) {
+            closeModal("sendConfirmModal");
+            showSupportNotice("审核服务不可用");
+            return;
+        }
+        var prefix = mode === "schedule" ? "创建定时任务失败：" : "发送失败：";
+        showError($("sendConfirmError"), prefix + message);
+        showSupportNotice(mode === "schedule" ? "创建定时发送失败" : "发送失败");
     }
 
     // ── Modals ─────────────────────────────────────────────────────────────

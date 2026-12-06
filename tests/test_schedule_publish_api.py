@@ -122,6 +122,11 @@ class SchedulePublishApiTests(unittest.TestCase):
             mock.patch.object(api.cfg, "SHARED_STATE_NODE_ID", "tencent"),
             mock.patch.object(api.cfg, "SHARED_STATE_IS_PRIMARY", True),
             mock.patch.object(api, "_today_iso", return_value="2026-12-04"),
+            mock.patch.object(
+                api,
+                "review_message",
+                return_value={"allowed": True, "category": "schedule", "reason": "测试放行"},
+            ),
         ]
         for item in self.patches:
             item.start()
@@ -167,6 +172,58 @@ class SchedulePublishApiTests(unittest.TestCase):
         self.assertEqual(entry["room_messages"][0]["text"], "12月5日北京站见")
         self.assertEqual(entry["missing_message_ids"], [])
         self.assertEqual(entry["badges"], ["官方链接", "口袋消息", "图片"])
+
+    def test_review_rejection_blocks_send(self) -> None:
+        self._login()
+        with mock.patch.object(
+            api,
+            "review_message",
+            side_effect=api.ReviewRejected("与陈嘉仪行程无关", "unrelated"),
+        ), mock.patch.object(api, "_perform_action") as action:
+            response = self.client.post(
+                "/api/yyh/schedule-publish/send",
+                headers={"Origin": "http://testserver"},
+                json={"text": "今天天气不错", "confirm": "确认发送"},
+            )
+        self.assertEqual(response.status_code, 422, response.text)
+        self.assertIn("审核未通过", response.json()["detail"])
+        action.assert_not_called()
+
+    def test_review_unavailable_blocks_send(self) -> None:
+        self._login()
+        with mock.patch.object(
+            api,
+            "review_message",
+            side_effect=api.ReviewUnavailable("审核服务未配置"),
+        ), mock.patch.object(api, "_perform_action") as action:
+            response = self.client.post(
+                "/api/yyh/schedule-publish/send",
+                headers={"Origin": "http://testserver"},
+                json={"text": "12/11 19:30 公演《Another Season》", "confirm": "确认发送"},
+            )
+        self.assertEqual(response.status_code, 503, response.text)
+        self.assertIn("审核服务", response.json()["detail"])
+        action.assert_not_called()
+
+    def test_review_rejection_blocks_scheduled_job(self) -> None:
+        self._login()
+        with mock.patch.object(
+            api,
+            "review_message",
+            side_effect=api.ReviewRejected("与陈嘉仪行程无关", "unrelated"),
+        ):
+            response = self.client.post(
+                "/api/yyh/schedule-publish/jobs",
+                headers={"Origin": "http://testserver"},
+                json={
+                    "text": "今天天气不错",
+                    "scheduled_at": "2099-01-01T20:00:00+08:00",
+                    "confirm": "确认发送",
+                },
+            )
+        self.assertEqual(response.status_code, 422, response.text)
+        self.assertIn("审核未通过", response.json()["detail"])
+        self.assertEqual(self.client.get("/api/yyh/schedule-publish/jobs").json()["jobs"], [])
 
     def test_send_is_fixed_to_account_and_room(self) -> None:
         captured = {}

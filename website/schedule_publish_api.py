@@ -49,6 +49,11 @@ from website import config as cfg
 from website import password_session
 from website.rate_limiter import check_admin_login_limit, get_client_ip
 from website.room_messenger_api import BridgeError, BridgeUnavailable, _run_bridge
+from website.schedule_publish_review import (
+    ReviewRejected,
+    ReviewUnavailable,
+    review_message,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +70,7 @@ MAX_JOBS = 30
 JOB_HISTORY_LIMIT = 50
 AUDIT_MAX_BYTES = 20 * 1024 * 1024
 SENT_LOG_MAX_BYTES = 30 * 1024 * 1024
+REVIEW_LOG_MAX_BYTES = 20 * 1024 * 1024
 BRIDGE_TIMEOUT_SECONDS = 400
 
 ACCOUNT_ID = "174063630"
@@ -1383,6 +1389,104 @@ def own_messages(response: Response, _=Depends(require_auth)):
     return {"messages": _recent_sent_messages(10), "target": _target()}
 
 
+def _log_review(
+    *,
+    mode: str,
+    text: str,
+    allowed: bool,
+    category: str,
+    reason: str,
+    error: str = "",
+) -> None:
+    try:
+        _append_jsonl(
+            _state_path("review.jsonl"),
+            {
+                "at": _now_iso(),
+                "mode": mode,
+                "text_sha256": _sha256(text)[:32],
+                "text_preview": " ".join(text.split())[:160],
+                "text_length": len(text),
+                "allowed": allowed,
+                "category": category,
+                "reason": reason,
+                "error": error,
+                "model": cfg.SCHEDULE_PUBLISH_REVIEW_MODEL,
+            },
+            REVIEW_LOG_MAX_BYTES,
+        )
+    except OSError:
+        logger.exception("schedule publish review log write failed")
+
+
+def _review_or_raise(text: str, *, mode: str) -> dict[str, Any]:
+    if not cfg.SCHEDULE_PUBLISH_REVIEW_ENABLED:
+        return {"allowed": True, "category": "disabled", "reason": "审核已关闭"}
+    draft: dict[str, Any] = {}
+    try:
+        draft = _load_draft()
+    except Exception:
+        draft = {}
+    entries: list[dict[str, Any]] = []
+    try:
+        for row in _future_rows():
+            entries.append(
+                {
+                    "date": str(row.get("date") or ""),
+                    "time": str(row.get("time") or ""),
+                    "type": str(row.get("type") or ""),
+                    "name": str(row.get("display_name") or row.get("name") or ""),
+                    "location": str(row.get("location_display") or row.get("location") or ""),
+                }
+            )
+    except Exception:
+        entries = []
+    draft_text = str(draft.get("text") or "")
+    last_sent = _read_json(_last_sent_path(), {})
+    jobs = _load_jobs()
+    try:
+        result = review_message(
+            text,
+            draft_text=draft_text,
+            entries=entries,
+            last_sent=last_sent if isinstance(last_sent, dict) else {},
+            jobs=jobs,
+        )
+    except ReviewRejected as exc:
+        _log_review(
+            mode=mode,
+            text=text,
+            allowed=False,
+            category=exc.category,
+            reason=exc.reason,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"审核未通过：{exc.reason}",
+        ) from exc
+    except ReviewUnavailable as exc:
+        _log_review(
+            mode=mode,
+            text=text,
+            allowed=False,
+            category="unavailable",
+            reason=str(exc),
+            error=str(exc),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="审核服务暂时不可用",
+        ) from exc
+    _log_review(
+        mode=mode,
+        text=text,
+        allowed=True,
+        category=str(result.get("category") or "schedule"),
+        reason=str(result.get("reason") or ""),
+    )
+    return result
+
+
 class SendRequest(BaseModel):
     text: str
     confirm: str
@@ -1400,13 +1504,14 @@ def send_now(payload: SendRequest, request: Request, response: Response, _=Depen
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"消息长度必须在 1-{MAX_TEXT_LENGTH} 字之间",
         )
+    review = _review_or_raise(text, mode="now")
     try:
         result = _send_text(text, source="manual")
     except BridgeUnavailable as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
     except BridgeError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
-    return {**result, "last_sent": _public_last_sent(text)}
+    return {**result, "last_sent": _public_last_sent(text), "review": review}
 
 
 class DeleteRequest(BaseModel):
@@ -1540,12 +1645,13 @@ def create_job(payload: JobRequest, request: Request, response: Response, _=Depe
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"消息长度必须在 1-{MAX_TEXT_LENGTH} 字之间",
         )
+    review = _review_or_raise(text, mode="schedule")
     try:
         scheduled_at = _parse_scheduled_at(payload.scheduled_at)
         job = _create_job(text, scheduled_at)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
-    return {"ok": True, "job": _public_job(job)}
+    return {"ok": True, "job": _public_job(job), "review": review}
 
 
 @router.post("/jobs/{job_id}/cancel")

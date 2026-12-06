@@ -524,6 +524,14 @@ SCHEDULE_PUBLISH_HISTORY_LIMIT = int(
 SCHEDULE_PUBLISH_SCHEDULER_ENABLED = os.getenv(
     "SCHEDULE_PUBLISH_SCHEDULER_ENABLED", "true"
 ).lower() not in ("0", "false", "no")
+# 发送/创建定时任务前的 LLM 审核。失败关闭；使用站点现有 LLM 配置。
+SCHEDULE_PUBLISH_REVIEW_ENABLED = os.getenv(
+    "SCHEDULE_PUBLISH_REVIEW_ENABLED", "true"
+).lower() not in ("0", "false", "no")
+SCHEDULE_PUBLISH_REVIEW_MODEL = os.getenv("SCHEDULE_PUBLISH_REVIEW_MODEL", LLM_MODEL)
+SCHEDULE_PUBLISH_REVIEW_TIMEOUT_SECONDS = int(
+    os.getenv("SCHEDULE_PUBLISH_REVIEW_TIMEOUT_SECONDS", "30")
+)
 
 # ── Business Tasks (应援会业务管理页) ────────────────────────────────
 # 默认复用礼物回复页密码；如需单独管理可设置 BUSINESS_ADMIN_PASSWORD。

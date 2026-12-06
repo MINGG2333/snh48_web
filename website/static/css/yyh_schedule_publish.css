@@ -225,6 +225,15 @@
 }
 .sp-link-list a:hover { text-decoration: underline; }
 .sp-link-list a i { color: #6ea8ff; flex: 0 0 auto; }
+.sp-cite { color: #9cc8ff; font-size: 0.66rem; text-decoration: none; margin-left: 2px; }
+.sp-cite:hover { text-decoration: underline; }
+.sp-cite-line { margin: 0 0 5px; color: rgba(255, 255, 255, 0.78); font-size: 0.78rem; line-height: 1.6; }
+.sp-cite-list { display: flex; flex-direction: column; gap: 4px; }
+.sp-cite-ref { color: var(--text-dim); font-size: 0.7rem; line-height: 1.55; word-break: break-all; }
+.sp-cite-ref-label { color: #9cc8ff; font-weight: 600; margin-right: 3px; }
+.sp-cite-ref-kind { color: rgba(255, 255, 255, 0.78); margin-right: 4px; }
+.sp-cite-ref a { color: #9cc8ff; text-decoration: none; }
+.sp-cite-ref a:hover { text-decoration: underline; }
 
 .sp-quote {
     border-left: 2px solid rgba(255, 107, 157, 0.5);
