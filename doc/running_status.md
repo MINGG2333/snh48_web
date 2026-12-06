@@ -1,5 +1,15 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-06 行程发布台：发送审核、引用格式与 12/13 数据修正（双端）
+
+- 需求：发送到口袋房间前审核消息是否确实与陈嘉仪行程相关，防止无关/不良/重复刷屏；证据卡去掉“官方链接 N”和“来源说明较长”占位；详情中的来源说明按信息点对应链接引用。
+- 审核：新增 `website/schedule_publish_review.py`，`/send` 和 `/jobs` 在真正发送/创建任务前调用现有 LLM 配置（`DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL` / `LLM_MODEL`）做严格 JSON 审核；本地先拦截与上次发送或待执行定时任务相同的文本、重复行/字符刷屏；审核失败关闭，不发送。`/send`、`/jobs` 返回审核结果；审核决定写入 `/var/lib/snh48-web/schedule_publish/review.jsonl`（只记 hash/摘要/结论，不记完整 prompt）。前端审核未通过弹“内容审核未通过”，审核服务不可用弹“审核服务不可用”，均保留“请向网站维护组反馈”的维护组提示。
+- 证据：卡片不再显示“官方链接 N”徽章，也不再显示“来源说明较长，点击详情查看”；详情来源说明按 `；` 分段，按来源类型编号引用（链接 `[1]`…，口袋消息 `[M1]`…），末尾列“引用来源”；12/11 示例已核对为 `[1]` 官博 12/1、`[2]` 官博 12/3、`[3]` 竞价页、`[4]` 票务页。
+- 数据修正：阿里云权威 CSV 将 12/13 13:30 TEAM HII《Another Season》行标 `delete=是`，reason 记录嘉仪 2026-11-27 16:32-16:34 房间消息“13号公演不在/上不了”与 2026-12-03 官博票务总表改为 TEAM SII《13lue•未蓝》；地点按临时场地改为上海Modern Sky Lab。`26780efc8cca` 待复核项已 resolve，发布稿重新生成后为 7 条未来行程（12/13 只保留 MEET 外务），腾讯云已通过 derived 同步拉到同一版本。
+- 自动化：fan-hub `8a7c034f3` 增加 `schedule_record/venue_override.json` 临时场地状态（active、上海Modern Sky Lab、effective 2026-12-03、until_notice）；`schedule_automaintenance.py` 在派生列同步时应用到星梦剧院/空 HII 公演行；`social_event_notifications.py` 给官博处理 hints 增加 `pending_schedule_reviews` 和 `active_venue_override`；官方规则增加“本人缺席优先于票务总表”和“临时场地覆盖至官方恢复”。
+- 部署：网站两端 `git pull` 到 `2640859`；腾讯云 `snh48-web.service` active，MainPID `1422678`（2026-12-06 20:07:42 CST）；阿里云 `snh48-aliyun.service` active，MainPID `2672617`（20:07:47 CST）。fan-hub 两端到 `8a7c034f3`。
+- 验证：两端页面 7 张证据卡；详情引用 6 行/4 个引用项，12/11 链接映射正确；卡片无“官方链接”徽章、无“来源说明较长”文字；实际 `/jobs` 审核对“今天天气不错”返回 422，对 12/11 行程消息返回 200 后已取消测试任务；`/send` 未对任何真实文本放行发送；两端均无 `sent.jsonl`。**未真实发送或删除口袋消息。**
+
 ## 2026-12-04 应援会行程发布台（双端已生效）
 
 - 需求：新增 `/yyh/schedule-publish`（短入口 `/yyh/schedule`）三栏页面：口袋房间待发布文案、逐条行程证据、固定账号发送；只使用 `174063630 嘉仪行程小助理` 发到陈嘉仪公开房间 `36376935`/server `29298737`；支持立即发送和单次定时发送；发送前弹窗二次确认；支持删除自己发送的消息；不提供 Messenger 跳转；腾讯云和阿里云都启用。

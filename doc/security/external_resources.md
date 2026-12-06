@@ -80,6 +80,7 @@
 | 目标 | 代码位置 | 触发入口 | 当前控制 | 风险说明 |
 |------|----------|----------|----------|----------|
 | `https://api.deepseek.com` 或 `DEEPSEEK_BASE_URL` | `website/config.py`、`transcript_analyze/kb_qa/qa_utils.py` | `QA_ENABLED=true` 节点的 QA 提问 | `SITE_PASSWORD`、QA 限速、用户冷却、日配额、并发限制；腾讯云关闭 QA | 消耗 API 额度；被刷可能触发服务商限流或封禁 |
+| `https://api.deepseek.com` 或 `DEEPSEEK_BASE_URL` | `website/schedule_publish_review.py` | 行程发布台 `/send`、`/jobs` 发送前审核 | 页面密码 + 同源；固定账号/房间；本地重复/刷屏拦截；审核失败关闭；只记录 hash/摘要/结论 | 额度消耗；审核不可用时阻止发送；误判需人工反馈 |
 | `https://api.deepseek.com/user/balance` | `website/balance_api/router.py` | `/api/balance` | IP 限速、成功结果缓存 | 公开状态接口会触发服务端请求；当前已有缓存和限速降低压力 |
 | `danmu_url` 任意 URL | `website/timeline_api/router.py` 的 `_read_text_url()` | `/api/timeline/danmu?live_id=...`，且本地弹幕文件缺失 | 仅能按 `live_id` 选中 CSV 行，不能由前端直接传 URL；15 秒超时 | 如果 `summary.csv` 被污染，服务器可能请求非预期 URL，存在 SSRF、出口 IP 被限流、访问内网地址等风险 |
 | `/image-proxy/` 上游代理 | `deploy/nginx.conf`、`deploy/nginx-aliyun.conf` | 浏览器访问被改写后的新浪图片路径或直接请求 `/image-proxy/...` | 生产入口经 Nginx `/image-proxy/` 反代到本机或内网 `8899`；当前安全组不公网放行 `8899`；代理写死上游为 `wx1.sinaimg.cn`；代码库 Nginx 配置已加入共享缓存、缓存锁、stale 缓存、7 天浏览器缓存、温和 IP 限速和 `X-Cache-Status` | 这是本站服务器/代理出口风险点；即使 `8899` 不公网开放，公网用户仍可经 `443` 请求 `/image-proxy/...`；代码库已通过缓存和温和限速降低刷量影响，线上需部署验证 |
