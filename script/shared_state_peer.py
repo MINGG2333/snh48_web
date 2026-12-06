@@ -77,7 +77,7 @@ def main() -> int:
         if cfg.SHARED_STATE_SYNC_ENABLED and not cfg.SHARED_STATE_IS_PRIMARY:
             raise SharedStateError("schedule-publish relay only runs on the authoritative node")
         action = str(payload.get("action") or "")
-        if action not in {"status", "probe", "history", "send", "delete"}:
+        if action not in {"status", "probe", "history", "send", "delete", "feedback"}:
             raise SharedStateError("unsupported schedule-publish action")
         cli = "/home/snh48-fan-hub/scripts/web/schedule_publish_relay.py"
         python = "/home/snh48-fan-hub/venv/bin/python3"
