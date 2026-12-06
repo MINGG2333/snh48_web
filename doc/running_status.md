@@ -2,13 +2,14 @@
 
 ## 2026-12-06 行程发布台：发送审核、引用格式与 12/13 数据修正（双端）
 
-- 需求：发送到口袋房间前审核消息是否确实与陈嘉仪行程相关，防止无关/不良/重复刷屏；证据卡去掉“官方链接 N”和“来源说明较长”占位；详情中的来源说明按信息点对应链接引用。
+- 需求：发送到口袋房间前审核消息是否确实与陈嘉仪行程相关，防止无关/不良/重复刷屏；证据卡去掉“官方链接 N”和“来源说明较长”占位，并显示全部链接；详情中的来源说明按信息点对应链接引用；记录使用者的完整页面操作 trace。
 - 审核：新增 `website/schedule_publish_review.py`，`/send` 和 `/jobs` 在真正发送/创建任务前调用现有 LLM 配置（`DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL` / `LLM_MODEL`）做严格 JSON 审核；本地先拦截与上次发送或待执行定时任务相同的文本、重复行/字符刷屏；审核失败关闭，不发送。`/send`、`/jobs` 返回审核结果；审核决定写入 `/var/lib/snh48-web/schedule_publish/review.jsonl`（只记 hash/摘要/结论，不记完整 prompt）。前端审核未通过弹“内容审核未通过”，审核服务不可用弹“审核服务不可用”，均保留“请向网站维护组反馈”的维护组提示。
 - 证据：卡片不再显示“官方链接 N”徽章，也不再显示“来源说明较长，点击详情查看”；详情来源说明按 `；` 分段，按来源类型编号引用（链接 `[1]`…，口袋消息 `[M1]`…），末尾列“引用来源”；12/11 示例已核对为 `[1]` 官博 12/1、`[2]` 官博 12/3、`[3]` 竞价页、`[4]` 票务页。
 - 数据修正：阿里云权威 CSV 将 12/13 13:30 TEAM HII《Another Season》行标 `delete=是`，reason 记录嘉仪 2026-11-27 16:32-16:34 房间消息“13号公演不在/上不了”与 2026-12-03 官博票务总表改为 TEAM SII《13lue•未蓝》；地点按临时场地改为上海Modern Sky Lab。`26780efc8cca` 待复核项已 resolve，发布稿重新生成后为 7 条未来行程（12/13 只保留 MEET 外务），腾讯云已通过 derived 同步拉到同一版本。
 - 自动化：fan-hub `8a7c034f3` 增加 `schedule_record/venue_override.json` 临时场地状态（active、上海Modern Sky Lab、effective 2026-12-03、until_notice）；`schedule_automaintenance.py` 在派生列同步时应用到星梦剧院/空 HII 公演行；`social_event_notifications.py` 给官博处理 hints 增加 `pending_schedule_reviews` 和 `active_venue_override`；官方规则增加“本人缺席优先于票务总表”和“临时场地覆盖至官方恢复”。
-- 部署：网站两端 `git pull` 到 `9831189`（页面代码 `2640859`，另含 derived 同步脚本加入 venue override）；腾讯云 `snh48-web.service` active，MainPID `1425542`（2026-12-06 20:09:59 CST）；阿里云 `snh48-aliyun.service` active，MainPID `2677167`（20:10:05 CST）。fan-hub 两端到 `8a7c034f3`（文档 `ad7d14bc2`）。
-- 验证：两端页面 7 张证据卡；详情引用 6 行/4 个引用项，12/11 链接映射正确；卡片无“官方链接”徽章、无“来源说明较长”文字；实际 `/jobs` 审核对“今天天气不错”返回 422，对 12/11 行程消息返回 200 后已取消测试任务；`/send` 未对任何真实文本放行发送；两端均无 `sent.jsonl`。**未真实发送或删除口袋消息。**
+- 操作审计：新增 `POST /api/yyh/schedule-publish/audit`，前端在登录、页面进入、草稿/状态读取、填入、复制、打开证据/外链、切换立即/定时、打开确认、提交发送/定时、审核拒绝、发送/定时成功或失败、删除、取消任务、刷新、弹窗、退出等节点写入 `/var/lib/snh48-web/schedule_publish/user_actions.jsonl`（0600，30MB 轮转）；字段含 `session_id`/`seq`/`event`/`data`/IP/UA，按 `session_id` 分组、`seq` 排序可重放。客户端 trace 不写密码、Token、Cookie 或消息正文；完整发送文本在服务端写审计、`sent.jsonl`/`jobs.json` 中。
+- 部署：网站两端 `git pull` 到 `7def3e8`（含 `9831189` derived 同步脚本）；腾讯云 `snh48-web.service` active，MainPID `1557364`（2026-12-06 21:47:54 CST）；阿里云 `snh48-aliyun.service` active，MainPID `2865530`（21:48:01 CST）。fan-hub 两端到 `8a7c034f3`（文档 `ad7d14bc2`）。
+- 验证：两端页面 7 张证据卡；12/11 卡片显示全部 4 个链接，无 `+N`；详情引用 6 行/4 个引用项，12/11 链接映射正确；卡片无“官方链接”徽章、无“来源说明较长”文字；实际 `/jobs` 审核对“今天天气不错”返回 422，对 12/11 行程消息返回 200 后已取消测试任务；审计 trace 已实际记录同一 `session_id` 的 `page_open`、`login_success`、`draft_loaded`、`fill_composer`、`evidence_open`、`mode_change`、`refresh_click`、`logout`、`modal_open/close`、`own_messages_loaded`，按 `seq` 可重放；`/send` 未对任何真实文本放行发送；两端均无 `sent.jsonl`。**未真实发送或删除口袋消息。**
 
 ## 2026-12-04 应援会行程发布台（双端已生效）
 

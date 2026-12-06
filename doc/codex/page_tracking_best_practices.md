@@ -43,6 +43,19 @@
 - OB API 可在鉴权请求期间通过本机 DB-IP Lite MMDB 为历史 IP 临时返回粗略国家、省级地区或城市标签，供用户记录筛选、IP 节点和历史 IP 摘要展示。标签不得写回 `visitor_page_views.jsonl`，不得包含经纬度，不得追加到带时间的逐次访问行，也不得调用逐 IP 外部查询服务；地区库缺失时禁用地区筛选，不能影响其他 OB 功能。
 - `geoip` 状态中的 IP 数量必须按“唯一 IP 值 / 可查询公网 IP / 已命中 IP / 跳过或未命中 IP”区分，不得把地区命中数写成访客数、访问次数或 IP 关联条目数；未命中的 IP 仍必须保留在原有 OB 记录中。
 
+## 行程发布台完整操作审计（2026-12-06）
+
+行程发布台除通用 `tracker.js` 的 `page_view` 外，另有专用的完整操作 trace：
+
+- 前端 `auditEvent()` → `POST /api/yyh/schedule-publish/audit`；需要登录 Cookie 和同源。
+- 输出：`/var/lib/snh48-web/schedule_publish/user_actions.jsonl`（0600，30MB 轮转）。
+- 字段：`at`、`client_ts`、`session_id`、`seq`、`event`、`data`、`ip`、`user_agent`、`origin_node`。
+- 事件包括：`page_open`、`login_success`、`refresh_click`、`draft_loaded`、`status_loaded`、`own_messages_loaded`、`fill_composer`、`copy_text`、`evidence_open`、`evidence_link_click`、`mode_change`、`send_confirm_open`、`send_submit`、`send_success`、`send_failure`、`review_rejected`、`review_unavailable`、`schedule_submit`、`schedule_success`、`delete_confirm_open`、`delete_submit`、`delete_success`、`delete_failure`、`job_cancel`、`modal_open`、`modal_close`、`logout`。
+- 事件写入可能因网络并发乱序，必须按 `session_id` 分组后按 `seq` 排序重放；`client_ts` 仅作客户端时间参考。
+- 客户端 trace 不写密码、Token、Cookie 或消息正文，只写长度、hash、日期/名称、ID 等元数据；发送/定时任务的完整文本在服务端 `/send`、`/jobs` 的写操作审计以及 `sent.jsonl`/`jobs.json` 中。
+- 服务端通用写操作审计仍在 `private_handover/web_state/audit/user_actions-YYYYMM.jsonl`；发送/删除结果审计在 `/var/lib/snh48-web/schedule_publish/audit.jsonl`，审核决定在 `review.jsonl`。
+- 验证：登录后依次执行填入、打开证据、切换模式、刷新、退出，确认 `session_id` 相同且 `seq` 连续；不要真实发送。
+
 ## 新页面开发检查清单
 
 新增或改造页面时，先判断模板类型：
