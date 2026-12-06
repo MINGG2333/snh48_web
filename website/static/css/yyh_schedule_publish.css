@@ -456,7 +456,13 @@
     word-break: break-word;
 }
 .sp-ev-msg-meta { display: inline; margin-right: 4px; color: var(--text-dim); font-size: 0.55rem; }
-.sp-ev-msg-text { white-space: pre-wrap; }
+.sp-ev-msg-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: pre-wrap;
+}
 .sp-ev-foot {
     display: flex;
     align-items: center;

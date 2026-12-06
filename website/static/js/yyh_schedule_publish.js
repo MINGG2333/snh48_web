@@ -349,7 +349,8 @@
                 if (message.time) meta.push(shortMessageTime(message.time));
                 if (message.sender_name) meta.push(message.sender_name);
                 var text = message.text || (message.image_url ? "[图片]" : "[" + (message.type || "消息") + "]");
-                return '<div class="sp-ev-msg" title="' + escapeHtml(meta.join(" · ")) + '">' +
+                var tip = meta.concat([text]).join(" · ");
+                return '<div class="sp-ev-msg" title="' + escapeHtml(tip) + '">' +
                     '<span class="sp-ev-msg-text">' + escapeHtml(text) + "</span></div>";
             }).join("");
             if (!messageRows && (item.remark || item.description)) {
