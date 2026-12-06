@@ -71,6 +71,7 @@ JOB_HISTORY_LIMIT = 50
 AUDIT_MAX_BYTES = 20 * 1024 * 1024
 SENT_LOG_MAX_BYTES = 30 * 1024 * 1024
 REVIEW_LOG_MAX_BYTES = 20 * 1024 * 1024
+USER_ACTION_MAX_BYTES = 30 * 1024 * 1024
 BRIDGE_TIMEOUT_SECONDS = 400
 
 ACCOUNT_ID = "174063630"
@@ -1381,6 +1382,60 @@ def history(response: Response, _=Depends(require_auth)):
     except BridgeError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     return {"messages": normalised, "target": _target()}
+
+
+class AuditEventRequest(BaseModel):
+    session_id: str
+    event: str
+    seq: int = 0
+    client_ts: str = ""
+    data: dict[str, Any] = {}
+
+
+def _clean_audit_data(data: dict[str, Any]) -> dict[str, Any]:
+    cleaned: dict[str, Any] = {}
+    for key, value in list((data or {}).items())[:30]:
+        safe_key = re.sub(r"[^A-Za-z0-9_-]", "", str(key))[:40]
+        if not safe_key:
+            continue
+        if isinstance(value, (str, int, float, bool)) or value is None:
+            cleaned[safe_key] = value[:300] if isinstance(value, str) else value
+        elif isinstance(value, list):
+            cleaned[safe_key] = [str(item)[:80] for item in value[:20]]
+    return cleaned
+
+
+@router.post("/audit")
+def audit_client_event(
+    payload: AuditEventRequest,
+    request: Request,
+    response: Response,
+    _=Depends(require_auth),
+):
+    _same_origin(request)
+    _no_store(response)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", payload.session_id or ""):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="审计会话编号无效")
+    if not re.fullmatch(r"[a-z0-9_]{1,64}", payload.event or ""):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="审计事件名称无效")
+    entry = {
+        "at": _now_iso(),
+        "client_ts": str(payload.client_ts or "")[:40],
+        "session_id": payload.session_id,
+        "seq": max(0, min(int(payload.seq or 0), 1_000_000_000)),
+        "event": payload.event,
+        "data": _clean_audit_data(payload.data if isinstance(payload.data, dict) else {}),
+        "ip": get_client_ip(request),
+        "user_agent": str(request.headers.get("user-agent") or "")[:300],
+        "origin_node": cfg.SHARED_STATE_NODE_ID,
+        "account_id": ACCOUNT_ID,
+        "channel_id": CHANNEL_ID,
+    }
+    try:
+        _append_jsonl(_state_path("user_actions.jsonl"), entry, USER_ACTION_MAX_BYTES)
+    except OSError:
+        logger.exception("schedule publish user-action audit write failed")
+    return {"ok": True}
 
 
 @router.get("/own-messages")

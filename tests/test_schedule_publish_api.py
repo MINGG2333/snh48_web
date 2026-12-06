@@ -336,6 +336,36 @@ class SchedulePublishApiTests(unittest.TestCase):
                 api._perform_action("send", {"text": "hello"})
         self.assertEqual(peer.call_count, 1)
 
+    def test_client_audit_trace_is_written(self) -> None:
+        self._login()
+        response = self.client.post(
+            "/api/yyh/schedule-publish/audit",
+            headers={"Origin": "http://testserver"},
+            json={
+                "session_id": "audittest123",
+                "event": "fill_composer",
+                "seq": 3,
+                "client_ts": "2026-12-06T20:00:00+08:00",
+                "data": {"source": "send_panel", "length": 49},
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        path = self.state / "user_actions.jsonl"
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        self.assertEqual(rows[-1]["session_id"], "audittest123")
+        self.assertEqual(rows[-1]["event"], "fill_composer")
+        self.assertEqual(rows[-1]["seq"], 3)
+        self.assertEqual(rows[-1]["data"]["source"], "send_panel")
+
+    def test_client_audit_validates_session_id(self) -> None:
+        self._login()
+        response = self.client.post(
+            "/api/yyh/schedule-publish/audit",
+            headers={"Origin": "http://testserver"},
+            json={"session_id": "bad id", "event": "page_open"},
+        )
+        self.assertEqual(response.status_code, 422, response.text)
+
     def test_own_messages_reads_local_send_log(self) -> None:
         self._login()
         self.state.mkdir(parents=True, exist_ok=True)

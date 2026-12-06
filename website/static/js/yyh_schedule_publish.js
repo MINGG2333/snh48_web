@@ -27,6 +27,35 @@
         lastDraftSha: ""
     };
 
+    var AUDIT_SESSION = (function () {
+        try {
+            if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID().replace(/-/g, "");
+        } catch (error) { /* ignore */ }
+        return "yyh" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    })();
+    var AUDIT_SEQ = 0;
+
+    function auditEvent(eventName, data) {
+        if (!S.verified) return;
+        try {
+            fetch(API_ROOT + "/audit", {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+                keepalive: true,
+                priority: "high",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    session_id: AUDIT_SESSION,
+                    event: eventName,
+                    seq: AUDIT_SEQ++,
+                    client_ts: new Date().toISOString(),
+                    data: data || {}
+                })
+            }).catch(function () { /* audit must never break the page */ });
+        } catch (error) { /* audit must never break the page */ }
+    }
+
     function track(eventType, data) {
         try {
             if (window._trackEvent) {
@@ -133,9 +162,14 @@
         $("loginOverlay").hidden = true;
         $("app").hidden = false;
         clearComposer();
+        auditEvent("page_open", {
+            path: window.location.pathname,
+            referrer: String(document.referrer || "").slice(0, 200)
+        });
     }
 
     function logoutPage() {
+        auditEvent("logout", {});
         api("/logout", { method: "POST", body: {} }).finally(function () {
             showLogin("");
         });
@@ -149,6 +183,7 @@
         }
         api("/verify").then(function () {
             showApp();
+            auditEvent("session_verified", {});
             loadAll();
         }).catch(function () {
             showLogin("");
@@ -181,6 +216,13 @@
                 showBanner("文案已更新。发送框里仍是旧内容，点击“填入当前文案”可替换。");
             }
             S.lastDraftSha = S.draft.sha256 || "";
+            auditEvent("draft_loaded", {
+                future_rows: (S.counts && S.counts.future_rows) || 0,
+                evidence_count: S.entries.length || 0,
+                draft_chars: S.draft.chars || 0,
+                draft_sha256: S.draft.sha256 || "",
+                generated_at: S.draft.generated_at || ""
+            });
         }).catch(function (error) {
             $("draftText").textContent = "文案读取失败：" + error.message;
             $("draftBadge").textContent = "读取失败";
@@ -228,12 +270,17 @@
         el.hidden = false;
     }
 
-    function fillComposer() {
+    function fillComposer(source) {
         if (!S.draft || !S.draft.text) {
             toast("文案还没有读取成功", "error");
             return;
         }
         $("messageInput").value = S.draft.text;
+        auditEvent("fill_composer", {
+            source: source || "unknown",
+            length: S.draft.text.length,
+            draft_sha256: S.draft.sha256 || ""
+        });
         S.composerDirty = false;
         updateCharCount();
         updateSendButtons();
@@ -251,6 +298,7 @@
         function done() {
             toast((label || "内容") + "已复制", "success");
             track("copy", { label: label || "text", length: value.length });
+            auditEvent("copy_text", { label: label || "text", length: value.length });
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(value).then(done).catch(function () {
@@ -367,7 +415,7 @@
                     firstByLabel.push(link);
                 }
             });
-            var displayLinks = firstByLabel.concat(repeated).slice(0, 2);
+            var displayLinks = firstByLabel.concat(repeated);
             var displayCounts = {};
             var linksHtml = displayLinks.map(function (link) {
                 var label = link.label || "链接";
@@ -377,9 +425,6 @@
                 return '<a class="sp-card-link" href="' + escapeHtml(safeUrl(link.url)) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(link.url) + '">' +
                     '<i class="fas fa-arrow-up-right-from-square"></i>' + escapeHtml(label) + "</a>";
             }).join("");
-            if (links.length > displayLinks.length) {
-                linksHtml += '<span class="sp-card-link sp-card-link-more">+' + (links.length - displayLinks.length) + "</span>";
-            }
             return '<article class="sp-evidence sp-evidence-tile" data-evidence-index="' + index + '" tabindex="0" role="button" aria-label="查看行程详情">' +
                 (image ? '<div class="sp-ev-cover" data-card-image="' + escapeHtml(image) + '"></div>' : "") +
                 '<div class="sp-ev-head"><span class="sp-date-pill">' + escapeHtml(item.date || "") + "</span>" +
@@ -584,6 +629,12 @@
     function openEvidence(index) {
         var item = S.entries[Number(index)];
         if (!item) return;
+        auditEvent("evidence_open", {
+            index: Number(index) || 0,
+            date: item.date || "",
+            type: item.type || "",
+            name: item.display_name || item.name || ""
+        });
         $("evidenceModalTitle").textContent = item.display_name || item.name || "行程证据";
         $("evidenceModalBody").innerHTML = detailHtml(item);
         openModal("evidenceModal");
@@ -607,6 +658,7 @@
             renderTarget(data.target || {});
             renderAccount();
             renderLastSent(data.last_sent || {});
+            auditEvent("status_loaded", { sendable: isAccountSendable() });
         }).catch(function () {
             S.status = {};
             renderAccount();
@@ -690,6 +742,7 @@
 
     function cancelJob(jobId) {
         if (!jobId) return;
+        auditEvent("job_cancel", { job_id: jobId });
         api("/jobs/" + encodeURIComponent(jobId) + "/cancel", { method: "POST", body: {} }).then(function () {
             toast("定时任务已取消", "success");
             loadJobs();
@@ -703,6 +756,7 @@
         return api("/own-messages").then(function (data) {
             S.ownMessages = Array.isArray(data.messages) ? data.messages : [];
             renderOwnMessages();
+            auditEvent("own_messages_loaded", { count: S.ownMessages.length });
         }).catch(function (error) {
             $("ownMessagesList").innerHTML = '<div class="sp-empty-small">发送记录读取失败：' + escapeHtml(error.message) + "</div>";
         });
@@ -728,6 +782,7 @@
         var message = reversed[Number(index)];
         if (!message) return;
         S.deleteTarget = message;
+        auditEvent("delete_confirm_open", { msg_id: message.id || "" });
         $("deleteConfirmPreview").textContent = message.text || "";
         showError($("deleteConfirmError"), "");
         openModal("deleteConfirmModal");
@@ -735,10 +790,12 @@
 
     function confirmDelete() {
         if (!S.deleteTarget) return;
+        var message_id = S.deleteTarget.id || "";
         var button = $("deleteConfirmBtn");
         button.disabled = true;
         button.textContent = "删除中…";
         showError($("deleteConfirmError"), "");
+        auditEvent("delete_submit", { msg_id: S.deleteTarget.id || "" });
         api("/delete", {
             method: "POST",
             body: {
@@ -750,8 +807,10 @@
             closeModal("deleteConfirmModal");
             S.deleteTarget = null;
             toast("消息已删除", "success");
+            auditEvent("delete_success", { msg_id: message_id });
             loadStatus().finally(loadOwnMessages);
         }).catch(function (error) {
+            auditEvent("delete_failure", { error: String(error.message || "").slice(0, 160) });
             showError($("deleteConfirmError"), "删除失败：" + error.message);
         }).finally(function () {
             button.disabled = false;
@@ -787,6 +846,7 @@
         $("scheduleFields").hidden = S.mode !== "schedule";
         $("sendBtn").hidden = S.mode !== "now";
         $("scheduleBtn").hidden = S.mode !== "schedule";
+        auditEvent("mode_change", { mode: S.mode });
         if (S.mode === "schedule" && !$("scheduleTime").value) {
             $("scheduleTime").value = localInputValue(new Date(Date.now() + 10 * 60 * 1000));
         }
@@ -809,6 +869,7 @@
             return;
         }
         S.pendingSendMode = mode;
+        auditEvent("send_confirm_open", { mode: mode, text_length: text.length });
         $("sendConfirmTitle").textContent = mode === "schedule" ? "确认定时发送" : "确认发送";
         $("sendConfirmBtn").textContent = mode === "schedule" ? "确认创建定时发送" : "确认发送";
         $("sendConfirmTarget").innerHTML = "<strong>陈嘉仪公开房间</strong> · 嘉仪行程小助理";
@@ -837,6 +898,7 @@
         var text = $("messageInput").value.trim();
         S.sending = true;
         updateSendButtons();
+        auditEvent("send_submit", { text_length: text.length });
         var button = $("sendConfirmBtn");
         button.disabled = true;
         button.textContent = "发送中…";
@@ -845,6 +907,7 @@
             closeModal("sendConfirmModal");
             toast("已发送到陈嘉仪公开房间", "success");
             clearComposer();
+            auditEvent("send_success", { msg_id: data.msg_id_client || "", length: text.length });
             track("send", { length: text.length });
             if (data.last_sent) renderLastSent(data.last_sent);
             loadStatus().finally(loadOwnMessages);
@@ -869,6 +932,7 @@
         var scheduledAt = toShanghaiIso($("scheduleTime").value);
         S.sending = true;
         updateSendButtons();
+        auditEvent("schedule_submit", { text_length: text.length, scheduled_at: scheduledAt });
         var button = $("sendConfirmBtn");
         button.disabled = true;
         button.textContent = "创建中…";
@@ -876,10 +940,11 @@
         api("/jobs", {
             method: "POST",
             body: { text: text, scheduled_at: scheduledAt, confirm: "确认发送" }
-        }).then(function () {
+        }).then(function (data) {
             closeModal("sendConfirmModal");
             toast("定时任务已创建", "success");
             clearComposer();
+            auditEvent("schedule_success", { job_id: (data.job && data.job.id) || "", scheduled_at: scheduledAt, length: text.length });
             track("schedule", { length: text.length });
             loadJobs();
         }).catch(function (error) {
@@ -901,6 +966,7 @@
     function handleSendError(error, mode) {
         var message = String((error && error.message) || "发送失败");
         if (message.indexOf("审核未通过") === 0) {
+            auditEvent("review_rejected", { mode: mode, error: message.slice(0, 160) });
             closeModal("sendConfirmModal");
             showSupportNotice(
                 "内容审核未通过",
@@ -910,10 +976,12 @@
             return;
         }
         if (message.indexOf("审核服务") === 0) {
+            auditEvent("review_unavailable", { mode: mode, error: message.slice(0, 160) });
             closeModal("sendConfirmModal");
             showSupportNotice("审核服务不可用");
             return;
         }
+        auditEvent("send_failure", { mode: mode, error: message.slice(0, 160) });
         var prefix = mode === "schedule" ? "创建定时任务失败：" : "发送失败：";
         showError($("sendConfirmError"), prefix + message);
         showSupportNotice(mode === "schedule" ? "创建定时发送失败" : "发送失败");
@@ -922,12 +990,18 @@
     // ── Modals ─────────────────────────────────────────────────────────────
     function openModal(id) {
         var el = $(id);
-        if (el) el.hidden = false;
+        if (el) {
+            el.hidden = false;
+            auditEvent("modal_open", { modal: id });
+        }
     }
 
     function closeModal(id) {
         var el = $(id);
-        if (el) el.hidden = true;
+        if (el) {
+            el.hidden = true;
+            auditEvent("modal_close", { modal: id });
+        }
     }
 
     // ── Events ─────────────────────────────────────────────────────────────
@@ -940,6 +1014,7 @@
         showError($("loginError"), "");
         api("/login", { method: "POST", body: { password: password } }).then(function () {
             showApp();
+            auditEvent("login_success", {});
             loadAll();
         }).catch(function (error) {
             showError($("loginError"), error.message || "密码错误");
@@ -951,15 +1026,19 @@
 
     $("logoutBtn").addEventListener("click", logoutPage);
     $("refreshBtn").addEventListener("click", function () {
+        auditEvent("refresh_click", {});
         loadAll();
         toast("已刷新");
     });
-    $("ownMessagesRefreshBtn").addEventListener("click", loadOwnMessages);
+    $("ownMessagesRefreshBtn").addEventListener("click", function () {
+        auditEvent("own_messages_refresh_click", {});
+        loadOwnMessages();
+    });
     $("copyDraftBtn").addEventListener("click", function () {
         copyText(S.draft && S.draft.text, "文案");
     });
-    $("fillDraftBtn").addEventListener("click", fillComposer);
-    $("fillDraftInlineBtn").addEventListener("click", fillComposer);
+    $("fillDraftBtn").addEventListener("click", function () { fillComposer("draft_card"); });
+    $("fillDraftInlineBtn").addEventListener("click", function () { fillComposer("send_panel"); });
     $("sendBtn").addEventListener("click", function () {
         if (!isAccountSendable()) {
             showSupportNotice("暂时无法发送");
@@ -998,7 +1077,14 @@
         openDeleteConfirm(target.getAttribute("data-delete-own"));
     });
     $("evidenceList").addEventListener("click", function (event) {
-        if (event.target.closest("a")) return;
+        var link = event.target.closest("a");
+        if (link) {
+            auditEvent("evidence_link_click", {
+                label: String(link.textContent || "").trim().slice(0, 60),
+                href: String(link.getAttribute("href") || "").slice(0, 300)
+            });
+            return;
+        }
         var target = event.target.closest("[data-evidence-index]");
         if (!target) return;
         openEvidence(target.getAttribute("data-evidence-index"));

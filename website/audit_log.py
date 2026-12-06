@@ -32,6 +32,7 @@ SKIP_PATHS = (
     "/api/flip-cards/login",
     "/api/room-messages/verify",
     "/api/flip-cards/verify",
+    "/api/yyh/schedule-publish/audit",
 )
 MAX_STR = 300
 MAX_ITEMS = 30
