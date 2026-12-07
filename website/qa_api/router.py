@@ -113,7 +113,7 @@ def _build_qa_engine() -> Any:
 
     _set_qa_engine_load_stage("constructing_qa_engine")
     print("[QA] loading engine: constructing VideoKnowledgeQA", flush=True)
-    return VideoKnowledgeQA(
+    engine = VideoKnowledgeQA(
         records_path=records_path,
         subtitle_root=subtitle_root,
         kb_dir=kb_dir,
@@ -123,6 +123,13 @@ def _build_qa_engine() -> Any:
         api_key=cfg.LLM_API_KEY,
         logger=logger,
     )
+    try:
+        from website.llm_fallback import build_qa_client
+
+        engine.client = build_qa_client("qa")
+    except Exception as exc:  # noqa: BLE001 - fall back to the engine's official client
+        print(f"[QA] LLM fallback client unavailable: {type(exc).__name__}: {exc}", flush=True)
+    return engine
 
 
 def _set_load_error(message: str, *, retryable: bool = True) -> None:

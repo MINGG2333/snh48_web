@@ -58,6 +58,21 @@ KB_DIR = os.getenv("KB_DIR", _default_kb_dir)
 LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-v4-flash")
 LLM_API_BASE = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 LLM_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
+# OpenCode Go primary for website LLM calls; official DeepSeek remains fallback.
+OPENCODE_GO_API_KEY = os.getenv("OPENCODE_GO_API_KEY", "")
+OPENCODE_GO_BASE_URL = os.getenv(
+    "OPENCODE_GO_BASE_URL", "https://opencode.ai/inference/go/openai/v1"
+)
+OPENCODE_GO_MODEL = os.getenv("OPENCODE_GO_MODEL", "deepseek-v4.1-flash")
+OPENCODE_GO_SESSION = os.getenv(
+    "OPENCODE_GO_SESSION", "ses_snh48_website"
+)
+OPENCODE_GO_USER_AGENT = os.getenv(
+    "OPENCODE_GO_USER_AGENT", "snh48-website/1.0"
+)
+WEBSITE_LLM_USAGE_DIR = os.getenv(
+    "WEBSITE_LLM_USAGE_DIR", str(WEBSITE_DIR / "data" / "llm_usage")
+)
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "shibing624/text2vec-base-chinese")
 
 # ── Security ────────────────────────────────────────────────────────────────

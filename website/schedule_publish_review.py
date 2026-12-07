@@ -119,7 +119,7 @@ def _extract_json(content: str) -> dict[str, Any]:
 
 
 def _call_llm(message: str, *, draft_text: str, entries: list[dict[str, Any]]) -> dict[str, Any]:
-    if not cfg.LLM_API_KEY:
+    if not (cfg.OPENCODE_GO_API_KEY or cfg.LLM_API_KEY):
         raise ReviewUnavailable("审核服务未配置")
     schedule = []
     for entry in (entries or [])[:30]:
@@ -142,35 +142,19 @@ def _call_llm(message: str, *, draft_text: str, entries: list[dict[str, Any]]) -
         },
         ensure_ascii=False,
     )
-    body = json.dumps(
-        {
-            "model": cfg.SCHEDULE_PUBLISH_REVIEW_MODEL or cfg.LLM_MODEL,
-            "messages": [
+    try:
+        from website.llm_fallback import post_chat_completion
+
+        data = post_chat_completion(
+            "schedule_publish_review",
+            [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_payload},
             ],
-            "temperature": 0,
-            "max_tokens": 300,
-            "stream": False,
-        },
-        ensure_ascii=False,
-    ).encode("utf-8")
-    base = str(cfg.LLM_API_BASE or "https://api.deepseek.com").rstrip("/")
-    request = urllib.request.Request(
-        base + "/chat/completions",
-        data=body,
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + cfg.LLM_API_KEY,
-        },
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(
-            request, timeout=max(5, int(cfg.SCHEDULE_PUBLISH_REVIEW_TIMEOUT_SECONDS))
-        ) as response:
-            data = json.loads(response.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            max_tokens=300,
+            timeout=max(5, int(cfg.SCHEDULE_PUBLISH_REVIEW_TIMEOUT_SECONDS)),
+        )
+    except Exception as exc:  # noqa: BLE001
         raise ReviewUnavailable("审核服务请求失败") from exc
     try:
         content = data["choices"][0]["message"]["content"]
