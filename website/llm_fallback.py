@@ -78,6 +78,7 @@ def post_chat_completion(
     *,
     max_tokens: int = 300,
     timeout: int = 60,
+    thinking_disabled: bool = False,
 ) -> dict[str, Any]:
     """Try Go then official DeepSeek and return the raw JSON response."""
     payload = {
@@ -86,6 +87,8 @@ def post_chat_completion(
         "max_tokens": max_tokens,
         "stream": False,
     }
+    if thinking_disabled:
+        payload["thinking"] = {"type": "disabled"}
     if cfg.OPENCODE_GO_API_KEY:
         started = time.monotonic()
         try:

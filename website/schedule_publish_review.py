@@ -153,6 +153,7 @@ def _call_llm(message: str, *, draft_text: str, entries: list[dict[str, Any]]) -
             ],
             max_tokens=300,
             timeout=max(5, int(cfg.SCHEDULE_PUBLISH_REVIEW_TIMEOUT_SECONDS)),
+            thinking_disabled=True,
         )
     except Exception as exc:  # noqa: BLE001
         raise ReviewUnavailable("审核服务请求失败") from exc
