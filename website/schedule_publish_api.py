@@ -540,6 +540,24 @@ def _draft_line_for(row: dict[str, Any], text: str) -> str:
 # ── Event CSV ─────────────────────────────────────────────────────────────
 
 
+def _schedule_updated_at() -> str:
+    """Latest CSV row update time, including deleted rows.
+
+    This tracks actual schedule data changes, not draft/format regeneration.
+    """
+    path = Path(cfg.SCHEDULE_PUBLISH_EVENTS_CSV_PATH)
+    latest = ""
+    try:
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            for row in csv.DictReader(handle):
+                value = str(row.get("updated_at") or "").strip()
+                if value and value > latest:
+                    latest = value
+    except (OSError, csv.Error):
+        return ""
+    return latest
+
+
 def _future_rows() -> list[dict[str, Any]]:
     path = Path(cfg.SCHEDULE_PUBLISH_EVENTS_CSV_PATH)
     if not path.is_file():
@@ -1386,6 +1404,7 @@ def draft(response: Response, _=Depends(require_auth)):
             "recommended_chars": DRAFT_LIMIT,
             "max_text_length": MAX_TEXT_LENGTH,
             "latest_updated_at": latest_updated_at,
+            "schedule_updated_at": _schedule_updated_at(),
         },
         "limits": {
             "max_text_length": MAX_TEXT_LENGTH,

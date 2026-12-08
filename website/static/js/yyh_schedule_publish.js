@@ -131,8 +131,8 @@
         var badge = $("draftBadge");
         if (!badge) return;
         var last = S.lastSent || {};
-        var generatedMs = timestampMs(
-            (S.draft && (S.draft.generated_at || S.draft.file_mtime)) || ""
+        var scheduleUpdatedMs = timestampMs(
+            (S.counts && S.counts.schedule_updated_at) || ""
         );
         var sentMs = timestampMs(last.at);
         if (!sentMs) {
@@ -140,7 +140,7 @@
             badge.className = "sp-badge is-warn";
             return;
         }
-        if (generatedMs && generatedMs > sentMs) {
+        if (scheduleUpdatedMs && scheduleUpdatedMs > sentMs) {
             badge.textContent = "上次发送后有行程更新";
             badge.className = "sp-badge is-warn";
             return;

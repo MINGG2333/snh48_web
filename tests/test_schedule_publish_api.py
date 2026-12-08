@@ -168,6 +168,7 @@ class SchedulePublishApiTests(unittest.TestCase):
         data = response.json()
         self.assertIn("12/5（六）", data["draft"]["text"])
         self.assertEqual(data["counts"]["future_rows"], 1)
+        self.assertEqual(data["counts"]["schedule_updated_at"], "2026-12-04 09:00:00")
         entry = data["entries"][0]
         self.assertTrue(entry["draft_match"])
         self.assertIn({"label": "SNH48官博", "url": "https://weibo.com/2689280541/5368416094915150"}, entry["links"])

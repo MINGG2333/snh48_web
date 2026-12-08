@@ -78,6 +78,8 @@ class SchedulePublishTemplateTests(unittest.TestCase):
         self.assertIn("/feedback", source)
         self.assertIn("行程反馈", source)
         self.assertIn("updateDraftBadge", source)
+        self.assertIn("counts.schedule_updated_at", source)
+        self.assertNotIn("draft.generated_at || S.draft.file_mtime", source)
         self.assertIn("updateOwnScrollIndicator", source)
         self.assertIn("上次发送后有行程更新", source)
         self.assertIn("上次发送后暂无行程更新", source)
