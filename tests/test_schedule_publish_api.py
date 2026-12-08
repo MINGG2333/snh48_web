@@ -498,6 +498,67 @@ class SchedulePublishApiTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 422, response.text)
 
+    def test_own_messages_includes_shared_success_without_local_log(self) -> None:
+        self._login()
+        self.state.mkdir(parents=True, exist_ok=True)
+        (self.state / "last_sent.json").write_text(
+            json.dumps(
+                {
+                    "at": "2026-12-08T19:21:55+08:00",
+                    "status": "sent",
+                    "account_id": "174063630",
+                    "channel_id": "36376935",
+                    "msg_id_client": "shared",
+                    "msg_time": 1796728915631,
+                    "text": "跨节点成功消息",
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        with mock.patch.object(api, "_history_messages", return_value=[]):
+            response = self.client.get("/api/yyh/schedule-publish/own-messages")
+        self.assertEqual(response.status_code, 200, response.text)
+        messages = response.json()["messages"]
+        self.assertEqual([row["id"] for row in messages], ["shared"])
+        self.assertEqual(messages[0]["text"], "跨节点成功消息")
+
+    def test_own_messages_merges_own_history_and_excludes_other_senders(self) -> None:
+        self._login()
+        with mock.patch.object(
+            api,
+            "_history_messages",
+            return_value=[
+                {
+                    "id": "history-own",
+                    "msg_time": 1796729000000,
+                    "time": "2026-12-08T19:23:20+08:00",
+                    "sender_id": "174063630",
+                    "sender_name": "嘉仪行程小助理",
+                    "type": "TEXT",
+                    "text": "历史成功消息",
+                    "media_url": "",
+                    "is_account": True,
+                },
+                {
+                    "id": "history-other",
+                    "msg_time": 1796729001000,
+                    "time": "2026-12-08T19:23:21+08:00",
+                    "sender_id": "161808449",
+                    "sender_name": "陈嘉仪",
+                    "type": "TEXT",
+                    "text": "别人的消息",
+                    "media_url": "",
+                    "is_account": False,
+                },
+            ],
+        ):
+            response = self.client.get("/api/yyh/schedule-publish/own-messages")
+        self.assertEqual(response.status_code, 200, response.text)
+        messages = response.json()["messages"]
+        self.assertIn("history-own", [row["id"] for row in messages])
+        self.assertNotIn("history-other", [row["id"] for row in messages])
+
     def test_own_messages_reads_local_send_log(self) -> None:
         self._login()
         self.state.mkdir(parents=True, exist_ok=True)

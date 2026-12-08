@@ -1002,6 +1002,74 @@ def _recent_sent_messages(limit: int = 10) -> list[dict[str, Any]]:
     return result
 
 
+def _recent_own_messages(limit: int = 10) -> list[dict[str, Any]]:
+    """Merge local send records, shared last_sent and room history.
+
+    The page runs on both nodes. A send performed on Aliyun is not in
+    Tencent's local ``sent.jsonl``; the shared last_sent and Pocket48 history
+    are needed so both nodes show the same recent own messages.
+    """
+    merged: list[dict[str, Any]] = _recent_sent_messages(limit)
+    last_sent = _read_json(_last_sent_path(), {})
+    if isinstance(last_sent, dict) and last_sent.get("at") and last_sent.get("text"):
+        merged.append(
+            {
+                "id": str(last_sent.get("msg_id_client") or ""),
+                "msg_time": _sent_message_time(last_sent),
+                "time": str(last_sent.get("at") or ""),
+                "sender_id": ACCOUNT_ID,
+                "sender_name": ACCOUNT_NAME,
+                "type": "TEXT",
+                "text": str(last_sent.get("text") or ""),
+                "media_url": "",
+                "is_account": True,
+            }
+        )
+    try:
+        history = _history_messages(max(30, limit * 3))
+    except (BridgeError, BridgeUnavailable):
+        history = []
+    for item in history:
+        if not item.get("is_account"):
+            continue
+        merged.append(
+            {
+                "id": str(item.get("id") or ""),
+                "msg_time": int(item.get("msg_time") or 0),
+                "time": str(item.get("time") or ""),
+                "sender_id": ACCOUNT_ID,
+                "sender_name": ACCOUNT_NAME,
+                "type": str(item.get("type") or "TEXT"),
+                "text": str(item.get("text") or ""),
+                "media_url": str(item.get("media_url") or ""),
+                "is_account": True,
+            }
+        )
+    seen_ids: set[str] = set()
+    seen_text_time: set[tuple[int, str]] = set()
+    deduped: list[dict[str, Any]] = []
+    for item in merged:
+        item_id = str(item.get("id") or "")
+        key = (int(item.get("msg_time") or 0), str(item.get("text") or ""))
+        if item_id and item_id in seen_ids:
+            continue
+        if key[0] and key in seen_text_time:
+            continue
+        if item_id:
+            seen_ids.add(item_id)
+        if key[0]:
+            seen_text_time.add(key)
+        deduped.append(item)
+    deduped.sort(
+        key=lambda item: (
+            int(item.get("msg_time") or 0),
+            str(item.get("time") or ""),
+        ),
+        reverse=True,
+    )
+    return deduped[:limit]
+
+
 def _send_text(text: str, *, source: str, msg_id_client: str | None = None) -> dict[str, Any]:
     msg_id = msg_id_client or uuid.uuid4().hex
     started = _now_iso()
@@ -1487,7 +1555,7 @@ def audit_client_event(
 @router.get("/own-messages")
 def own_messages(response: Response, _=Depends(require_auth)):
     _no_store(response)
-    return {"messages": _recent_sent_messages(10), "target": _target()}
+    return {"messages": _recent_own_messages(10), "target": _target()}
 
 
 def _log_review(
