@@ -1,5 +1,19 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-08 行程发布台审核误拦官方固定尾注（双端）
+
+- 问题：18:27-18:39 应援会连续尝试发送当前 12/10–12/20 行程稿，`review.jsonl` 记录 10 次 `allowed=false`。第一次同时提示 12/12 名称与草稿不一致；之后使用当前名称“双十二一日粉丝服务”的尝试均只因末尾固定尾注“神秘代码：488132320（招新扩员中）”被判为招新/引流广告。该尾注由 `assistant_schedule_draft.py` 固定生成，2026-12-06 21:31 的已发送稿也包含同一句，属于误判。
+- 修复：`schedule_publish_review.py` 增加 `STANDARD_FOOTER_RE`，在交给 LLM 前只剥离**精确匹配**的官方固定尾注；审核日志仍记录原文摘要/hash。其他代码/群号/广告尾注不会被剥离，仍按原规则审核。仅固定尾注没有行程内容时直接拒绝，不调用 LLM。
+- 验证：新增 4 项审核单测（固定尾注剥离、仅尾注拒绝、非标准招新尾注仍审核、原审核用例）；网站相关单测 68 项通过。用阿里云当前草稿和用户提供的完整原文调用真实审核，返回 `allowed=true, category=schedule`（未发送）。
+- 部署：网站两端 `git pull` 到 `ccd5ec2` 并重启；腾讯云 `snh48-web.service` MainPID `1175800`，阿里云 `snh48-aliyun.service` MainPID `414698`。未新增服务或 timer。
+
+### 本次操作日志核对
+
+- `user_actions.jsonl`：18:27–18:39 共 137 条事件，来自 7 个 `session_id`；其中 `send_confirm_open=10`、`send_submit=10`、`review_rejected=10`，另有 `page_open=7`、`draft_loaded=7`、`status_loaded=7`、`fill_composer=9`、`evidence_open=7`、`modal_open/close=27/25`，以及 `login_success`、`own_messages_loaded` 等。每个提交都有同会话的确认弹窗、发送提交、拒绝弹窗和关闭记录，按 `session_id`+`seq` 可重放。
+- `review.jsonl`：18:27–18:39 共 10 条，全部 `allowed=false`，分类为 misleading 1、spam 3、unrelated 3、unsafe 3；每条含时间、mode、原文 preview、长度、SHA-256、结论和原因。
+- 通用 `interaction_logs/session_20261208_051035/user_events.jsonl` 也记录了同一批 `send_confirm_open`/`send_submit`/`review_rejected`，带 `client_id`、中文标签和浏览器时间。
+- 边界：`review.jsonl` 不含 `session_id`/IP/UA，需按时间/preview/hash 与 `user_actions.jsonl` 对应；被拒绝消息的**完整正文不落审计日志**，只存 preview 和 SHA-256。`user_actions.jsonl` 也不存正文，只存长度/错误。若需要单条记录直接关联会话或保存完整正文，需要另加 request_id/正文审计字段。
+
 ## 2026-12-06 行程发布台：字数提示、发送结果反馈、草稿徽标与安全反馈入口（双端）
 
 - 需求：消息框按口袋48平台硬上限 1000 字、300 字只做软提示；发送/定时任务失败要显示口袋或桥反馈，超时/未知结果提示先核对不要立即重发；草稿徽标改为比较 `last_sent.at` 与 `draft.generated_at`，显示是否有新文案；修复 iPhone/Safari `datetime-local` 溢出；在证据区新增行程反馈框，反馈进入管理员反馈中心并由自动化安全处理。
