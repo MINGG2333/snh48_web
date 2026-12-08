@@ -321,6 +321,8 @@
             <p style="color: var(--text-dim); margin-bottom: 16px;">
                 管理背景词需要密码验证，请输入背景词管理密码
             </p>
+            {% set password_account_value = "cjy-scroller" %}
+            {% include "_password_account.html" %}
             <input type="password"
                    id="loginPassword"
                    class="login-input"

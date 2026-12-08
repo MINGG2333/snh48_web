@@ -248,6 +248,8 @@
     <div class="login-box">
       <h1>全员计分榜</h1>
       <p>请输入全员计分榜密码</p>
+      {% set password_account_value = "cjy-score-gifts" %}
+      {% include "_password_account.html" %}
       <input type="password" id="passwordInput" placeholder="密码" autocomplete="new-password" autofocus>
       <button class="login-btn" id="loginBtn">进入</button>
       <div class="login-error" id="loginError">密码错误</div>

@@ -12,10 +12,12 @@
 </head>
 <body class="rm-body sp-body">
 <div id="loginOverlay" class="rm-login-overlay">
-    <form id="loginForm" class="rm-login-card sp-login-card" autocomplete="off">
+    <form id="loginForm" class="rm-login-card sp-login-card">
         <div class="rm-login-icon"><i class="fas fa-calendar-check"></i></div>
         <h1>行程发布台</h1>
         <p class="sp-login-hint">应援会 · 陈嘉仪近期行程</p>
+        {% set password_account_value = "cjy-schedule-publish" %}
+        {% include "_password_account.html" %}
         <label class="rm-field">
             <span>密码</span>
             <input id="loginPassword" type="password" autocomplete="new-password" placeholder="请输入密码" required>

@@ -1,6 +1,6 @@
 # 密码保护页面与后台鉴权最佳实践
 
-> 更新日期：2026-11-09
+> 更新日期：2026-12-08
 >
 > 适用范围：本仓库所有带访问密码的页面、管理后台、写入 API 和异步任务入口。
 >
@@ -38,7 +38,7 @@
 3. **每个密码组使用独立限流预算**，不要和观察页或其他页面共用。
 4. **页面壳可以为公开 HTML，但每个数据/写入 API 必须独立鉴权**，不能只靠前端隐藏页面。
 5. **`/verify` 只做轻量鉴权检查**，不返回业务数据，并设置 `Cache-Control: no-store`。
-6. **禁止**在密码输入框使用 `autocomplete="current-password"`；统一使用 `autocomplete="new-password"`。
+6. **禁止**在密码输入框使用 `autocomplete="current-password"`；统一使用 `autocomplete="new-password"`。登录框必须在密码框前提供固定的 `autocomplete="username"` 页面账号字段（见 1.5），否则浏览器密码管理器会把整站当成同一个账号。
 7. **模式 B/C 的页面必须提供页面内“刷新数据”按钮**，让用户刷新内容时不必按 F5 重输密码。
 
 ---
@@ -52,6 +52,14 @@
   - `/yyh/schedule-publish` → `SCHEDULE_PUBLISH_PASSWORD`，为空复用 `SCORE_GIFTS_PASSWORD`（用户要求与 score 页相同）；
   - 其他新页面按同样方式选择语义最接近的现有密码组，并在 `.env.example` 和本文登记。
 - 只有确实需要隔离风险时，才由 owner 显式填写该页面的独立密码；代码和部署流程不得自动生成或写入新密码。
+
+### 1.5 密码管理器页面账号（2026-12-08 用户定）
+
+- 目的：iCloud 钥匙串/Safari、Chrome 等密码管理器按“站点 + 用户名”保存密码，**不按 URL 路径**。本站所有密码页同域，如果没有用户名，所有页面会被当成同一个账号，后保存的密码覆盖前一个；页面上的日期/搜索框还可能被启发式误当成用户名（例如 `/room/gift-senders` 的 `2026-05-30`）。
+- 做法：每个登录框在密码框前放一个固定的 `autocomplete="username"` 文本输入框，值使用 `cjy-<密码组>`。该字段只给密码管理器做区分，**不参与鉴权**，JS 不读取。
+- 同一密码组共用一个账号值；不同密码组必须用不同账号值。共享 include 见 `website/templates/_password_account.html`，页面通过 `password_account_value` 传入。
+- 密码框仍保持 `autocomplete="new-password"`，不启用 `current-password`；按规范浏览器不会主动把已有密码填入 `new-password` 字段，模式 B/C “F5 后重新输入”的定位不变。密码管理器里可以按页面账号手动选择条目填充。
+- 登录表单不要加 `autocomplete="off"`；它会直接让 Safari 不接管密码管理器。其他业务表单不受此限制。
 
 ## 2. 模式 A：HttpOnly Cookie（60 分钟）
 
@@ -400,6 +408,7 @@ assert s.get("https://example.com/api/xxx/data", timeout=15).status_code == 401
 | `sessionStorage.setItem("xxx_password", password)` | 明文密码可被同源 JS、扩展、共享设备读取；刷新/会话恢复后继续有效 | 模式 A 的 HttpOnly Cookie，或模式 B/C 的页面内存变量 |
 | `localStorage.setItem("xxx_password", password)` | 长期明文落盘，风险高于 sessionStorage | 立即迁移并清理旧 key |
 | `autocomplete="current-password"` | 浏览器密码管理器可能自动保存后台密码 | `autocomplete="new-password"` |
+| 密码框没有 `autocomplete="username"` 页面账号 | 同域所有密码页被当成一个账号，互相覆盖；页面日期/搜索框可能被误当用户名 | 按 1.5 加固定 username 字段 |
 | 页面加载时直接读取已保存密码并自动登录 | 共享浏览器标签页可无感进入后台 | 模式 A 的 Cookie 会话 + `/verify`；模式 B/C 每次重新输入 |
 | 只保护页面 HTML，不保护 API | 直接请求 API 可绕过页面 | 每个数据/写入接口加鉴权依赖 |
 | 把密码放 URL/query | 进入浏览器历史、代理日志、Referer | POST body 或请求头 + HTTPS（模式 C 只签媒体 URL，不放密码） |

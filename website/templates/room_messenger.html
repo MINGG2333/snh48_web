@@ -12,9 +12,11 @@
 </head>
 <body class="rm-body">
 <div id="loginOverlay" class="rm-login-overlay">
-    <form id="loginForm" class="rm-login-card" autocomplete="off">
+    <form id="loginForm" class="rm-login-card">
         <div class="rm-login-icon"><i class="fas fa-comment-dots"></i></div>
         <h1>房间消息发送</h1>
+        {% set password_account_value = "cjy-room-messenger" %}
+        {% include "_password_account.html" %}
         <label class="rm-field">
             <span>密码</span>
             <input id="loginPassword" type="password" autocomplete="new-password" placeholder="请输入密码" required>

@@ -237,6 +237,8 @@
   <div class="login-box">
     <h1>红蓝计分台账 2026</h1>
     <p>请输入管理密码</p>
+    {% set password_account_value = "cjy-redblue" %}
+    {% include "_password_account.html" %}
     <input id="passwordInput" type="password" autocomplete="new-password" placeholder="密码">
     <button class="login-btn" id="loginBtn">进入</button>
     <div class="login-error" id="loginError"></div>

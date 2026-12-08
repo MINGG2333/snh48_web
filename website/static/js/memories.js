@@ -32,7 +32,7 @@
       'memoryPlatformKinds', 'memoryTypeFilter', 'memoryPlatformFilter',
       'memoryConfirmFilter', 'memorySearch', 'memoryApplyFilters',
       'memoryResetFilters', 'memoryModeLabel', 'memoryModeHint',
-      'memoryModeForm', 'memoryModeSelect', 'memoryModePassword',
+      'memoryModeForm', 'memoryModeSelect', 'memoryModeAccount', 'memoryModePassword',
       'memoryExitMode', 'memoryListMeta', 'memoryRefresh', 'memoryList',
       'memoryPrevPage', 'memoryNextPage', 'memoryPageLabel',
       'memorySubmitForm', 'submitType', 'submitTitle', 'submitOccurredAt',
@@ -57,6 +57,9 @@
     els.memoryNextPage.addEventListener('click', () => changePage(1));
     els.memorySubmitForm.addEventListener('submit', submitMemory);
     els.memoryModeForm.addEventListener('submit', enterMode);
+    els.memoryModeSelect.addEventListener('change', () => {
+      els.memoryModeAccount.value = `cjy-memories-${els.memoryModeSelect.value}`;
+    });
     els.memoryExitMode.addEventListener('click', exitMode);
     els.memorySearch.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {

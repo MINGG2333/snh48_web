@@ -396,6 +396,8 @@
     <div class="login-box">
       <h1>应援会业务管理</h1>
       <p>请输入业务管理页密码</p>
+      {% set password_account_value = "cjy-business" %}
+      {% include "_password_account.html" %}
       <input type="password" id="passwordInput" placeholder="密码" autocomplete="new-password" autofocus>
       <button class="login-btn" id="loginBtn">进入</button>
       <div class="login-error" id="loginError"></div>

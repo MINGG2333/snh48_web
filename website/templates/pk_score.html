@@ -140,6 +140,8 @@
         <div class="login-mark">⚡</div>
         <h1>房间计分 PK</h1>
         <p>查看 17:15 之后双方的新增积分，以及计入基础分后的实时累计。</p>
+        {% set password_account_value = "cjy-score-gifts" %}
+        {% include "_password_account.html" %}
         <input id="passwordInput" type="password" autocomplete="new-password" placeholder="请输入访问密码" required>
         <button id="loginBtn" class="primary" type="submit">验证并进入</button>
         <div id="loginState" class="login-state" role="alert"></div>
