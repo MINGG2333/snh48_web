@@ -614,7 +614,27 @@
 }
 
 /* ── Own sent messages ──────────────────────────────────────────────────── */
-.sp-own-list { display: flex; flex-direction: column; gap: 7px; max-height: 240px; overflow: auto; }
+.sp-subhead-actions { display: flex; align-items: center; gap: 8px; }
+.sp-scroll-hint {
+    margin: -2px 0 7px;
+    color: #ffd28a;
+    font-size: 0.68rem;
+    text-align: right;
+}
+.sp-scroll-hint i { margin-right: 4px; }
+.sp-own-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 240px;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.45) rgba(255, 255, 255, 0.08);
+}
+.sp-own-list::-webkit-scrollbar { width: 8px; }
+.sp-own-list::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.08); border-radius: 999px; }
+.sp-own-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.45); border-radius: 999px; }
 .sp-own {
     padding: 9px 10px;
     border-radius: 11px;

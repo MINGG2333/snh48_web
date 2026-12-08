@@ -875,10 +875,19 @@
         });
     }
 
+    function updateOwnScrollHint() {
+        var list = $("ownMessagesList");
+        var hint = $("ownMessagesHint");
+        if (!list || !hint) return;
+        hint.hidden = list.scrollHeight <= list.clientHeight + 4;
+    }
+
     function renderOwnMessages() {
         var list = S.ownMessages || [];
+        $("ownMessagesCount").textContent = list.length + " 条";
         if (!list.length) {
             $("ownMessagesList").innerHTML = '<div class="sp-empty-small">还没有发送记录</div>';
+            $("ownMessagesHint").hidden = true;
             return;
         }
         $("ownMessagesList").innerHTML = list.slice().reverse().map(function (message, index) {
@@ -888,6 +897,7 @@
                 '<div class="sp-own-text">' + escapeHtml(message.text || "[" + (message.type || "消息") + "]") + "</div>" +
                 "</div>";
         }).join("");
+        setTimeout(updateOwnScrollHint, 30);
     }
 
     function openDeleteConfirm(index) {
@@ -1255,6 +1265,7 @@
             loadOwnMessages(true);
         }
     });
+    window.addEventListener("resize", updateOwnScrollHint);
 
     setMode("now");
     updateCharCount();

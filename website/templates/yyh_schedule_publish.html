@@ -161,8 +161,12 @@
             <div id="ownMessagesSection" class="sp-subsection">
                 <div class="sp-subhead">
                     <h3><i class="fas fa-clock-rotate-left"></i> 我发送的消息</h3>
-                    <button id="ownMessagesRefreshBtn" class="rm-btn rm-btn-small rm-btn-ghost" type="button">刷新</button>
+                    <div class="sp-subhead-actions">
+                        <span id="ownMessagesCount" class="sp-muted">0 条</span>
+                        <button id="ownMessagesRefreshBtn" class="rm-btn rm-btn-small rm-btn-ghost" type="button">刷新</button>
+                    </div>
                 </div>
+                <div id="ownMessagesHint" class="sp-scroll-hint" hidden><i class="fas fa-arrows-up-down"></i> 上下滑动查看全部</div>
                 <div id="ownMessagesList" class="sp-own-list"><div class="sp-empty-small">正在读取发送记录…</div></div>
             </div>
         </section>
