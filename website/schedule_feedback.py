@@ -113,7 +113,7 @@ def append_feedback(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         fd = os.open(path, flags, 0o660)
     except OSError as exc:
-        raise FeedbackWriteUnavailable("管理员反馈中心暂不可写") from exc
+        raise FeedbackWriteUnavailable("网站维护组反馈入口暂不可写") from exc
     try:
         with os.fdopen(fd, "r+", encoding="utf-8") as handle:
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
@@ -130,7 +130,7 @@ def append_feedback(payload: dict[str, Any]) -> dict[str, Any]:
             finally:
                 fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
     except OSError as exc:
-        raise FeedbackWriteUnavailable("管理员反馈中心写入失败") from exc
+        raise FeedbackWriteUnavailable("网站维护组反馈入口写入失败") from exc
     return {
         "ok": True,
         "id": payload["id"],

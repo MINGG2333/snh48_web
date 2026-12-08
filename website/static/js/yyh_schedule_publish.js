@@ -547,8 +547,8 @@
             select.value = "";
             updateFeedbackCount();
             $("feedbackResult").textContent =
-                "已提交到管理员反馈中心（编号 " + (data.id || "").slice(0, 8) + "）。" +
-                "能唯一匹配的行程更正会自动更新文案；取消、删除、新增或冲突项会转管理员确认。";
+                "已提交给网站维护组（编号 " + (data.id || "").slice(0, 8) + "）。" +
+                "能唯一匹配的行程更正会自动更新文案；取消、删除、新增或冲突项会转网站维护组确认。";
             $("feedbackResult").hidden = false;
             auditEvent("feedback_success", { id: data.id || "", target_date: target.date || "" });
             toast("行程反馈已提交", "success");
