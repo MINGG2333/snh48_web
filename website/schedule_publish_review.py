@@ -36,12 +36,22 @@ class ReviewUnavailable(Exception):
     """The review service could not make a decision; fail closed."""
 
 
+# 这是 assistant_schedule_draft.py 固定生成的官方发布稿尾注，不是用户临时添加的广告。
+# 审核前只剥离这一条精确尾注，避免模型把“招新”字样误判为与行程无关的引流。
+STANDARD_FOOTER = "神秘代码：488132320（招新扩员中）"
+STANDARD_FOOTER_RE = re.compile(
+    r"(?:\r?\n)?[ \t]*神秘代码[ \t]*[:：][ \t]*488132320[ \t]*"
+    r"(?:（[ \t]*招新扩员中[ \t]*）|\([ \t]*招新扩员中[ \t]*\))[ \t]*$"
+)
+
+
 SYSTEM_PROMPT = """你是陈嘉仪官方应援会「行程发布台」的内容审核 Agent。
 只判断下面这条待审核消息是否适合发送到陈嘉仪公开口袋房间。
 
 允许：
 - 与陈嘉仪近期行程、活动、票务、场地、取消/调整、出发/返回、行程提醒直接相关的公告或更正；
-- 语气适合公开粉丝房间，信息与当前行程不冲突。
+- 语气适合公开粉丝房间，信息与当前行程不冲突；
+- 官方发布稿固定尾注“神秘代码：488132320（招新扩员中）”可随行程公告出现；审核器会在调用前移除该精确尾注，不应仅因这句判为广告/招新。
 
 拒绝：
 - 与陈嘉仪行程无关的闲聊、广告、拉踩/攻击、政治、敏感个人信息、诈骗/诱导转账；
@@ -56,6 +66,11 @@ SYSTEM_PROMPT = """你是陈嘉仪官方应援会「行程发布台」的内容�
 
 def _normalise(text: str) -> str:
     return re.sub(r"\s+", "", str(text or ""))
+
+
+def _strip_standard_footer(text: str) -> str:
+    """Remove only the exact official footer before LLM review."""
+    return STANDARD_FOOTER_RE.sub("", str(text or "")).strip()
 
 
 def _sha256(text: str) -> str:
@@ -182,7 +197,14 @@ def review_message(
     spam = _spam_reason(value)
     if spam:
         raise ReviewRejected(spam, "spam")
-    payload = _call_llm(value, draft_text=draft_text, entries=entries or [])
+    review_text = _strip_standard_footer(value)
+    if not review_text:
+        raise ReviewRejected("消息只有固定招新尾注，没有行程内容", "unrelated")
+    payload = _call_llm(
+        review_text,
+        draft_text=_strip_standard_footer(draft_text),
+        entries=entries or [],
+    )
     allowed = bool(payload.get("allowed"))
     category = str(payload.get("category") or "other").strip()[:30] or "other"
     reason = str(payload.get("reason") or "").strip()[:160] or ("内容与行程相关" if allowed else "内容不符合发送规范")
