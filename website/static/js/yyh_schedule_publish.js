@@ -900,14 +900,17 @@
     }
 
     function renderOwnMessages() {
-        var list = S.ownMessages || [];
+        var list = (S.ownMessages || []).slice().sort(function (left, right) {
+            return Number(right.msg_time || 0) - Number(left.msg_time || 0);
+        });
+        S.ownMessages = list;
         $("ownMessagesCount").textContent = list.length + " 条";
         if (!list.length) {
             $("ownMessagesList").innerHTML = '<div class="sp-empty-small">还没有发送记录</div>';
             $("ownMessagesScrollbar").hidden = true;
             return;
         }
-        $("ownMessagesList").innerHTML = list.slice().reverse().map(function (message, index) {
+        $("ownMessagesList").innerHTML = list.map(function (message, index) {
             return '<div class="sp-own">' +
                 '<div class="sp-own-head"><span>' + escapeHtml(formatDateTime(message.time)) + "</span>" +
                 '<button class="rm-btn rm-btn-small rm-btn-ghost" data-delete-own="' + index + '" type="button">删除</button></div>' +
@@ -918,8 +921,7 @@
     }
 
     function openDeleteConfirm(index) {
-        var reversed = (S.ownMessages || []).slice().reverse();
-        var message = reversed[Number(index)];
+        var message = (S.ownMessages || [])[Number(index)];
         if (!message) return;
         S.deleteTarget = message;
         auditEvent("delete_confirm_open", { msg_id: message.id || "" });
