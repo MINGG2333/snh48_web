@@ -863,13 +863,15 @@
     }
 
     // ── Own sent messages (delete only) ────────────────────────────────────
-    function loadOwnMessages() {
+    function loadOwnMessages(silent) {
         return api("/own-messages").then(function (data) {
             S.ownMessages = Array.isArray(data.messages) ? data.messages : [];
             renderOwnMessages();
             auditEvent("own_messages_loaded", { count: S.ownMessages.length });
         }).catch(function (error) {
-            $("ownMessagesList").innerHTML = '<div class="sp-empty-small">发送记录读取失败：' + escapeHtml(error.message) + "</div>";
+            if (!silent) {
+                $("ownMessagesList").innerHTML = '<div class="sp-empty-small">发送记录读取失败：' + escapeHtml(error.message) + "</div>";
+            }
         });
     }
 
@@ -1248,7 +1250,10 @@
     }
 
     document.addEventListener("visibilitychange", function () {
-        if (!document.hidden && S.verified) loadJobs();
+        if (!document.hidden && S.verified) {
+            loadJobs();
+            loadOwnMessages(true);
+        }
     });
 
     setMode("now");
