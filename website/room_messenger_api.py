@@ -42,6 +42,11 @@ SEND_CONFIRM_WORD = "确认发送"
 DELETE_CONFIRM_WORD = "确认删除"
 MAX_TEXT_LENGTH = 1000
 RECOMMENDED_TEXT_LENGTH = 300
+PUBLIC_SEND_UNKNOWN = (
+    "暂时无法确认这条消息是否已经发出。请先核对聊天记录；"
+    "确认没有发出前，请不要重复发送。"
+)
+PUBLIC_SEND_FAILED = "发送没有成功，请稍后再试。如持续失败，请联系网站维护组。"
 MAX_CATALOG_PAGE = 100
 MAX_RECENT_CHANNELS = 30
 MAX_JOB_HISTORY = 100
@@ -1182,14 +1187,8 @@ def send_now(payload: SendRequest, request: Request, response: Response, _=Depen
                 ],
             },
         )
-    except BridgeUnavailable as exc:
-        raise HTTPException(
-            status_code=504,
-            detail=(
-                "发送桥超时或不可用，发送结果未知。请先核对聊天记录，"
-                f"不要立即重发。（{_safe_error(exc)}）"
-            ),
-        )
+    except BridgeUnavailable:
+        raise HTTPException(status_code=504, detail=PUBLIC_SEND_UNKNOWN)
     except BridgeError as exc:
         _append_audit(
             {
@@ -1204,7 +1203,7 @@ def send_now(payload: SendRequest, request: Request, response: Response, _=Depen
                 "preview": _message_preview(text, 40),
             }
         )
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=PUBLIC_SEND_FAILED)
     result = (data.get("results") or [{}])[0]
     ok = bool(result.get("ok"))
     error = _safe_error(result.get("error"), "") if not ok else ""
@@ -1255,7 +1254,7 @@ def send_now(payload: SendRequest, request: Request, response: Response, _=Depen
         )
     return {
         "ok": ok,
-        "error": error,
+        "error": "" if ok else PUBLIC_SEND_FAILED,
         "msg_id_client": msg_id,
         "daily_sent": _daily_sent(account_id),
         "daily_cap": cap,

@@ -1105,14 +1105,17 @@
         }).catch(function (error) {
             var message = String((error && error.message) || "发送失败");
             if (looksLikeTokenError(message)) markTokenInvalid(message);
-            if (/结果未知|响应超时|发送桥超时|发送桥暂时不可用|发送桥返回异常|HTTP 504/.test(message)) {
+            if (message.indexOf("无法确认") >= 0) {
                 showError(
                     $("sendModalError"),
-                    "发送结果未知或发送桥异常：" + message +
-                    " 请先核对聊天记录；确认没有发出前不要立即重发，避免重复消息。"
+                    "暂时无法确认这条消息是否已经发出。请先核对聊天记录；" +
+                    "确认没有发出前，请不要重复发送。"
                 );
             } else {
-                showError($("sendModalError"), "口袋48返回：" + message);
+                showError(
+                    $("sendModalError"),
+                    "发送没有成功，请稍后再试。如持续失败，请联系网站维护组。"
+                );
             }
             track("admin_update", { page: "room_messenger", action: "send_now", result: "fail" });
         }).finally(function () {

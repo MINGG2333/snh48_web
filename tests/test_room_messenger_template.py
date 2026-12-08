@@ -51,7 +51,9 @@ class RoomMessengerTemplateTests(unittest.TestCase):
         self.assertIn("sendAccountWarning", source)
         self.assertIn("去切换小号", source)
         self.assertIn("recommended_text_length", source)
-        self.assertIn("发送结果未知", source)
+        self.assertIn("暂时无法确认", source)
+        self.assertNotIn("发送桥", source)
+        self.assertNotIn("QChat", source)
 
     def test_mobile_and_accessibility_hooks_exist(self) -> None:
         source = TEMPLATE.read_text(encoding="utf-8")

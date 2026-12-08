@@ -1096,24 +1096,30 @@
         if (message.indexOf("审核服务") === 0) {
             auditEvent("review_unavailable", { mode: mode, error: message.slice(0, 160) });
             closeModal("sendConfirmModal");
-            showSupportNotice("审核服务不可用", message);
+            showSupportNotice(
+                "审核服务暂时不可用",
+                "请稍后再试。\n\n如持续失败，请联系网站维护组。"
+            );
             return;
         }
-        var outcomeUnknown = /结果未知|响应超时|发送桥超时|发送桥暂时不可用|发送桥返回异常|HTTP 504/.test(message);
+        var outcomeUnknown = message.indexOf("无法确认") >= 0;
         auditEvent(outcomeUnknown ? "send_outcome_unknown" : "send_failure", {
             mode: mode,
             error: message.slice(0, 160)
         });
+        closeModal("sendConfirmModal");
         if (outcomeUnknown) {
             showSupportNotice(
-                "发送结果未知",
-                message + "\n\n请先到“我发送的消息”核对房间记录；确认没有发出前不要立即重发，避免重复消息。"
+                "发送结果暂无法确认",
+                "网络或口袋48连接暂时中断，暂时无法确认这条消息是否已经发出。\n\n" +
+                "请先到“我发送的消息”核对；确认没有发出前，请不要重复发送。"
             );
             return;
         }
-        var prefix = mode === "schedule" ? "创建定时任务失败：" : "发送失败：";
-        showError($("sendConfirmError"), prefix + message);
-        showSupportNotice(mode === "schedule" ? "创建定时发送失败" : "发送失败", message);
+        showSupportNotice(
+            "发送没有成功",
+            "发送没有成功，请稍后再试。\n\n如持续失败，请联系网站维护组。"
+        );
     }
 
     // ── Modals ─────────────────────────────────────────────────────────────

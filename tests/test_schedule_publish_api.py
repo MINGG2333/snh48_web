@@ -291,6 +291,47 @@ class SchedulePublishApiTests(unittest.TestCase):
         audit = (self.state / "feedback.jsonl").read_text(encoding="utf-8")
         self.assertIn(receipt["id"], audit)
 
+    def test_send_bridge_error_does_not_expose_internal_detail(self) -> None:
+        self._login()
+        with mock.patch.object(
+            api, "_send_text", side_effect=api.BridgeError("QChat connection closed")
+        ):
+            response = self.client.post(
+                "/api/yyh/schedule-publish/send",
+                headers={"Origin": "http://testserver"},
+                json={"text": "测试行程", "confirm": "确认发送"},
+            )
+        self.assertEqual(response.status_code, 400, response.text)
+        detail = response.json()["detail"]
+        self.assertEqual(detail, api.PUBLIC_SEND_FAILED)
+        self.assertNotIn("QChat", detail)
+        self.assertNotIn("发送桥", detail)
+
+    def test_failed_send_does_not_block_retry_as_duplicate(self) -> None:
+        self._login()
+        with mock.patch.object(
+            api, "_perform_action", side_effect=api.BridgeUnavailable("QChat connection closed")
+        ):
+            first = self.client.post(
+                "/api/yyh/schedule-publish/send",
+                headers={"Origin": "http://testserver"},
+                json={"text": "12/11 公演《Another Season》", "confirm": "确认发送"},
+            )
+        self.assertEqual(first.status_code, 504)
+        self.assertFalse((self.state / "last_sent.json").exists())
+        with mock.patch.object(
+            api,
+            "_perform_action",
+            return_value={"results": [{"ok": True, "msg_id_server": "9001", "time": 1796720000000}]},
+        ):
+            second = self.client.post(
+                "/api/yyh/schedule-publish/send",
+                headers={"Origin": "http://testserver"},
+                json={"text": "12/11 公演《Another Season》", "confirm": "确认发送"},
+            )
+        self.assertEqual(second.status_code, 200, second.text)
+        self.assertTrue((self.state / "last_sent.json").exists())
+
     def test_feedback_requires_same_origin(self) -> None:
         self._login()
         response = self.client.post(
@@ -333,8 +374,11 @@ class SchedulePublishApiTests(unittest.TestCase):
                 json={"text": "测试行程", "confirm": "确认发送"},
             )
         self.assertEqual(response.status_code, 504, response.text)
-        self.assertIn("结果未知", response.json()["detail"])
-        self.assertIn("不要立即重发", response.json()["detail"])
+        detail = response.json()["detail"]
+        self.assertIn("无法确认", detail)
+        self.assertIn("不要重复发送", detail)
+        self.assertNotIn("发送桥", detail)
+        self.assertNotIn("QChat", detail)
 
     def test_draft_and_status_expose_soft_and_hard_limits(self) -> None:
         self._login()

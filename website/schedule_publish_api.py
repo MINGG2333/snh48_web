@@ -79,6 +79,11 @@ RECOMMENDED_TEXT_LENGTH = 300
 DRAFT_LIMIT = RECOMMENDED_TEXT_LENGTH
 CHAR_COUNT_WARN_AT = RECOMMENDED_TEXT_LENGTH
 MAX_JOBS = 30
+PUBLIC_SEND_UNKNOWN = (
+    "暂时无法确认这条消息是否已经发出。请先到“我发送的消息”核对；"
+    "确认没有发出前，请不要重复发送。"
+)
+PUBLIC_SEND_FAILED = "发送没有成功，请稍后再试。如持续失败，请联系网站维护组。"
 JOB_HISTORY_LIMIT = 50
 AUDIT_MAX_BYTES = 20 * 1024 * 1024
 SENT_LOG_MAX_BYTES = 30 * 1024 * 1024
@@ -1238,10 +1243,7 @@ def _run_due_jobs() -> None:
                 for current in jobs:
                     if str(current.get("id") or "") == job_id:
                         current["status"] = "unknown"
-                        current["error"] = (
-                            "发送桥超时或不可用，发送结果未知；请先核对房间消息，不要立即重发。"
-                            f"（{_safe_error(exc)}）"
-                        )
+                        current["error"] = PUBLIC_SEND_UNKNOWN
                         break
                 _save_jobs(jobs)
         except Exception as exc:  # noqa: BLE001 - job state must be recorded
@@ -1251,7 +1253,7 @@ def _run_due_jobs() -> None:
                 for current in jobs:
                     if str(current.get("id") or "") == job_id:
                         current["status"] = "failed"
-                        current["error"] = _safe_error(exc)
+                        current["error"] = PUBLIC_SEND_FAILED
                         break
                 _save_jobs(jobs)
 
@@ -1606,16 +1608,16 @@ def send_now(payload: SendRequest, request: Request, response: Response, _=Depen
     review = _review_or_raise(text, mode="now")
     try:
         result = _send_text(text, source="manual")
-    except BridgeUnavailable as exc:
+    except BridgeUnavailable:
         raise HTTPException(
             status_code=status.HTTP_504_GATEWAY_TIMEOUT,
-            detail=(
-                "发送桥超时或不可用，发送结果未知。请先在“我发送的消息”核对，"
-                f"不要立即重发。（{_safe_error(exc)}）"
-            ),
+            detail=PUBLIC_SEND_UNKNOWN,
         )
-    except BridgeError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except BridgeError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=PUBLIC_SEND_FAILED,
+        )
     return {**result, "last_sent": _public_last_sent(text), "review": review}
 
 

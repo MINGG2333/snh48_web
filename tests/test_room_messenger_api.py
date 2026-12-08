@@ -191,8 +191,37 @@ class RoomMessengerApiTests(unittest.TestCase):
                 headers={"Origin": "http://testserver"},
             )
         self.assertEqual(response.status_code, 504, response.text)
-        self.assertIn("结果未知", response.json()["detail"])
-        self.assertIn("不要立即重发", response.json()["detail"])
+        detail = response.json()["detail"]
+        self.assertIn("无法确认", detail)
+        self.assertIn("不要重复发送", detail)
+        self.assertNotIn("发送桥", detail)
+        self.assertNotIn("QChat", detail)
+
+    def test_manual_send_failure_hides_internal_qchat_detail(self) -> None:
+        self._login()
+        self._bind()
+        with patch.object(
+            api,
+            "_run_bridge",
+            return_value={
+                "ok": True,
+                "results": [{"ok": False, "error": "QChat connection closed"}],
+            },
+        ):
+            response = self.client.post(
+                "/api/room-messenger/send",
+                headers={"Origin": "http://testserver"},
+                json={
+                    "channel_id": "1001",
+                    "server_id": "2001",
+                    "text": "hello",
+                    "confirm": api.SEND_CONFIRM_WORD,
+                },
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertFalse(response.json()["ok"])
+        self.assertEqual(response.json()["error"], api.PUBLIC_SEND_FAILED)
+        self.assertNotIn("QChat", response.text)
 
     def test_limits_expose_platform_hard_and_soft_lengths(self) -> None:
         limits = api._limits_payload()
