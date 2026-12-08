@@ -4,7 +4,7 @@
 
 - 展示：发送框 placeholder 去掉“(平台上限 1000 字，建议 300 字内)”括号备注；字数计数仍保留 `0 / 1000 · 建议 300 字内`。Messenger 同步去掉 placeholder 括号备注。
 - 发送失败文案：不再向前端返回 `发送桥`、`QChat connection closed`、`HTTP 504` 等内部信息。结果无法确认时只显示“发送结果暂无法确认 + 先到‘我发送的消息’核对 + 确认没有发出前不要重复发送”；普通失败只显示“发送没有成功，请稍后再试；如持续失败请联系网站维护组”。审核拒绝/审核不可用仍保留可操作说明。
-- 失败与重复：失败的发送只写 `audit.jsonl`，不写 `sent.jsonl`/`last_sent.json`；重复拦截只看上次**成功**发送和 pending 定时任务。新增回归测试模拟“先 504 失败、再同文成功”，确认失败不会把同文标成重复。19:01 的失败记录 `QChat connection closed` 只有 audit，`last_sent` 仍是 12/06，`jobs` 为空；当前账号 probe 有效、history 可读，未发现该失败消息已发出。
+- 失败与重复：失败的发送只写 `audit.jsonl`，不写 `sent.jsonl`/`last_sent.json`；重复拦截只看上次**成功**发送和 pending 定时任务。新增回归测试模拟“先 504 失败、再同文成功”，确认失败不会把同文标成重复。19:01 的失败记录 `QChat connection closed` 只有 audit，`last_sent` 仍是 12/06，`jobs` 为空；当前账号 probe 有效、history 可读；另用 QChat 脚本 `action=probe` 实测返回 `nim=true, qchat=true, subscribed=true`（只连接并订阅，不发送消息），未发现该失败消息已发出。
 - 验证：网站相关单测 70 项通过；Playwright mock 504 显示新文案，页面无“发送桥/QChat/HTTP/超时”字样；placeholder 不含平台上限括号备注。部署：网站 `cdaf7e1`，腾讯云 `snh48-web` PID `1208525`，阿里云 `snh48-aliyun` PID `457873`。未发送/删除任何口袋消息。
 
 ## 2026-12-08 行程发布台统一使用“网站维护组”称呼（双端）
