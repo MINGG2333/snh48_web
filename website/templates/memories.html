@@ -106,10 +106,10 @@
                 <option value="fanclub">应援会模式</option>
                 <option value="idol">本人模式</option>
             </select>
-            <input id="memoryModeAccount" type="text" name="username" value="cjy-memories-fanclub"
-                   autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"
-                   aria-label="模式账号（固定）"
-                   style="max-width:190px;font-size:12px;opacity:.85;">
+            <div aria-hidden="true" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
+              <input id="memoryModeAccount" type="text" name="username" value="cjy-memories-fanclub"
+                     autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" tabindex="-1">
+            </div>
             <input id="memoryModePassword" type="password" autocomplete="new-password" placeholder="模式密码">
             <button type="submit"><i class="fas fa-user-shield"></i> 进入模式</button>
             <button id="memoryExitMode" class="ghost" type="button" hidden><i class="fas fa-door-open"></i> 退出</button>

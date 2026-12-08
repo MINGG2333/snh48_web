@@ -56,7 +56,7 @@
 ### 1.5 密码管理器页面账号（2026-12-08 用户定）
 
 - 目的：iCloud 钥匙串/Safari、Chrome 等密码管理器按“站点 + 用户名”保存密码，**不按 URL 路径**。本站所有密码页同域，如果没有用户名，所有页面会被当成同一个账号，后保存的密码覆盖前一个；页面上的日期/搜索框还可能被启发式误当成用户名（例如 `/room/gift-senders` 的 `2026-05-30`）。
-- 做法：每个登录框在密码框前放一个固定的 `autocomplete="username"` 文本输入框，值使用 `cjy-<密码组>`。该字段只给密码管理器做区分，**不参与鉴权**，JS 不读取。
+- 做法：每个登录框在密码框前放一个固定的 `autocomplete="username"` 文本输入框，值使用 `cjy-<密码组>`；该字段用 sr-only 方式视觉隐藏，不改变登录框的可见布局。它只给密码管理器做区分，**不参与鉴权**，JS 不读取。
 - 同一密码组共用一个账号值；不同密码组必须用不同账号值。共享 include 见 `website/templates/_password_account.html`，页面通过 `password_account_value` 传入。
 - 密码框仍保持 `autocomplete="new-password"`，不启用 `current-password`；按规范浏览器不会主动把已有密码填入 `new-password` 字段，模式 B/C “F5 后重新输入”的定位不变。密码管理器里可以按页面账号手动选择条目填充。
 - 登录表单不要加 `autocomplete="off"`；它会直接让 Safari 不接管密码管理器。其他业务表单不受此限制。
