@@ -166,8 +166,10 @@
                         <button id="ownMessagesRefreshBtn" class="rm-btn rm-btn-small rm-btn-ghost" type="button">刷新</button>
                     </div>
                 </div>
-                <div id="ownMessagesHint" class="sp-scroll-hint" hidden><i class="fas fa-arrows-up-down"></i> 上下滑动查看全部</div>
-                <div id="ownMessagesList" class="sp-own-list"><div class="sp-empty-small">正在读取发送记录…</div></div>
+                <div class="sp-own-scroll-wrap">
+                    <div id="ownMessagesList" class="sp-own-list"><div class="sp-empty-small">正在读取发送记录…</div></div>
+                    <div id="ownMessagesScrollbar" class="sp-own-scrollbar" hidden><span id="ownMessagesThumb" class="sp-own-thumb"></span></div>
+                </div>
             </div>
         </section>
     </main>
