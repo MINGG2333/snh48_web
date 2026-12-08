@@ -131,25 +131,22 @@
         var badge = $("draftBadge");
         if (!badge) return;
         var last = S.lastSent || {};
-        var generatedMs = timestampMs(S.draft && S.draft.generated_at);
+        var generatedMs = timestampMs(
+            (S.draft && (S.draft.generated_at || S.draft.file_mtime)) || ""
+        );
         var sentMs = timestampMs(last.at);
-        if (!last.state || last.state === "never") {
+        if (!sentMs) {
             badge.textContent = "尚未发送";
             badge.className = "sp-badge is-warn";
             return;
         }
-        if (generatedMs && sentMs && generatedMs > sentMs) {
-            badge.textContent = "有新文案待发送";
+        if (generatedMs && generatedMs > sentMs) {
+            badge.textContent = "发送后有行程更新";
             badge.className = "sp-badge is-warn";
             return;
         }
-        if (last.state === "sent") {
-            badge.textContent = "已发送，无新文案";
-            badge.className = "sp-badge is-ok";
-            return;
-        }
-        badge.textContent = "当前文案尚未发送";
-        badge.className = "sp-badge is-warn";
+        badge.textContent = "发送后暂无更新";
+        badge.className = "sp-badge is-ok";
     }
 
     function toShanghaiIso(value) {
