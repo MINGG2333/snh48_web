@@ -141,11 +141,11 @@
             return;
         }
         if (generatedMs && generatedMs > sentMs) {
-            badge.textContent = "发送后有行程更新";
+            badge.textContent = "上次发送后有行程更新";
             badge.className = "sp-badge is-warn";
             return;
         }
-        badge.textContent = "发送后暂无更新";
+        badge.textContent = "上次发送后暂无行程更新";
         badge.className = "sp-badge is-ok";
     }
 
