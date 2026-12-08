@@ -51,18 +51,19 @@ class SchedulePublishReviewTests(unittest.TestCase):
                 review.review_message("今天天气不错")
         self.assertEqual(ctx.exception.category, "unrelated")
 
-    def test_standard_footer_is_removed_before_review(self) -> None:
+    def test_official_footer_is_passed_with_prompt_whitelist(self) -> None:
         message = (
             "📅 近期行程\n\n12/11（五）19:30 公演《Another Season》📍上海Modern Sky Lab\n\n"
-            + review.STANDARD_FOOTER
+            "神秘代码：488132320（招新扩员中）"
         )
         captured = {}
 
         def fake_llm(text, *, draft_text, entries):
             captured["text"] = text
-            captured["draft_text"] = draft_text
-            return {"allowed": True, "category": "schedule", "reason": "行程公告"}
+            return {"allowed": True, "category": "schedule", "reason": "行程公告+官方群号"}
 
+        self.assertIn("488132320", review.SYSTEM_PROMPT)
+        self.assertIn("应援会官方群号", review.SYSTEM_PROMPT)
         with mock.patch.object(review, "_call_llm", side_effect=fake_llm):
             result = review.review_message(
                 message,
@@ -70,28 +71,19 @@ class SchedulePublishReviewTests(unittest.TestCase):
                 entries=[{"date": "2026-12-11", "type": "公演"}],
             )
         self.assertTrue(result["allowed"])
-        self.assertNotIn("神秘代码", captured["text"])
-        self.assertNotIn("神秘代码", captured["draft_text"])
-        self.assertIn("Another Season", captured["text"])
+        self.assertIn("神秘代码：488132320", captured["text"])
 
-    def test_footer_only_is_rejected_without_llm(self) -> None:
-        with mock.patch.object(review, "_call_llm") as llm:
-            with self.assertRaises(review.ReviewRejected) as ctx:
-                review.review_message(review.STANDARD_FOOTER)
-        self.assertEqual(ctx.exception.category, "unrelated")
-        llm.assert_not_called()
-
-    def test_nonstandard_recruitment_footer_is_still_reviewed(self) -> None:
+    def test_nonstandard_recruitment_number_remains_reviewable(self) -> None:
         message = "12/11 19:30 公演《Another Season》\n神秘代码：123456789"
         with mock.patch.object(
             review,
             "_call_llm",
-            return_value={"allowed": False, "category": "unsafe", "reason": "广告"},
+            return_value={"allowed": False, "category": "unsafe", "reason": "非官方群号"},
         ) as llm:
             with self.assertRaises(review.ReviewRejected) as ctx:
                 review.review_message(message)
         self.assertEqual(ctx.exception.category, "unsafe")
-        self.assertIn("神秘代码", llm.call_args.args[0])
+        self.assertIn("123456789", llm.call_args.args[0])
 
 
 if __name__ == "__main__":
