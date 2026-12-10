@@ -43,14 +43,14 @@ class SharedStatePeerError(SharedStateError):
 
 Mutator = Callable[[dict[str, Any], dict[str, Any]], tuple[dict[str, Any], dict[str, Any]]]
 
-# 含暗账粉丝名单等敏感数据的资源只保存在腾讯云本地：
-# 不向 peer 复制、不写入 outbox，也不接受非主节点转发来的变更。
-LOCAL_ONLY_RESOURCES = {"business_tasks"}
+# 业务管理数据含暗账粉丝名单，按用户 2026-12-11 要求改为腾讯云权威、腾讯云/阿里云
+# 双节点复制；阿里云保存副本用于页面展示，写操作经 peer 转发腾讯云。
+LOCAL_ONLY_RESOURCES: set[str] = set()
 
 # 当前状态文件的写入权限。score_business 位于 fan-hub 数据目录，由 root 身份的
 # peer/分析器写入，而网站进程以 snh48-web 用户读取，必须保持组外可读。
-RESOURCE_FILE_MODES = {"score_business": 0o644, "redblue_ledger": 0o664}
-RESOURCE_OWNER_USERS = {"redblue_ledger": "snh48-web"}
+RESOURCE_FILE_MODES = {"score_business": 0o644, "redblue_ledger": 0o664, "business_tasks": 0o660}
+RESOURCE_OWNER_USERS = {"redblue_ledger": "snh48-web", "business_tasks": "snh48-web"}
 
 _registry: dict[tuple[str, str], Mutator] = {}
 _worker_started = False

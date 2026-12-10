@@ -36,6 +36,7 @@ def _load_mutators() -> None:
     import website.score_gifts_api  # noqa: F401
     import website.memories_api  # noqa: F401
     import website.redblue_ledger_api  # noqa: F401
+    import website.business_api  # noqa: F401
 
 
 def main() -> int:

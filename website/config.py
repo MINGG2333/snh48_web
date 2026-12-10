@@ -559,11 +559,7 @@ SCHEDULE_PUBLISH_FEEDBACK_MAX_CHARS = int(
 # ── Business Tasks (应援会业务管理页) ────────────────────────────────
 # 默认复用礼物回复页密码；如需单独管理可设置 BUSINESS_ADMIN_PASSWORD。
 BUSINESS_ADMIN_PASSWORD = os.getenv("BUSINESS_ADMIN_PASSWORD", GIFT_REPLIES_PASSWORD)
-# 业务数据含暗账粉丝名单，只保存在腾讯云本地非 Git 目录，不复制到阿里云。
-# 非主节点（阿里云）的 /business-admin 会跳转到以下腾讯云主站地址。
-BUSINESS_ADMIN_PRIMARY_URL = os.getenv(
-    "BUSINESS_ADMIN_PRIMARY_URL", "https://cjy.plus/business-admin"
-)
+# 业务数据含暗账粉丝名单，腾讯云权威，经 shared_runtime_state 复制到阿里云。
 BUSINESS_DATA_PATH = os.getenv(
     "BUSINESS_DATA_PATH",
     str(

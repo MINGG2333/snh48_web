@@ -1,7 +1,7 @@
 """应援会业务管理页 API。
 
-数据含暗账粉丝名单，只保存在腾讯云本地非 Git 目录（BUSINESS_DATA_PATH），
-通过 shared_runtime_state 写回但属于 LOCAL_ONLY_RESOURCES，不复制到阿里云。
+数据含暗账粉丝名单，腾讯云权威，通过 shared_runtime_state 复制到阿里云；
+阿里云页面独立读取副本，写操作经 peer 转发腾讯云。
 初始数据由 snh48-fan-hub 的 scripts/data/init_business_tasks.py 从业务清单导入，
 之后本页是唯一数据源。
 """
@@ -99,15 +99,6 @@ def _ref_cookie_value() -> str:
     return hmac.new(expected, b"business-reference-image", digestmod="sha256").hexdigest()
 
 
-def _require_primary_business_node() -> None:
-    """业务数据只保存在腾讯云；阿里云等副本节点直接给出明确提示。"""
-    if not cfg.SHARED_STATE_IS_PRIMARY:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"业务管理页仅在腾讯云主站提供，请访问 {cfg.BUSINESS_ADMIN_PRIMARY_URL}",
-        )
-
-
 def _load_business_document() -> dict[str, Any]:
     """读取业务数据；失败时返回可操作的中文提示，不把底层文件名错误抛给页面。"""
     try:
@@ -125,7 +116,6 @@ def _load_business_document() -> dict[str, Any]:
 
 def _verify_ref_access(request: Request) -> None:
     """说明图端点鉴权：密码请求头或登录时种下的 HttpOnly Cookie 二选一。"""
-    _require_primary_business_node()
     expected = cfg.BUSINESS_ADMIN_PASSWORD
     if not expected:
         raise HTTPException(
@@ -149,7 +139,6 @@ async def verify_business_password(
     x_business_admin_password: str = Header(None, alias="X-Business-Admin-Password"),
 ):
     """Verify the business admin page password."""
-    _require_primary_business_node()
     expected = cfg.BUSINESS_ADMIN_PASSWORD
     if not expected:
         raise HTTPException(
