@@ -739,6 +739,8 @@ async def pk_score_page(request: Request):
 @app.get("/business-admin", response_class=HTMLResponse)
 async def business_admin_page(request: Request):
     """Password-protected fan-club business admin page (Tencent only)."""
+    if not cfg.SHARED_STATE_IS_PRIMARY:
+        return RedirectResponse(cfg.BUSINESS_ADMIN_PRIMARY_URL, status_code=302)
     return templates.TemplateResponse(
         "business_admin.html",
         {

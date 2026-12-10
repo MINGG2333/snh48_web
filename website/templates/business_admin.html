@@ -522,7 +522,7 @@
       function showLoginLoadRetry(message) {
         loginBusy = false;
         loginVerified = true;
-        setLoginFeedback("retry", message || "密码正确，但数据加载失败，请点击重试加载");
+        setLoginFeedback("retry", message || "业务数据加载失败，请点击重试");
       }
 
       async function readError(resp) {
@@ -603,7 +603,7 @@
             alert(error.message || "数据加载失败，请稍后重试");
             loginBusy = false;
           } else {
-            showLoginLoadRetry("密码正确，但数据加载失败：" + (error.message || "请重试"));
+            showLoginLoadRetry(error.message || "业务数据加载失败，请点击重试");
           }
           return false;
         }

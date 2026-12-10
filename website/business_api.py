@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import logging
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -30,6 +31,7 @@ from website.shared_runtime_state import (
 )
 
 router = APIRouter(prefix="/api/business", tags=["应援会业务管理页"])
+logger = logging.getLogger(__name__)
 
 BJ_TZ = timezone(timedelta(hours=8))
 VALID_STATUSES = {"未完成", "已完成"}
@@ -97,8 +99,33 @@ def _ref_cookie_value() -> str:
     return hmac.new(expected, b"business-reference-image", digestmod="sha256").hexdigest()
 
 
+def _require_primary_business_node() -> None:
+    """业务数据只保存在腾讯云；阿里云等副本节点直接给出明确提示。"""
+    if not cfg.SHARED_STATE_IS_PRIMARY:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"业务管理页仅在腾讯云主站提供，请访问 {cfg.BUSINESS_ADMIN_PRIMARY_URL}",
+        )
+
+
+def _load_business_document() -> dict[str, Any]:
+    """读取业务数据；失败时返回可操作的中文提示，不把底层文件名错误抛给页面。"""
+    try:
+        return load_document("business_tasks")
+    except SharedStateError as exc:
+        logger.exception("failed to load business_tasks")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "业务数据暂时无法读取，请联系管理员检查腾讯云业务数据文件"
+                "（business_tasks.json）是否存在、网站用户是否可读、JSON 格式是否有效。"
+            ),
+        ) from exc
+
+
 def _verify_ref_access(request: Request) -> None:
     """说明图端点鉴权：密码请求头或登录时种下的 HttpOnly Cookie 二选一。"""
+    _require_primary_business_node()
     expected = cfg.BUSINESS_ADMIN_PASSWORD
     if not expected:
         raise HTTPException(
@@ -122,6 +149,7 @@ async def verify_business_password(
     x_business_admin_password: str = Header(None, alias="X-Business-Admin-Password"),
 ):
     """Verify the business admin page password."""
+    _require_primary_business_node()
     expected = cfg.BUSINESS_ADMIN_PASSWORD
     if not expected:
         raise HTTPException(
@@ -162,7 +190,8 @@ def verify_business_login(
     response: Response,
     _=Depends(verify_business_password),
 ):
-    """Verify the password without loading business data."""
+    """Verify the password and confirm business data is readable before login succeeds."""
+    _load_business_document()
     response.headers["Cache-Control"] = "no-store"
     response.set_cookie(
         _REF_COOKIE_NAME,
@@ -183,13 +212,7 @@ def get_business_data(
 ):
     """Return every business task grouped by fan on the frontend."""
     response.headers["Cache-Control"] = "no-store"
-    try:
-        doc = load_document("business_tasks")
-    except SharedStateError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"业务数据读取失败：{exc}",
-        ) from exc
+    doc = _load_business_document()
     name_map = _load_fan_name_map()
     tasks = [
         _public_task(task, name_map)
