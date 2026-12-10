@@ -95,6 +95,8 @@ EVIDENCE_DIR = Path(
         / "redblue_scoring_evidence",
     )
 )
+# 红蓝歌会对外业务说明图（第一、二、三阶段通用）交付目录。
+REDBLUE_GUIDE_DIR = Path(cfg.PROJECT_ROOT).parent / "snh48-fan-hub" / "private_handover" / "红蓝歌会" / "交付"
 EVIDENCE_MAX_BYTES = 8 * 1024 * 1024
 EVIDENCE_MIME_EXT = {
     "image/jpeg": ".jpg",
@@ -3890,6 +3892,41 @@ def _export_response(png: bytes, filename: str) -> Response:
             "Content-Disposition": f'attachment; filename="{filename}"',
             "Cache-Control": "no-store",
         },
+    )
+
+
+_GUIDE_NAME_RE = re.compile(r"^红蓝大对决-业务图_.+_(\d{8})\.png$")
+
+
+def _latest_redblue_guide_image() -> Path | None:
+    """红蓝歌会交付目录中日期最新的业务说明图。"""
+    try:
+        candidates = [
+            (match.group(1), path)
+            for path in REDBLUE_GUIDE_DIR.iterdir()
+            if path.is_file() and (match := _GUIDE_NAME_RE.fullmatch(path.name))
+        ]
+    except OSError:
+        return None
+    if not candidates:
+        return None
+    return max(candidates, key=lambda item: (item[0], item[1].name))[1]
+
+
+@router.get("/guide-image")
+def get_redblue_guide_image(_=Depends(verify_redblue_password)):
+    """下载最新红蓝歌会业务说明图（仅登录后的红蓝台账页可用）。"""
+    path = _latest_redblue_guide_image()
+    if path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="最新业务说明图不存在，请联系管理员检查红蓝歌会交付目录",
+        )
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=path.name,
+        headers={"Cache-Control": "no-store"},
     )
 
 

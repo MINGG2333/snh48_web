@@ -58,8 +58,6 @@ def _load_fan_name_map() -> dict[str, Any]:
 # 按业务类别映射；"?" 弹窗展示，没有映射的类别显示"待添加"。
 REFERENCE_DIR = Path(cfg.BUSINESS_DATA_PATH).resolve().parent.parent / "移交包" / "嘉仪业务"
 BUSINESS_CHART_DIR = REFERENCE_DIR / "业务清单"
-# 红蓝歌会对外业务说明图（第一、二、三阶段通用）存放目录。
-REDBLUE_GUIDE_DIR = Path(cfg.BUSINESS_DATA_PATH).resolve().parent.parent / "红蓝歌会" / "交付"
 REFERENCE_IMAGES = {
     "暗账": ["总选暗账业务说明.jpg", "总选暗账业务名单.jpg"],
     "计分奖励": ["总选明账业务说明.jpg"],
@@ -307,41 +305,6 @@ def get_latest_business_chart(_=Depends(verify_business_password)):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="最新业务图不存在，请先生成业务统计图",
-        )
-    return FileResponse(
-        path,
-        media_type="image/png",
-        filename=path.name,
-        headers={"Cache-Control": "no-store"},
-    )
-
-
-_GUIDE_NAME_RE = re.compile(r"^红蓝大对决-业务图_.+_(\d{8})\.png$")
-
-
-def _latest_redblue_guide_image() -> Path | None:
-    """红蓝歌会交付目录中日期最新的业务说明图。"""
-    try:
-        candidates = [
-            (match.group(1), path)
-            for path in REDBLUE_GUIDE_DIR.iterdir()
-            if path.is_file() and (match := _GUIDE_NAME_RE.fullmatch(path.name))
-        ]
-    except OSError:
-        return None
-    if not candidates:
-        return None
-    return max(candidates, key=lambda item: (item[0], item[1].name))[1]
-
-
-@router.get("/latest-guide-image")
-def get_latest_redblue_guide_image(_=Depends(verify_business_password)):
-    """下载最新红蓝歌会业务说明图（仅内部业务页可用）。"""
-    path = _latest_redblue_guide_image()
-    if path is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="最新业务说明图不存在，请联系管理员检查腾讯云红蓝歌会交付目录",
         )
     return FileResponse(
         path,

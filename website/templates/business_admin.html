@@ -106,7 +106,7 @@
     }
     .title h1 { font-size: 21px; font-weight: 760; }
     .title p { color: var(--muted); font-size: 13px; margin-top: 3px; }
-    .topbar-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--muted); }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
 
     .btn {
       min-height: 34px;
@@ -415,8 +415,7 @@
           <a class="btn" href="/business/redblue2026" style="display:inline-flex;align-items:center;text-decoration:none;">红蓝计分台账 2026</a>
           <a class="btn" href="/weidian-orders" style="display:inline-flex;align-items:center;text-decoration:none;">微店订单管理</a>
           <span id="updatedAt">更新于：-</span>
-          <button class="btn primary" id="downloadGuideBtn" type="button" title="下载红蓝歌会最新业务说明图（第一、二、三阶段通用）">下载业务说明图</button>
-          <button class="btn" id="downloadChartBtn" type="button" title="下载业务清单目录中日期最新的业务统计总表">下载业务统计图</button>
+          <button class="btn primary" id="downloadChartBtn" type="button">下载最新业务图</button>
           <button class="btn" id="reloadBtn" type="button">重新加载</button>
         </div>
       </div>
@@ -1383,13 +1382,14 @@
         }
       });
 
-      async function downloadBusinessImage(button, endpoint, fallbackName) {
-        if (button.disabled) return;
-        var originalText = button.textContent;
-        button.disabled = true;
-        button.textContent = "正在准备…";
+      var downloadChartBtn = document.getElementById("downloadChartBtn");
+      downloadChartBtn.addEventListener("click", async function () {
+        if (downloadChartBtn.disabled) return;
+        var originalText = downloadChartBtn.textContent;
+        downloadChartBtn.disabled = true;
+        downloadChartBtn.textContent = "正在准备…";
         try {
-          var resp = await fetch(endpoint, {
+          var resp = await fetch("/api/business/latest-chart", {
             headers: { "X-Business-Admin-Password": password },
             cache: "no-store"
           });
@@ -1399,7 +1399,7 @@
           }
           if (!resp.ok) throw new Error(await readError(resp) || "下载失败");
           var blob = await resp.blob();
-          var filename = filenameFromDisposition(resp.headers.get("Content-Disposition")) || fallbackName;
+          var filename = filenameFromDisposition(resp.headers.get("Content-Disposition"));
           var url = URL.createObjectURL(blob);
           var link = document.createElement("a");
           link.href = url;
@@ -1408,23 +1408,13 @@
           link.click();
           link.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-          button.textContent = "已开始下载";
+          downloadChartBtn.textContent = "已开始下载";
         } catch (error) {
-          alert(error.message || "下载失败");
+          alert(error.message || "最新业务图下载失败");
         } finally {
-          button.disabled = false;
-          setTimeout(function () { button.textContent = originalText; }, 1800);
+          downloadChartBtn.disabled = false;
+          setTimeout(function () { downloadChartBtn.textContent = originalText; }, 1800);
         }
-      }
-
-      var downloadGuideBtn = document.getElementById("downloadGuideBtn");
-      downloadGuideBtn.addEventListener("click", function () {
-        downloadBusinessImage(downloadGuideBtn, "/api/business/latest-guide-image", "红蓝大对决-业务图_最新.png");
-      });
-
-      var downloadChartBtn = document.getElementById("downloadChartBtn");
-      downloadChartBtn.addEventListener("click", function () {
-        downloadBusinessImage(downloadChartBtn, "/api/business/latest-chart", "业务统计总表_最新.png");
       });
 
       var reloadBtn = document.getElementById("reloadBtn");

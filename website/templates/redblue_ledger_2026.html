@@ -256,6 +256,7 @@
         <button class="btn" id="refreshBtn">刷新</button>
         <button class="btn" id="exportEntriesBtn" title="选择是否包含单价列和补贴时间线后导出">导出按条目</button>
         <button class="btn" id="exportSelectedNicknamesBtn" title="查看并复制当前勾选条目的昵称，按条目顺序，每行一个，不去重">查看选中昵称</button>
+        <button class="btn" id="downloadGuideBtn" type="button" title="下载最新红蓝歌会业务说明图（第一、二、三阶段通用）">下载业务说明图</button>
         <button class="btn" id="logoutBtn">退出</button>
       </div>
     </div>
@@ -732,6 +733,51 @@
       throw new Error(publicError(body.detail, "请求失败，请稍后重试"));
     }
     return response.json();
+  }
+
+  function filenameFromDisposition(value) {
+    var fallback = "红蓝大对决-业务图_最新.png";
+    if (!value) return fallback;
+    var utf8 = /filename\*=UTF-8''([^;]+)/i.exec(value);
+    if (utf8) {
+      try { return decodeURIComponent(utf8[1]); } catch (error) { /* ignore */ }
+    }
+    var plain = /filename="?([^";]+)"?/i.exec(value);
+    return plain ? plain[1] : fallback;
+  }
+
+  async function downloadGuideImage() {
+    var button = $("downloadGuideBtn");
+    if (button.disabled) return;
+    var originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = "下载中…";
+    try {
+      var response = await fetch("/api/redblue/guide-image", {credentials: "same-origin", cache: "no-store"});
+      if (response.status === 401 || response.status === 403) {
+        showLogin("登录已失效，请重新输入密码");
+        return;
+      }
+      if (!response.ok) {
+        var body = await response.json().catch(function () { return {}; });
+        throw new Error(publicError(body.detail, "下载失败，请稍后重试"));
+      }
+      var blob = await response.blob();
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = filenameFromDisposition(response.headers.get("Content-Disposition"));
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      showToast("已开始下载业务说明图");
+    } catch (error) {
+      showToast(error.message || "下载失败", true);
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
   }
 
   function renderPriceFilter() {
@@ -3565,6 +3611,7 @@
     $("exportEntriesBtn").addEventListener("click", openExportEntriesModal);
     $("exportEntriesConfirmBtn").addEventListener("click", confirmExportEntries);
     $("exportSelectedNicknamesBtn").addEventListener("click", openNicknameModal);
+    $("downloadGuideBtn").addEventListener("click", downloadGuideImage);
     $("copyNicknamesBtn").addEventListener("click", copyNicknames);
     $("addManualBtn").addEventListener("click", function () { openEntryModal(null, "manual"); });
     $("addWeidianManualBtn").addEventListener("click", function () { openEntryModal(null, "association_manual"); });

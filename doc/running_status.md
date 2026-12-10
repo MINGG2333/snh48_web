@@ -1,12 +1,13 @@
 # /home/snh48_web 后台运行与同步状态
 
-## 2026-12-11 业务管理页新增“下载业务说明图”（双端代码）
+## 2026-12-11 红蓝计分台账页新增“下载业务说明图”（双端）
 
-- 需求：业务管理页提供最新红蓝歌会业务说明图下载，第二、三阶段延续第一阶段业务，图片使用 2026-12-10 的“第一、二、三阶段通用”版。
-- 实现：`business_admin.html` 顶部新增“下载业务说明图”按钮；原“下载最新业务图”改名“下载业务统计图”以区分用途；顶栏按钮在窄屏自动换行。新增 `GET /api/business/latest-guide-image`，复用 `X-Business-Admin-Password` 鉴权，从 fan-hub `private_handover/红蓝歌会/交付/` 选取文件名日期最新的 `红蓝大对决-业务图_*_YYYYMMDD.png`，以 `Content-Disposition: attachment` 返回 PNG，`Cache-Control: no-store`。
-- 资源：`红蓝大对决-业务图_第一至三阶段通用_20261210.png` 已复制到腾讯云和阿里云同名交付目录；旧 2026-10-30 图保留，按日期排序不会被选中。
-- 验证：腾讯云 `/business` 页面含两个下载按钮；登录后接口返回 `200 image/png`、1,133,219 字节、PNG 头有效，文件名 `红蓝大对决-业务图_第一至三阶段通用_20261210.png`；页面内联 JS `node --check` 通过。阿里云业务页仍 302 到 `https://cjy.plus/business-admin`，接口按既有策略返回 409，不提供本地业务数据。
-- 部署：网站 `f5b87c8`；腾讯云 `snh48-web` PID `1475623`，阿里云 `snh48-aliyun` PID `2353907`。未新增常驻服务或 timer。
+- 需求：在 `Red Blue 2026`（`/business/redblue2026`）页面提供最新红蓝歌会业务说明图下载，第二、三阶段延续第一阶段业务，图片使用 2026-12-10 的“第一、二、三阶段通用”版。
+- 实现：`redblue_ledger_2026.html` 顶部新增“下载业务说明图”按钮；新增 `GET /api/redblue/guide-image`，复用红蓝台账登录 Cookie 鉴权，从 fan-hub `private_handover/红蓝歌会/交付/` 选取文件名日期最新的 `红蓝大对决-业务图_*_YYYYMMDD.png`，以 `Content-Disposition: attachment` 返回 PNG，`Cache-Control: no-store`。
+- 资源：`红蓝大对决-业务图_第一至三阶段通用_20261210.png` 已在腾讯云和阿里云同名交付目录；旧 2026-10-30 图保留，按日期排序不会被选中。
+- 验证：腾讯云和阿里云红蓝台账页登录后接口返回 `200 image/png`、1,133,219 字节、PNG 头有效，下载文件名为 `红蓝大对决-业务图_第一至三阶段通用_20261210.png`；未登录返回 `401`；页面内联 JS `node --check` 通过；390px 窄屏顶栏可正常换行。
+- 部署：网站代码 `f5b87c8`（本功能）加文档提交；腾讯云 `snh48-web` PID `1475623`，阿里云 `snh48-aliyun` PID `2353907`。未新增常驻服务或 timer。
+- 说明：先前误加到 `/business` 的临时“下载业务说明图”按钮与 `/api/business/latest-guide-image` 已撤回，业务管理页恢复原“下载最新业务图”按钮。
 
 ## 2026-12-08 行程发布台“我发送的消息”跨节点补齐（双端）
 
