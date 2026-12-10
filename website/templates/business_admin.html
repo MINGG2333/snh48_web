@@ -415,6 +415,7 @@
           <a class="btn" href="/business/redblue2026" style="display:inline-flex;align-items:center;text-decoration:none;">红蓝计分台账 2026</a>
           <a class="btn" href="/weidian-orders" style="display:inline-flex;align-items:center;text-decoration:none;">微店订单管理</a>
           <span id="updatedAt">更新于：-</span>
+          <button class="btn primary" id="downloadChartBtn" type="button">下载最新业务图</button>
           <button class="btn" id="reloadBtn" type="button">重新加载</button>
         </div>
       </div>
@@ -530,6 +531,17 @@
           if (body && body.detail) return String(body.detail);
         } catch (e) { /* ignore */ }
         return "";
+      }
+
+      function filenameFromDisposition(value) {
+        var fallback = "业务统计总表_最新.png";
+        if (!value) return fallback;
+        var utf8 = /filename\*=UTF-8''([^;]+)/i.exec(value);
+        if (utf8) {
+          try { return decodeURIComponent(utf8[1]); } catch (e) { /* ignore */ }
+        }
+        var plain = /filename="?([^";]+)"?/i.exec(value);
+        return plain ? plain[1] : fallback;
       }
 
       async function verifyLoginPassword() {
@@ -1367,6 +1379,41 @@
           statusEl.textContent = error.message || "添加失败，请重试";
         } finally {
           submit.disabled = false;
+        }
+      });
+
+      var downloadChartBtn = document.getElementById("downloadChartBtn");
+      downloadChartBtn.addEventListener("click", async function () {
+        if (downloadChartBtn.disabled) return;
+        var originalText = downloadChartBtn.textContent;
+        downloadChartBtn.disabled = true;
+        downloadChartBtn.textContent = "正在准备…";
+        try {
+          var resp = await fetch("/api/business/latest-chart", {
+            headers: { "X-Business-Admin-Password": password },
+            cache: "no-store"
+          });
+          if (resp.status === 401 || resp.status === 403) {
+            resetLoginForPassword("密码已失效，请重新输入");
+            return;
+          }
+          if (!resp.ok) throw new Error(await readError(resp) || "下载失败");
+          var blob = await resp.blob();
+          var filename = filenameFromDisposition(resp.headers.get("Content-Disposition"));
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+          downloadChartBtn.textContent = "已开始下载";
+        } catch (error) {
+          alert(error.message || "最新业务图下载失败");
+        } finally {
+          downloadChartBtn.disabled = false;
+          setTimeout(function () { downloadChartBtn.textContent = originalText; }, 1800);
         }
       });
 

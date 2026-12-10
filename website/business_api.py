@@ -55,6 +55,7 @@ def _load_fan_name_map() -> dict[str, Any]:
 # 业务说明参考图：存放在业务数据旁的移交包目录（本地私有，不进 Git、不上阿里云）。
 # 按业务类别映射；"?" 弹窗展示，没有映射的类别显示"待添加"。
 REFERENCE_DIR = Path(cfg.BUSINESS_DATA_PATH).resolve().parent.parent / "移交包" / "嘉仪业务"
+BUSINESS_CHART_DIR = REFERENCE_DIR / "业务清单"
 REFERENCE_IMAGES = {
     "暗账": ["总选暗账业务说明.jpg", "总选暗账业务名单.jpg"],
     "计分奖励": ["总选明账业务说明.jpg"],
@@ -253,6 +254,41 @@ def get_reference_image(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="说明图文件不存在")
     media_type = _REF_MEDIA_TYPES.get(path.suffix.lower(), "application/octet-stream")
     return FileResponse(path, media_type=media_type)
+
+
+_CHART_NAME_RE = re.compile(r"^业务统计总表_(\d{8})\.png$")
+
+
+def _latest_business_chart() -> Path | None:
+    """业务清单目录中日期最新的业务统计图。"""
+    try:
+        candidates = [
+            path
+            for path in BUSINESS_CHART_DIR.iterdir()
+            if path.is_file() and _CHART_NAME_RE.fullmatch(path.name)
+        ]
+    except OSError:
+        return None
+    if not candidates:
+        return None
+    return max(candidates, key=lambda path: path.name)
+
+
+@router.get("/latest-chart")
+def get_latest_business_chart(_=Depends(verify_business_password)):
+    """下载最新业务统计图（仅内部业务页可用）。"""
+    path = _latest_business_chart()
+    if path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="最新业务图不存在，请先生成业务统计图",
+        )
+    return FileResponse(
+        path,
+        media_type="image/png",
+        filename=path.name,
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.post("/upload-image")
