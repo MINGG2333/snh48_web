@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import pwd
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -77,8 +78,10 @@ def main() -> int:
             raise SharedStateError("business chart render only runs on the authoritative node")
         job_id = str(payload.get("job_id") or "")
         date = str(payload.get("date") or "")
-        if not job_id or not date:
-            raise SharedStateError("business chart request is incomplete")
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", job_id):
+            raise SharedStateError("invalid business chart job id")
+        if not re.fullmatch(r"\d{8}", date):
+            raise SharedStateError("invalid business chart date")
         jobs_dir = Path(cfg.BUSINESS_DATA_PATH).resolve().parent / "business_chart_jobs"
         pending = jobs_dir / "pending"
         pending.mkdir(parents=True, exist_ok=True)
