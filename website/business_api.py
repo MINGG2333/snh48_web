@@ -515,21 +515,27 @@ def _normalise_analysis(
     )
     if needs_manual_review and not manual_review_reason and conversion_cases:
         manual_review_reason = "存在换单/兑换或无法核对的礼物订单，需应援会人工确认"
-    return {
+    def relabel(value: str) -> str:
+        return value.replace("饭头", "应援会")
+    for participant in participants:
+        participant["note"] = relabel(participant["note"])
+    for case in conversion_cases:
+        case["note"] = relabel(case["note"])
+    result = {
         "business_detected": bool(parsed.get("business_detected", bool(title or participants))),
-        "title": title,
-        "summary": summary,
-        "rule": rule,
-        "price": price,
+        "title": relabel(title),
+        "summary": relabel(summary),
+        "rule": relabel(rule),
+        "price": relabel(price),
         "start_time": _clean_text(parsed.get("start_time"), 40),
         "end_time": _clean_text(parsed.get("end_time"), 40),
         "delivery_type": delivery,
         "participants": participants,
         "conversion_cases": conversion_cases,
-        "warnings": list(dict.fromkeys(warnings)),
+        "warnings": [relabel(item) for item in dict.fromkeys(warnings)],
         "confidence": _clean_text(parsed.get("confidence"), 20).lower() or "medium",
         "needs_manual_review": needs_manual_review,
-        "manual_review_reason": manual_review_reason,
+        "manual_review_reason": relabel(manual_review_reason),
         "range": {
             "start": start.strftime("%Y-%m-%d %H:%M:%S"),
             "end": end.strftime("%Y-%m-%d %H:%M:%S"),
@@ -537,6 +543,7 @@ def _normalise_analysis(
         "gift_orders": gifts,
         "message_count": message_count,
     }
+    return result
 
 
 @router.post("/analyze")
