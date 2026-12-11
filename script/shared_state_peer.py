@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import json
+import os
+import pwd
 import subprocess
 import sys
 from pathlib import Path
@@ -70,6 +72,40 @@ def main() -> int:
             operation_id=operation_id,
             origin=origin,
         )
+    elif command == "business-chart-request":
+        if cfg.SHARED_STATE_SYNC_ENABLED and not cfg.SHARED_STATE_IS_PRIMARY:
+            raise SharedStateError("business chart render only runs on the authoritative node")
+        job_id = str(payload.get("job_id") or "")
+        date = str(payload.get("date") or "")
+        if not job_id or not date:
+            raise SharedStateError("business chart request is incomplete")
+        jobs_dir = Path(cfg.BUSINESS_DATA_PATH).resolve().parent / "business_chart_jobs"
+        pending = jobs_dir / "pending"
+        pending.mkdir(parents=True, exist_ok=True)
+        try:
+            account = pwd.getpwnam("snh48-web")
+            os.chown(pending, account.pw_uid, account.pw_gid)
+            os.chmod(pending, 0o775)
+        except (KeyError, OSError):
+            pass
+        target = pending / f"{job_id}.json"
+        tmp = target.with_name(target.name + ".tmp")
+        tmp.write_text(
+            json.dumps(
+                {
+                    "job_id": job_id,
+                    "date": date,
+                    "requested_at": str(payload.get("requested_at") or ""),
+                    "requested_by": str(payload.get("requested_by") or ""),
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        os.replace(tmp, target)
+        response = {"ok": True, "job_id": job_id}
     elif command == "inbox-put":
         event = payload.get("event")
         installed = install_event(event)

@@ -438,6 +438,8 @@
     .analysis-merge { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 14px 0; }
     .analysis-merge label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12px; }
     .analysis-merge .grow { flex: 1 1 220px; }
+    .analysis-merge .chart-choice { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
+    .analysis-merge .chart-choice input { min-height: auto; }
     .analysis-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
     .analysis-badge { display: inline-block; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 0 6px; font-size: 10px; margin-left: 6px; }
 
@@ -565,6 +567,7 @@
           <label>类别标签
             <input id="analysisCategory" maxlength="80" value="AI分析">
           </label>
+          <label class="chart-choice"><input type="checkbox" id="analysisUpdateChart" checked> 同时更新业务统计图</label>
         </div>
         <div class="analysis-section-title">识别到的订单 / 参与者</div>
         <div class="analysis-list" id="analysisParticipants"></div>
@@ -1672,6 +1675,10 @@
         analysisResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
 
+      function sleep(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); });
+      }
+
       async function runBusinessAnalysis() {
         var start = analysisStart.value;
         var end = analysisEnd.value;
@@ -1682,7 +1689,7 @@
         }
         var btn = document.getElementById("analysisRunBtn");
         btn.disabled = true;
-        analysisStatus.textContent = "AI 正在读取房间消息并分析，最长约 3 分钟…";
+        analysisStatus.textContent = "正在提交给 Agent 分析（OpenCode → Codex → Kimi）…";
         analysisStatus.className = "analysis-status";
         analysisResult.style.display = "none";
         try {
@@ -1698,18 +1705,44 @@
             resetLoginForPassword("密码已失效，请重新输入");
             return;
           }
-          if (!resp.ok) throw new Error(await readError(resp) || "分析失败");
+          if (!resp.ok) throw new Error(await readError(resp) || "分析任务提交失败");
           var body = await resp.json();
-          var analysis = body.analysis || {};
-          if (!analysis.business_detected) {
-            analysisStatus.textContent = "未识别到明确的新业务；请调整时间范围后重试。";
-            analysisStatus.className = "analysis-status error";
-            return;
+          var jobId = body.job_id;
+          if (!jobId) throw new Error("分析任务未返回 job_id");
+          analysisStatus.textContent = "Agent 已排队，" + (body.message_count || 0) + " 条消息 / " + (body.gift_count || 0) + " 条礼物记录；正在等待结果…";
+          for (var attempt = 0; attempt < 330; attempt += 1) {
+            await sleep(2000);
+            var poll = await fetch("/api/business/analyze/status?job_id=" + encodeURIComponent(jobId), {
+              headers: { "X-Business-Admin-Password": password },
+              cache: "no-store"
+            });
+            if (poll.status === 401 || poll.status === 403) {
+              resetLoginForPassword("密码已失效，请重新输入");
+              return;
+            }
+            if (!poll.ok) throw new Error(await readError(poll) || "Agent 分析失败");
+            var statusBody = await poll.json();
+            if (statusBody.status === "pending" || statusBody.status === "running") {
+              analysisStatus.textContent = "Agent 正在分析，已等待 " + (attempt + 1) * 2 + " 秒…";
+              continue;
+            }
+            if (statusBody.status === "done") {
+              var analysis = statusBody.analysis || {};
+              if (!analysis.business_detected) {
+                analysisStatus.textContent = "未识别到明确的新业务；请调整时间范围后重试。";
+                analysisStatus.className = "analysis-status error";
+                return;
+              }
+              renderAnalysisResult(analysis);
+              var backend = analysis.agent_backend ? "（" + analysis.agent_backend + "）" : "";
+              analysisStatus.textContent = "Agent 分析完成" + backend + "，请核对下方订单和特殊情况。";
+              analysisStatus.className = "analysis-status ok";
+              trackAdminEvent("ai_analysis", { action: "business_analyze", result: "success", backend: analysis.agent_backend || "" });
+              return;
+            }
+            throw new Error("未知的分析状态：" + statusBody.status);
           }
-          renderAnalysisResult(analysis);
-          analysisStatus.textContent = "分析完成，请核对下方订单和特殊情况。";
-          analysisStatus.className = "analysis-status ok";
-          trackAdminEvent("ai_analysis", { action: "business_analyze", result: "success" });
+          throw new Error("Agent 分析等待超时，请稍后重试或缩小时间范围");
         } catch (error) {
           analysisStatus.textContent = error.message || "分析失败，请稍后重试";
           analysisStatus.className = "analysis-status error";
@@ -1736,8 +1769,10 @@
         var sameType = tasks.filter(function (task) {
           return task.biz_type === bizType && task.status !== "已完成";
         }).length;
+        var updateChart = document.getElementById("analysisUpdateChart").checked;
         var warning = sameType ? "\n\n注意：业务页已有 " + sameType + " 条同名称的未完成业务。如果这次是之前业务的延续或换单，请不要重复新增，改为编辑原业务。" : "";
-        if (!confirm("将新增 " + participants.length + " 条业务到业务页，并请求更新业务统计图。确认？" + warning)) return;
+        var chartText = updateChart ? "并更新业务统计图" : "不更新业务统计图";
+        if (!confirm("将新增 " + participants.length + " 条业务到业务页，" + chartText + "。确认？" + warning)) return;
         analysisApplyBtn.disabled = true;
         analysisApplyStatus.textContent = "正在并入业务页…";
         analysisApplyStatus.className = "analysis-status";
@@ -1756,7 +1791,8 @@
               summary: currentAnalysis.summary || "",
               rule: currentAnalysis.rule || "",
               range: currentAnalysis.range || {},
-              participants: participants
+              participants: participants,
+              update_chart: updateChart
             })
           });
           if (resp.status === 401 || resp.status === 403) {
@@ -1768,7 +1804,7 @@
           var msg = body.duplicate
             ? "这批分析已经并入过，未重复新增。"
             : "已新增 " + (body.added_count || 0) + " 条业务；跳过换单 " + (body.skipped_conversions || 0) + " 条。";
-          msg += " " + (body.chart_message || "业务图更新已提交。");
+          msg += " " + (body.chart_message || (updateChart ? "业务图更新已提交。" : "未更新业务图。"));
           analysisApplyStatus.textContent = msg;
           analysisApplyStatus.className = "analysis-status ok";
           await loadData(false);

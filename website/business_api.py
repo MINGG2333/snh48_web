@@ -10,6 +10,7 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import os
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -21,7 +22,6 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 
 from website import config as cfg
-from website.llm_fallback import post_chat_completion
 from website.maintenance import ensure_writable
 from website.rate_limiter import check_admin_login_limit, get_client_ip
 from website.shared_runtime_state import (
@@ -29,6 +29,7 @@ from website.shared_runtime_state import (
     SharedStatePeerError,
     execute_mutation,
     load_document,
+    peer_command,
     register_mutator,
 )
 
@@ -46,6 +47,58 @@ ANALYSIS_MAX_TEXT_MESSAGES = 600
 ANALYSIS_MAX_GIFTS = 500
 ANALYSIS_MAX_KEYWORD_MESSAGES = 300
 AI_ANALYSIS_ID_RE = r"^[A-Za-z0-9][A-Za-z0-9._:-]{3,63}$"
+ANALYSIS_JOBS_DIR = Path(cfg.BUSINESS_DATA_PATH).resolve().parent / "business_analysis_jobs"
+CHART_JOBS_DIR = Path(cfg.BUSINESS_DATA_PATH).resolve().parent / "business_chart_jobs"
+
+
+def _analysis_job_path(status: str, job_id: str) -> Path:
+    return ANALYSIS_JOBS_DIR / status / f"{job_id}.json"
+
+
+def _write_analysis_job(status: str, payload: dict[str, Any]) -> None:
+    path = _analysis_job_path(status, str(payload["job_id"]))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(path.parent, 0o775)
+    except OSError:
+        pass
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _read_analysis_job(status: str, job_id: str) -> dict[str, Any] | None:
+    path = _analysis_job_path(status, job_id)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _write_chart_job(payload: dict[str, Any]) -> None:
+    path = CHART_JOBS_DIR / "pending" / f"{payload['job_id']}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(path.parent, 0o775)
+    except OSError:
+        pass
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _request_chart_render(*, job_id: str, date: str) -> None:
+    payload = {
+        "job_id": job_id,
+        "date": date,
+        "requested_at": _bj_now(),
+        "requested_by": "business-analyze-apply",
+    }
+    if cfg.SHARED_STATE_SYNC_ENABLED and not cfg.SHARED_STATE_IS_PRIMARY:
+        peer_command("business-chart-request", payload)
+        return
+    _write_chart_job(payload)
 
 # 粉丝"记录时昵称 → 最新昵称"映射，由 fan-hub scripts/data/build_fan_name_map.py
 # 定期从房间消息生成；文件缺失时静默跳过（显示原名）。
@@ -568,35 +621,81 @@ async def analyze_business(request: Request, _=Depends(verify_business_password)
         raise HTTPException(status_code=422, detail="该时间范围内没有房间消息")
     gifts = _analysis_gift_events(messages)
     prompt = _analysis_prompt_text(start, end, messages, gifts)
-    try:
-        response = await run_in_threadpool(
-            lambda: post_chat_completion(
-                "business-analysis",
-                [
-                    {
-                        "role": "system",
-                        "content": "你是陈嘉仪应援会内部业务分析助手，只输出严格 JSON。",
-                    },
-                    {"role": "user", "content": prompt},
-                ],
-                max_tokens=4096,
-                timeout=180,
-                thinking_disabled=True,
+    job_id = uuid.uuid4().hex[:16]
+    job = {
+        "job_id": job_id,
+        "status": "pending",
+        "created_at": _bj_now(),
+        "range": {
+            "start": start.strftime("%Y-%m-%d %H:%M:%S"),
+            "end": end.strftime("%Y-%m-%d %H:%M:%S"),
+        },
+        "gifts": gifts,
+        "message_count": len(messages),
+        "prompt": prompt,
+    }
+    _write_analysis_job("pending", job)
+    return {
+        "ok": True,
+        "status": "pending",
+        "job_id": job_id,
+        "range": job["range"],
+        "message_count": len(messages),
+        "gift_count": len(gifts),
+    }
+
+
+@router.get("/analyze/status")
+def analyze_status(
+    job_id: str = Query(..., max_length=64),
+    _=Depends(verify_business_password),
+):
+    """Poll the root Agent worker for a business-analysis job result."""
+    if not re.fullmatch(AI_ANALYSIS_ID_RE, job_id):
+        raise HTTPException(status_code=422, detail="无效的分析任务 ID")
+    failed = _read_analysis_job("failed", job_id)
+    if failed:
+        detail = _clean_text(failed.get("error"), 300) or "Agent 通道暂时不可用"
+        raise HTTPException(status_code=503, detail=f"Agent 分析失败：{detail}")
+    done = _read_analysis_job("done", job_id)
+    if done:
+        raw = str(done.get("raw") or "")
+        try:
+            parsed = _extract_json_object(raw)
+            range_value = done.get("range") if isinstance(done.get("range"), dict) else {}
+            start = _parse_analysis_bound(range_value.get("start"), _analysis_now())
+            end = _parse_analysis_bound(range_value.get("end"), _analysis_now())
+            analysis = _normalise_analysis(
+                parsed,
+                done.get("gifts") if isinstance(done.get("gifts"), list) else [],
+                start,
+                end,
+                int(done.get("message_count") or 0),
             )
-        )
-        content = response["choices"][0]["message"]["content"]
-        parsed = _extract_json_object(content)
-        analysis = _normalise_analysis(parsed, gifts, start, end, len(messages))
-    except HTTPException:
-        raise
-    except Exception as exc:  # noqa: BLE001 - return a clear user-facing error
-        logger.exception("business analysis failed")
-        raise HTTPException(
-            status_code=503,
-            detail="AI 分析暂时失败，请稍后重试；如持续失败请检查 OpenCode/DeepSeek 通道。",
-        ) from exc
-    analysis["analysis_id"] = uuid.uuid4().hex[:12]
-    return {"ok": True, "analysis": analysis}
+        except (ValueError, json.JSONDecodeError, TypeError, KeyError) as exc:
+            logger.exception("business analysis result parse failed")
+            raise HTTPException(
+                status_code=502,
+                detail="Agent 返回格式无法解析，请重试或缩短时间范围。",
+            ) from exc
+        analysis["analysis_id"] = job_id
+        analysis["agent_backend"] = _clean_text(done.get("backend"), 20)
+        return {
+            "ok": True,
+            "status": "done",
+            "job_id": job_id,
+            "analysis": analysis,
+        }
+    for state_name in ("pending", "running"):
+        job = _read_analysis_job(state_name, job_id)
+        if job:
+            return {
+                "ok": True,
+                "status": state_name,
+                "job_id": job_id,
+                "created_at": job.get("created_at", ""),
+            }
+    raise HTTPException(status_code=404, detail="分析任务不存在或已过期")
 
 
 def _analyze_apply_mutator(
@@ -642,6 +741,7 @@ async def apply_business_analysis(request: Request, _=Depends(verify_business_pa
     range_value = payload.get("range") if isinstance(payload.get("range"), dict) else {}
     range_start = _clean_text(range_value.get("start"), 40)
     range_end = _clean_text(range_value.get("end"), 40)
+    update_chart = bool(payload.get("update_chart"))
     raw_participants = payload.get("participants")
     if not isinstance(raw_participants, list) or not raw_participants:
         raise HTTPException(status_code=422, detail="没有可并入的订单")
@@ -712,14 +812,27 @@ async def apply_business_analysis(request: Request, _=Depends(verify_business_pa
         raise HTTPException(status_code=503, detail="业务数据保存失败，请稍后重试") from exc
     result = response.get("result") if isinstance(response.get("result"), dict) else {}
     added = result.get("added") or []
+    chart_requested = False
+    chart_message = "未更新业务图。"
+    if update_chart:
+        try:
+            _request_chart_render(
+                job_id=f"chart-{uuid.uuid4().hex[:12]}",
+                date=datetime.now(BJ_TZ).strftime("%Y%m%d"),
+            )
+            chart_requested = True
+            chart_message = "业务图更新已提交，约 1 分钟后可在页面顶部下载最新业务图。"
+        except Exception as exc:  # noqa: BLE001 - task addition already succeeded
+            logger.exception("business chart request failed")
+            chart_message = "业务已并入，但业务图更新请求失败；请稍后在腾讯云手动重绘。"
     return {
         "ok": True,
         "added_count": len(added),
         "added": added,
         "duplicate": bool(result.get("duplicate")),
         "skipped_conversions": skipped_conversions,
-        "chart_update_requested": True,
-        "chart_message": "业务图更新已提交，约 1 分钟后可在页面顶部下载最新业务图。",
+        "chart_update_requested": chart_requested,
+        "chart_message": chart_message,
     }
 
 
