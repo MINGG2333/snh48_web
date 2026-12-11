@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pathlib import Path
 
@@ -562,24 +563,26 @@ async def analyze_business(request: Request, _=Depends(verify_business_password)
         raise HTTPException(status_code=422, detail="结束时间必须晚于开始时间")
     if end - start > timedelta(days=ANALYSIS_MAX_DAYS):
         raise HTTPException(status_code=422, detail=f"时间范围不能超过 {ANALYSIS_MAX_DAYS} 天")
-    messages = _collect_analysis_messages(start, end)
+    messages = await run_in_threadpool(_collect_analysis_messages, start, end)
     if not messages:
         raise HTTPException(status_code=422, detail="该时间范围内没有房间消息")
     gifts = _analysis_gift_events(messages)
     prompt = _analysis_prompt_text(start, end, messages, gifts)
     try:
-        response = post_chat_completion(
-            "business-analysis",
-            [
-                {
-                    "role": "system",
-                    "content": "你是陈嘉仪应援会内部业务分析助手，只输出严格 JSON。",
-                },
-                {"role": "user", "content": prompt},
-            ],
-            max_tokens=4096,
-            timeout=180,
-            thinking_disabled=True,
+        response = await run_in_threadpool(
+            lambda: post_chat_completion(
+                "business-analysis",
+                [
+                    {
+                        "role": "system",
+                        "content": "你是陈嘉仪应援会内部业务分析助手，只输出严格 JSON。",
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                max_tokens=4096,
+                timeout=180,
+                thinking_disabled=True,
+            )
         )
         content = response["choices"][0]["message"]["content"]
         parsed = _extract_json_object(content)
