@@ -381,6 +381,66 @@
     }
     .detail-pop .upload-btn:hover { color: var(--text); border-color: var(--text); }
 
+    .btn.ai { border-color: var(--gold); color: var(--gold); }
+    .btn.ai:hover { background: var(--gold); color: var(--ink); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.68);
+    }
+    .analysis-card {
+      width: min(980px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+    }
+    .analysis-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .analysis-head h2 { font-size: 19px; }
+    .analysis-head p { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .analysis-close { border: 0; background: transparent; color: var(--muted); font-size: 24px; line-height: 1; }
+    .analysis-close:hover { color: var(--text); }
+    .analysis-config, .analysis-result { border-top: 1px solid var(--line); padding-top: 14px; }
+    .analysis-range { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+    .analysis-range label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12px; }
+    .analysis-range input, .analysis-merge select, .analysis-merge input {
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--ink);
+      color: var(--text);
+      padding: 0 10px;
+    }
+    .analysis-status { margin-top: 10px; color: var(--muted); font-size: 13px; min-height: 18px; }
+    .analysis-status.error { color: var(--red); }
+    .analysis-status.ok { color: var(--green); }
+    .analysis-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
+    .analysis-kpi .item { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--panel-2); }
+    .analysis-kpi .label { color: var(--muted); font-size: 11px; }
+    .analysis-kpi .value { font-size: 18px; font-weight: 700; margin-top: 3px; }
+    .analysis-section-title { font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+    .analysis-list { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .analysis-row { display: grid; grid-template-columns: 1.3fr 0.8fr 1.4fr 0.8fr; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .analysis-row:last-child { border-bottom: 0; }
+    .analysis-row.head { background: var(--panel-2); color: var(--muted); font-size: 12px; }
+    .analysis-row .muted { color: var(--muted); }
+    .analysis-warning { border: 1px solid rgba(240, 184, 75, 0.5); background: rgba(240, 184, 75, 0.08); border-radius: 8px; padding: 10px 12px; margin-top: 10px; color: var(--gold); font-size: 13px; }
+    .analysis-warning ul { margin: 6px 0 0 18px; }
+    .analysis-merge { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 14px 0; }
+    .analysis-merge label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12px; }
+    .analysis-merge .grow { flex: 1 1 220px; }
+    .analysis-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .analysis-badge { display: inline-block; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 0 6px; font-size: 10px; margin-left: 6px; }
+
     .empty-state { color: var(--muted); text-align: center; padding: 40px 0; font-size: 14px; }
 
     @media (max-width: 900px) {
@@ -415,6 +475,7 @@
           <a class="btn" href="/business/redblue2026" style="display:inline-flex;align-items:center;text-decoration:none;">红蓝计分台账 2026</a>
           <a class="btn" href="/weidian-orders" style="display:inline-flex;align-items:center;text-decoration:none;">微店订单管理</a>
           <span id="updatedAt">更新于：-</span>
+          <button class="btn ai" id="aiAnalyzeBtn" type="button">AI 分析新业务</button>
           <button class="btn primary" id="downloadChartBtn" type="button">下载最新业务图</button>
           <button class="btn" id="reloadBtn" type="button">重新加载</button>
         </div>
@@ -468,6 +529,55 @@
   </div>
 
   <div class="detail-pop" id="detailPop" style="display:none"></div>
+
+  <div class="modal-backdrop" id="analysisModal" style="display:none">
+    <div class="analysis-card">
+      <div class="analysis-head">
+        <div>
+          <h2>AI 分析新业务</h2>
+          <p>默认分析今天 00:00 到现在；选中时间范围的房间消息会发送给 AI 通道，仅用于本次业务识别。</p>
+        </div>
+        <button class="analysis-close" id="analysisCloseBtn" type="button" aria-label="关闭">×</button>
+      </div>
+
+      <div class="analysis-config" id="analysisConfig">
+        <div class="analysis-range">
+          <label>开始时间<input type="datetime-local" id="analysisStart"></label>
+          <label>结束时间<input type="datetime-local" id="analysisEnd"></label>
+        </div>
+        <button class="btn primary" id="analysisRunBtn" type="button">确认分析</button>
+        <div class="analysis-status" id="analysisStatus"></div>
+      </div>
+
+      <div class="analysis-result" id="analysisResult" style="display:none">
+        <div id="analysisSummary"></div>
+        <div id="analysisWarnings"></div>
+        <div class="analysis-merge">
+          <label>并入类型
+            <select id="analysisDelivery">
+              <option value="virtual">线上 / 虚拟</option>
+              <option value="physical">实体 / 线下</option>
+            </select>
+          </label>
+          <label class="grow">业务名称
+            <input id="analysisBizType" maxlength="80" placeholder="如：限时 ID 署名">
+          </label>
+          <label>类别标签
+            <input id="analysisCategory" maxlength="80" value="AI分析">
+          </label>
+        </div>
+        <div class="analysis-section-title">识别到的订单 / 参与者</div>
+        <div class="analysis-list" id="analysisParticipants"></div>
+        <div class="analysis-section-title">礼物记录（用于核对）</div>
+        <div class="analysis-list" id="analysisGiftOrders"></div>
+        <div class="analysis-actions">
+          <button class="btn primary" id="analysisApplyBtn" type="button">并入业务页并更新业务图</button>
+          <button class="btn" id="analysisCancelBtn" type="button">取消</button>
+        </div>
+        <div class="analysis-status" id="analysisApplyStatus"></div>
+      </div>
+    </div>
+  </div>
 
   <script src="/static/js/tracker.js?v={{ static_version('js/tracker.js') }}"></script>
   <script>
@@ -669,15 +779,32 @@
       ];
 
       function groupTypes(types) {
-        var pick = function (order) {
-          return order.filter(function (t) { return types.indexOf(t) >= 0; });
+        var deliveryByType = {};
+        tasks.forEach(function (task) {
+          if (task.biz_type && task.delivery_type) deliveryByType[task.biz_type] = task.delivery_type;
+        });
+        var classify = function (type) {
+          if (deliveryByType[type] === "physical") return "physical";
+          if (deliveryByType[type] === "virtual") return "virtual";
+          if (PHYSICAL_ORDER.indexOf(type) >= 0) return "physical";
+          if (ONLINE_ORDER.indexOf(type) >= 0) return "virtual";
+          return "other";
         };
-        var physical = pick(PHYSICAL_ORDER);
-        var online = pick(ONLINE_ORDER);
-        var other = types.filter(function (t) {
-          return PHYSICAL_ORDER.indexOf(t) < 0 && ONLINE_ORDER.indexOf(t) < 0;
-        }).sort();
-        return [["实体", physical], ["虚拟", online], ["其他", other]].filter(function (g) { return g[1].length; });
+        var groups = { physical: [], virtual: [], other: [] };
+        types.forEach(function (type) { groups[classify(type)].push(type); });
+        var orderIndex = function (order, type) {
+          var index = order.indexOf(type);
+          return index < 0 ? 999 : index;
+        };
+        groups.physical.sort(function (a, b) {
+          return orderIndex(PHYSICAL_ORDER, a) - orderIndex(PHYSICAL_ORDER, b) || a.localeCompare(b);
+        });
+        groups.virtual.sort(function (a, b) {
+          return orderIndex(ONLINE_ORDER, a) - orderIndex(ONLINE_ORDER, b) || a.localeCompare(b);
+        });
+        groups.other.sort();
+        return [["实体", groups.physical], ["虚拟", groups.virtual], ["其他", groups.other]]
+          .filter(function (group) { return group[1].length; });
       }
 
       function renderBizChips() {
@@ -963,6 +1090,20 @@
             badge.textContent = task.category;
             biz.appendChild(badge);
           }
+        }
+        if (task.delivery_type) {
+          var deliveryBadge = document.createElement("span");
+          deliveryBadge.className = "badge";
+          deliveryBadge.textContent = task.delivery_type === "physical" ? "实体" : "虚拟";
+          deliveryBadge.title = task.delivery_type === "physical" ? "实体/线下业务" : "线上/虚拟业务";
+          biz.appendChild(deliveryBadge);
+        }
+        if (task.ai_analysis_id) {
+          var aiBadge = document.createElement("span");
+          aiBadge.className = "badge";
+          aiBadge.textContent = "AI";
+          aiBadge.title = "由 AI 辅助分析并入";
+          biz.appendChild(aiBadge);
         }
         if (task.source_section) {
           tagsOf(task).forEach(function (tag) {
@@ -1415,6 +1556,233 @@
           downloadChartBtn.disabled = false;
           setTimeout(function () { downloadChartBtn.textContent = originalText; }, 1800);
         }
+      });
+
+      var analysisModal = document.getElementById("analysisModal");
+      var analysisStart = document.getElementById("analysisStart");
+      var analysisEnd = document.getElementById("analysisEnd");
+      var analysisStatus = document.getElementById("analysisStatus");
+      var analysisResult = document.getElementById("analysisResult");
+      var analysisSummary = document.getElementById("analysisSummary");
+      var analysisWarnings = document.getElementById("analysisWarnings");
+      var analysisParticipants = document.getElementById("analysisParticipants");
+      var analysisGiftOrders = document.getElementById("analysisGiftOrders");
+      var analysisApplyBtn = document.getElementById("analysisApplyBtn");
+      var analysisApplyStatus = document.getElementById("analysisApplyStatus");
+      var currentAnalysis = null;
+
+      function escapeHtml(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      function toLocalInputValue(date) {
+        var pad = function (n) { return String(n).padStart(2, "0"); };
+        return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
+          "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
+      }
+
+      function openAnalysisModal() {
+        var now = new Date();
+        var start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+        if (!analysisStart.value) analysisStart.value = toLocalInputValue(start);
+        if (!analysisEnd.value) analysisEnd.value = toLocalInputValue(now);
+        analysisModal.style.display = "flex";
+        analysisStatus.textContent = "";
+        analysisStatus.className = "analysis-status";
+        analysisApplyStatus.textContent = "";
+      }
+
+      function closeAnalysisModal() {
+        analysisModal.style.display = "none";
+      }
+
+      function sourceLabel(source) {
+        if (source === "gift") return "礼物下单";
+        if (source === "conversion") return "换单/兑换";
+        return "手动/报名";
+      }
+
+      function renderAnalysisResult(analysis) {
+        currentAnalysis = analysis;
+        var participants = Array.isArray(analysis.participants) ? analysis.participants : [];
+        var direct = participants.filter(function (p) { return p.source !== "conversion"; });
+        var conversions = Array.isArray(analysis.conversion_cases) ? analysis.conversion_cases : [];
+        var warnings = Array.isArray(analysis.warnings) ? analysis.warnings : [];
+        var giftOrders = Array.isArray(analysis.gift_orders) ? analysis.gift_orders : [];
+
+        analysisSummary.innerHTML =
+          '<div class="analysis-kpi">' +
+            '<div class="item"><div class="label">识别业务</div><div class="value">' + escapeHtml(analysis.title || "未命名") + '</div></div>' +
+            '<div class="item"><div class="label">直接订单</div><div class="value">' + direct.length + '</div></div>' +
+            '<div class="item"><div class="label">换单/兑换</div><div class="value">' + (conversions.length || participants.filter(function (p) { return p.source === "conversion"; }).length) + '</div></div>' +
+            '<div class="item"><div class="label">置信度</div><div class="value">' + escapeHtml(analysis.confidence || "medium") + '</div></div>' +
+          '</div>' +
+          '<div class="analysis-section-title">规则 / 摘要</div>' +
+          '<div class="analysis-warning" style="color:var(--text);border-color:var(--line);background:var(--panel-2)">' +
+            '<div>' + escapeHtml(analysis.summary || "无摘要") + '</div>' +
+            (analysis.rule ? '<div style="margin-top:6px">规则：' + escapeHtml(analysis.rule) + '</div>' : '') +
+            (analysis.price ? '<div style="margin-top:4px">价格：' + escapeHtml(analysis.price) + '</div>' : '') +
+            '<div style="margin-top:6px;color:var(--muted)">范围：' + escapeHtml((analysis.range || {}).start || "") + ' ~ ' + escapeHtml((analysis.range || {}).end || "") + '；消息 ' + Number(analysis.message_count || 0) + ' 条</div>' +
+          '</div>';
+
+        var warningHtml = "";
+        if (conversions.length) {
+          warningHtml += '<div class="analysis-warning"><strong>检测到换单/兑换，需手动处理</strong><ul>' +
+            conversions.map(function (c) {
+              return '<li>' + escapeHtml(c.fan_name) + (c.original_business ? '：原业务「' + escapeHtml(c.original_business) + '」' : '') + (c.note ? '；' + escapeHtml(c.note) : '') + '</li>';
+            }).join("") +
+            '</ul><div style="margin-top:6px">这些不会自动新增。请到原业务行把业务类型/备注改为本次业务；如需保留原业务，请手动编辑而不是重复新增。</div></div>';
+        }
+        if (warnings.length) {
+          warningHtml += '<div class="analysis-warning"><strong>需核对</strong><ul>' +
+            warnings.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join("") +
+            '</ul></div>';
+        }
+        if (analysis.needs_manual_review && analysis.manual_review_reason) {
+          warningHtml += '<div class="analysis-warning">人工复核：' + escapeHtml(analysis.manual_review_reason) + '</div>';
+        }
+        analysisWarnings.innerHTML = warningHtml;
+
+        if (direct.length) {
+          analysisParticipants.innerHTML = '<div class="analysis-row head"><span>昵称</span><span>来源</span><span>礼物 / 时间</span><span>核对</span></div>' +
+            direct.map(function (p) {
+              return '<div class="analysis-row"><span>' + escapeHtml(p.fan_name) + '</span><span>' + escapeHtml(sourceLabel(p.source)) + '</span><span>' + escapeHtml(p.gift || "-") + (p.time ? ' · ' + escapeHtml(p.time) : '') + '</span><span>' + (p.verified ? '<span style="color:var(--green)">✓ 已核对</span>' : '<span style="color:var(--gold)">需核对</span>') + '</span></div>';
+            }).join("");
+        } else {
+          analysisParticipants.innerHTML = '<div class="analysis-row"><span class="muted">没有可直接新增的订单；如有换单，请手动处理。</span></div>';
+        }
+        if (giftOrders.length) {
+          analysisGiftOrders.innerHTML = '<div class="analysis-row head"><span>昵称</span><span>时间</span><span>礼物</span><span>数量</span></div>' +
+            giftOrders.map(function (g) {
+              return '<div class="analysis-row"><span>' + escapeHtml(g.fan_name) + '</span><span>' + escapeHtml(g.time) + '</span><span>' + escapeHtml(g.gift) + '</span><span>×' + Number(g.count || 1) + '</span></div>';
+            }).join("");
+        } else {
+          analysisGiftOrders.innerHTML = '<div class="analysis-row"><span class="muted">该时间范围内没有礼物记录</span></div>';
+        }
+
+        document.getElementById("analysisBizType").value = analysis.title || "AI分析业务";
+        document.getElementById("analysisDelivery").value = analysis.delivery_type === "physical" ? "physical" : "virtual";
+        analysisApplyBtn.disabled = !analysis.business_detected || !direct.length;
+        analysisApplyStatus.textContent = "";
+        analysisApplyStatus.className = "analysis-status";
+        analysisResult.style.display = "block";
+        analysisResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      async function runBusinessAnalysis() {
+        var start = analysisStart.value;
+        var end = analysisEnd.value;
+        if (!start || !end) {
+          analysisStatus.textContent = "请选择开始和结束时间";
+          analysisStatus.className = "analysis-status error";
+          return;
+        }
+        var btn = document.getElementById("analysisRunBtn");
+        btn.disabled = true;
+        analysisStatus.textContent = "AI 正在读取房间消息并分析，最长约 3 分钟…";
+        analysisStatus.className = "analysis-status";
+        analysisResult.style.display = "none";
+        try {
+          var resp = await fetch("/api/business/analyze", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Business-Admin-Password": password
+            },
+            body: JSON.stringify({ start: start, end: end })
+          });
+          if (resp.status === 401 || resp.status === 403) {
+            resetLoginForPassword("密码已失效，请重新输入");
+            return;
+          }
+          if (!resp.ok) throw new Error(await readError(resp) || "分析失败");
+          var body = await resp.json();
+          var analysis = body.analysis || {};
+          if (!analysis.business_detected) {
+            analysisStatus.textContent = "未识别到明确的新业务；请调整时间范围后重试。";
+            analysisStatus.className = "analysis-status error";
+            return;
+          }
+          renderAnalysisResult(analysis);
+          analysisStatus.textContent = "分析完成，请核对下方订单和特殊情况。";
+          analysisStatus.className = "analysis-status ok";
+          trackAdminEvent("ai_analysis", { action: "business_analyze", result: "success" });
+        } catch (error) {
+          analysisStatus.textContent = error.message || "分析失败，请稍后重试";
+          analysisStatus.className = "analysis-status error";
+          trackAdminEvent("ai_analysis", { action: "business_analyze", result: "failure" });
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      async function applyBusinessAnalysis() {
+        if (!currentAnalysis) return;
+        var participants = (currentAnalysis.participants || []).filter(function (p) { return p.source !== "conversion"; });
+        if (!participants.length) {
+          alert("没有可直接新增的订单；换单/兑换请手动处理。");
+          return;
+        }
+        var bizType = document.getElementById("analysisBizType").value.trim();
+        if (!bizType) {
+          alert("请填写业务名称");
+          return;
+        }
+        var delivery = document.getElementById("analysisDelivery").value;
+        var category = document.getElementById("analysisCategory").value.trim() || "AI分析";
+        if (!confirm("将新增 " + participants.length + " 条业务到业务页，并请求更新业务统计图。确认？")) return;
+        analysisApplyBtn.disabled = true;
+        analysisApplyStatus.textContent = "正在并入业务页…";
+        analysisApplyStatus.className = "analysis-status";
+        try {
+          var resp = await fetch("/api/business/analyze/apply", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Business-Admin-Password": password
+            },
+            body: JSON.stringify({
+              analysis_id: currentAnalysis.analysis_id,
+              biz_type: bizType,
+              delivery_type: delivery,
+              category: category,
+              summary: currentAnalysis.summary || "",
+              rule: currentAnalysis.rule || "",
+              range: currentAnalysis.range || {},
+              participants: participants
+            })
+          });
+          if (resp.status === 401 || resp.status === 403) {
+            resetLoginForPassword("密码已失效，请重新输入");
+            return;
+          }
+          if (!resp.ok) throw new Error(await readError(resp) || "并入失败");
+          var body = await resp.json();
+          var msg = body.duplicate
+            ? "这批分析已经并入过，未重复新增。"
+            : "已新增 " + (body.added_count || 0) + " 条业务；跳过换单 " + (body.skipped_conversions || 0) + " 条。";
+          msg += " " + (body.chart_message || "业务图更新已提交。");
+          analysisApplyStatus.textContent = msg;
+          analysisApplyStatus.className = "analysis-status ok";
+          await loadData(false);
+          trackAdminEvent("ai_analysis", { action: "business_analyze_apply", result: "success", count: body.added_count || 0 });
+        } catch (error) {
+          analysisApplyStatus.textContent = error.message || "并入失败，请重试";
+          analysisApplyStatus.className = "analysis-status error";
+          analysisApplyBtn.disabled = false;
+          trackAdminEvent("ai_analysis", { action: "business_analyze_apply", result: "failure" });
+        }
+      }
+
+      document.getElementById("aiAnalyzeBtn").addEventListener("click", openAnalysisModal);
+      document.getElementById("analysisCloseBtn").addEventListener("click", closeAnalysisModal);
+      document.getElementById("analysisCancelBtn").addEventListener("click", closeAnalysisModal);
+      document.getElementById("analysisRunBtn").addEventListener("click", runBusinessAnalysis);
+      analysisApplyBtn.addEventListener("click", applyBusinessAnalysis);
+      analysisModal.addEventListener("click", function (event) {
+        if (event.target === analysisModal) closeAnalysisModal();
       });
 
       var reloadBtn = document.getElementById("reloadBtn");

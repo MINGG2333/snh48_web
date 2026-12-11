@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 
 from website import config as cfg
+from website.llm_fallback import post_chat_completion
 from website.maintenance import ensure_writable
 from website.rate_limiter import check_admin_login_limit, get_client_ip
 from website.shared_runtime_state import (
@@ -39,6 +40,11 @@ TASK_ID_RE = r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TEXT_LIMIT = 500
 BATCH_LIMIT = 500
+ANALYSIS_MAX_DAYS = 31
+ANALYSIS_MAX_TEXT_MESSAGES = 600
+ANALYSIS_MAX_GIFTS = 500
+ANALYSIS_MAX_KEYWORD_MESSAGES = 300
+AI_ANALYSIS_ID_RE = r"^[A-Za-z0-9][A-Za-z0-9._:-]{3,63}$"
 
 # 粉丝"记录时昵称 → 最新昵称"映射，由 fan-hub scripts/data/build_fan_name_map.py
 # 定期从房间消息生成；文件缺失时静默跳过（显示原名）。
@@ -174,6 +180,539 @@ def _clean_text(value: Any, limit: int = TEXT_LIMIT) -> str:
     return str(value).strip()[:limit]
 
 
+def _analysis_now() -> datetime:
+    return datetime.now(BJ_TZ).replace(tzinfo=None, microsecond=0)
+
+
+def _parse_analysis_bound(raw: Any, default: datetime) -> datetime:
+    text = _clean_text(raw, 40)
+    if not text:
+        return default
+    text = text.replace("T", " ")
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        detail="时间格式无效，请使用 YYYY-MM-DD HH:MM 或 YYYY-MM-DDTHH:MM",
+    )
+
+
+def _analysis_message_text(message: dict[str, Any]) -> str:
+    text = message.get("text") or message.get("text_content") or ""
+    if not isinstance(text, str):
+        text = str(text)
+    reply_text = message.get("reply_text")
+    if isinstance(reply_text, str) and reply_text.strip():
+        return reply_text.strip()
+    if text.lstrip().startswith("{"):
+        try:
+            parsed = json.loads(text)
+        except json.JSONDecodeError:
+            parsed = None
+        if isinstance(parsed, dict):
+            reply = parsed.get("replyInfo")
+            if isinstance(reply, dict) and reply.get("text"):
+                return str(reply["text"]).strip()
+            if parsed.get("text"):
+                return str(parsed["text"]).strip()
+    return text.strip()
+
+
+def _analysis_month_paths(start: datetime, end: datetime) -> list[Path]:
+    metadata_dir = Path(cfg.ROOM_MESSAGES_METADATA_DIR)
+    paths: list[Path] = []
+    main_path = metadata_dir / "messages.jsonl"
+    if main_path.exists():
+        paths.append(main_path)
+    cursor = start.replace(day=1)
+    months: list[str] = []
+    while cursor.date() <= end.date():
+        months.append(cursor.strftime("%Y-%m"))
+        cursor = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1)
+    for month in months:
+        path = metadata_dir / f"messages_{month}.jsonl"
+        if path.exists():
+            paths.append(path)
+    return paths
+
+
+def _collect_analysis_messages(start: datetime, end: datetime) -> list[dict[str, Any]]:
+    start_text = start.strftime("%Y-%m-%d %H:%M:%S")
+    end_text = end.strftime("%Y-%m-%d %H:%M:%S")
+    rows: list[dict[str, Any]] = []
+    seen: set[tuple[Any, Any, Any]] = set()
+    for path in _analysis_month_paths(start, end):
+        try:
+            handle = path.open(encoding="utf-8")
+        except OSError:
+            continue
+        with handle:
+            for line in handle:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    message = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(message, dict):
+                    continue
+                bj_time = str(message.get("bj_time") or "")
+                if not (start_text <= bj_time <= end_text):
+                    continue
+                key = (
+                    message.get("id"),
+                    message.get("room_type"),
+                    message.get("room_channel_id"),
+                )
+                if key in seen:
+                    continue
+                seen.add(key)
+                rows.append(message)
+    rows.sort(key=lambda item: str(item.get("bj_time") or ""))
+    return rows
+
+
+def _analysis_gift_events(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    events: list[dict[str, Any]] = []
+    for message in messages:
+        if message.get("msg_type") != "GIFT_TEXT":
+            continue
+        gift_name = _clean_text(message.get("gift_name"), 80)
+        if not gift_name:
+            continue
+        try:
+            count = int(message.get("gift_count") or 1)
+        except (TypeError, ValueError):
+            count = 1
+        events.append(
+            {
+                "fan_name": _clean_text(message.get("sender_name"), 80),
+                "sender_id": _clean_text(message.get("sender_id"), 40),
+                "time": _clean_text(message.get("bj_time"), 19)[11:19],
+                "gift": gift_name,
+                "count": max(1, min(count, 100)),
+                "room_label": _clean_text(message.get("room_label"), 20),
+            }
+        )
+        if len(events) >= ANALYSIS_MAX_GIFTS:
+            break
+    return events
+
+
+def _analysis_prompt_text(
+    start: datetime,
+    end: datetime,
+    messages: list[dict[str, Any]],
+    gifts: list[dict[str, Any]],
+) -> str:
+    announcements: list[str] = []
+    keyword_messages: list[str] = []
+    keywords = (
+        "业务", "合影", "署名", "ID", "id", "马卡龙", "礼物", "下单", "报名",
+        "截止", "价格", "换", "兑换", "名额", "排队", "点歌", "手写", "视频",
+        "祝福", "实体", "邮寄", "面取",
+    )
+    for message in messages:
+        if str(message.get("sender_id")) == "161808449":
+            text = _analysis_message_text(message)
+            if text:
+                announcements.append(
+                    f"[{str(message.get('bj_time'))[11:19]}] {text[:500]}"
+                )
+            continue
+        text = _analysis_message_text(message)
+        if not text:
+            continue
+        if message.get("msg_type") in {"TEXT", "REPLY"} and any(key in text for key in keywords):
+            keyword_messages.append(
+                f"[{str(message.get('bj_time'))[11:19]}] {message.get('sender_name') or '?'}：{text[:300]}"
+            )
+    announcements = announcements[-ANALYSIS_MAX_TEXT_MESSAGES:]
+    keyword_messages = keyword_messages[-ANALYSIS_MAX_KEYWORD_MESSAGES:]
+    gift_lines = [
+        f"[{item['time']}] {item['fan_name']}：{item['gift']} ×{item['count']}"
+        for item in gifts
+    ]
+    return f"""分析时间范围：{start.strftime('%Y-%m-%d %H:%M:%S')} 至 {end.strftime('%Y-%m-%d %H:%M:%S')}（北京时间）
+
+请分析陈嘉仪房间消息中新开的业务，并统计属于该业务的订单。最佳实践参考 2026-12-10 的“限时 ID 署名”：嘉仪先在房间公告规则、价格（高级马卡龙 1 个）、原定截止时间和实际截止时间；粉丝按公告送礼，另有粉丝把已有的总选 ID 合影换成这次署名。换单/兑换不是新订单，必须放入 conversion_cases，不能混入 participants。
+
+判断规则：
+- 只有明确属于该业务的礼物、报名或确认才计入 participants；闲聊、夸赞、普通计分礼物不算。
+- 如果存在“把旧业务换成新业务”“补差价”“改类型”等情况，放入 conversion_cases，提醒人工处理，不要自动新增。
+- 如果公告没有明确价格、截止时间或参与方式，写入 warnings，不要猜测。
+- delivery_type 选 virtual（线上/虚拟/图片/视频/签名等）或 physical（实体/线下/邮寄/面取）。
+- 没有识别到明确新业务时，business_detected=false、participants=[]。
+
+【嘉仪本人消息】
+{chr(10).join(announcements) if announcements else '（无）'}
+
+【礼物记录（GIFT_TEXT）】
+{chr(10).join(gift_lines) if gift_lines else '（无）'}
+
+【其他相关消息（关键词筛选）】
+{chr(10).join(keyword_messages) if keyword_messages else '（无）'}
+
+只输出严格 JSON，不要 Markdown、不要代码块，格式如下：
+{{
+  "business_detected": true,
+  "title": "业务名称",
+  "summary": "一句话总结",
+  "rule": "公告规则/价格/截止时间",
+  "price": "价格",
+  "start_time": "开始时间",
+  "end_time": "截止时间",
+  "delivery_type": "virtual|physical",
+  "participants": [
+    {{"fan_name": "昵称", "source": "gift|manual|conversion", "time": "HH:MM:SS", "gift": "礼物名", "count": 1, "note": "备注"}}
+  ],
+  "conversion_cases": [
+    {{"fan_name": "昵称", "original_business": "原业务", "note": "处理建议"}}
+  ],
+  "warnings": ["需要人工核对的事项"],
+  "confidence": "high|medium|low",
+  "needs_manual_review": false,
+  "manual_review_reason": ""
+}}
+"""
+
+
+def _extract_json_object(text: str) -> dict[str, Any]:
+    value = (text or "").strip()
+    if value.startswith("```"):
+        lines = value.splitlines()
+        if lines:
+            lines = lines[1:]
+        if lines and lines[-1].strip().startswith("```"):
+            lines = lines[:-1]
+        value = "\n".join(lines).strip()
+    start = value.find("{")
+    end = value.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("AI 返回中没有 JSON 对象")
+    parsed = json.loads(value[start : end + 1])
+    if not isinstance(parsed, dict):
+        raise ValueError("AI 返回的 JSON 不是对象")
+    return parsed
+
+
+def _normalise_analysis_name(value: Any) -> str:
+    return re.sub(r"\s+", "", str(value or "")).strip()[:80]
+
+
+def _normalise_analysis(
+    parsed: dict[str, Any],
+    gifts: list[dict[str, Any]],
+    start: datetime,
+    end: datetime,
+    message_count: int,
+) -> dict[str, Any]:
+    nested = parsed.get("business")
+    if isinstance(nested, dict):
+        parsed = {**nested, **parsed}
+    title = _clean_text(parsed.get("title") or parsed.get("business_title") or parsed.get("name"), 80)
+    summary = _clean_text(parsed.get("summary"), 800)
+    rule = _clean_text(parsed.get("rule"), 800)
+    price = _clean_text(parsed.get("price"), 200)
+    delivery = _clean_text(parsed.get("delivery_type") or parsed.get("suggested_delivery_type"), 20).lower()
+    if delivery in {"线上", "虚拟", "online", "virtual", "remote"}:
+        delivery = "virtual"
+    elif delivery in {"实体", "线下", "physical", "offline", "mail", "面取"}:
+        delivery = "physical"
+    else:
+        delivery = "virtual"
+    warnings: list[str] = []
+    raw_warnings = parsed.get("warnings")
+    if isinstance(raw_warnings, list):
+        warnings.extend(_clean_text(item, 300) for item in raw_warnings if _clean_text(item, 300))
+    manual_review_reason = _clean_text(parsed.get("manual_review_reason"), 500)
+    gift_by_name: dict[str, list[dict[str, Any]]] = {}
+    for gift in gifts:
+        gift_by_name.setdefault(_normalise_analysis_name(gift.get("fan_name")), []).append(gift)
+
+    participants: list[dict[str, Any]] = []
+    raw_participants = parsed.get("participants")
+    if isinstance(raw_participants, list):
+        for item in raw_participants[:200]:
+            if not isinstance(item, dict):
+                continue
+            name = _clean_text(item.get("fan_name") or item.get("name"), 80)
+            if not name:
+                continue
+            source = _clean_text(item.get("source"), 20).lower()
+            if source not in {"gift", "manual", "conversion"}:
+                source = "gift" if item.get("gift") or item.get("gift_name") else "manual"
+            if source == "conversion":
+                continue
+            try:
+                count = int(item.get("count") or item.get("gift_count") or 1)
+            except (TypeError, ValueError):
+                count = 1
+            matched = gift_by_name.get(_normalise_analysis_name(name), [])
+            gift = _clean_text(item.get("gift") or item.get("gift_name"), 80)
+            time_text = _clean_text(item.get("time") or item.get("gift_time"), 20)
+            note = _clean_text(item.get("note"), 300)
+            if matched:
+                if not gift:
+                    gift = _clean_text(matched[0].get("gift"), 80)
+                if not time_text:
+                    time_text = _clean_text(matched[0].get("time"), 20)
+                if count == 1:
+                    count = int(matched[0].get("count") or 1)
+            elif source == "gift":
+                warnings.append(f"{name} 标记为礼物下单，但礼物记录中未找到同名记录，请核对昵称或时间")
+            participants.append(
+                {
+                    "fan_name": name,
+                    "source": source,
+                    "time": time_text,
+                    "gift": gift,
+                    "count": max(1, min(count, 100)),
+                    "note": note,
+                    "verified": bool(matched),
+                }
+            )
+
+    conversion_cases: list[dict[str, Any]] = []
+    raw_conversions = parsed.get("conversion_cases")
+    if isinstance(raw_conversions, list):
+        for item in raw_conversions[:100]:
+            if not isinstance(item, dict):
+                continue
+            name = _clean_text(item.get("fan_name") or item.get("name"), 80)
+            if not name:
+                continue
+            conversion_cases.append(
+                {
+                    "fan_name": name,
+                    "original_business": _clean_text(item.get("original_business"), 120),
+                    "note": _clean_text(item.get("note") or item.get("suggestion"), 300),
+                }
+            )
+    # AI 有时把换单混进 participants；统一移到 conversion_cases。
+    for item in parsed.get("participants") or []:
+        if isinstance(item, dict) and _clean_text(item.get("source"), 20).lower() == "conversion":
+            name = _clean_text(item.get("fan_name") or item.get("name"), 80)
+            if name:
+                conversion_cases.append(
+                    {
+                        "fan_name": name,
+                        "original_business": _clean_text(item.get("original_business"), 120),
+                        "note": _clean_text(item.get("note"), 300),
+                    }
+                )
+
+    if conversion_cases:
+        warnings.append("检测到换单/兑换：不要自动新增这些人，请手动修改原业务类型或备注。")
+    needs_manual_review = bool(
+        parsed.get("needs_manual_review")
+        or conversion_cases
+        or any(item.get("source") == "gift" and not item.get("verified") for item in participants)
+    )
+    if needs_manual_review and not manual_review_reason and conversion_cases:
+        manual_review_reason = "存在换单/兑换或无法核对的礼物订单，需应援会人工确认"
+    return {
+        "business_detected": bool(parsed.get("business_detected", bool(title or participants))),
+        "title": title,
+        "summary": summary,
+        "rule": rule,
+        "price": price,
+        "start_time": _clean_text(parsed.get("start_time"), 40),
+        "end_time": _clean_text(parsed.get("end_time"), 40),
+        "delivery_type": delivery,
+        "participants": participants,
+        "conversion_cases": conversion_cases,
+        "warnings": list(dict.fromkeys(warnings)),
+        "confidence": _clean_text(parsed.get("confidence"), 20).lower() or "medium",
+        "needs_manual_review": needs_manual_review,
+        "manual_review_reason": manual_review_reason,
+        "range": {
+            "start": start.strftime("%Y-%m-%d %H:%M:%S"),
+            "end": end.strftime("%Y-%m-%d %H:%M:%S"),
+        },
+        "gift_orders": gifts,
+        "message_count": message_count,
+    }
+
+
+@router.post("/analyze")
+async def analyze_business(request: Request, _=Depends(verify_business_password)):
+    """用 AI 分析指定时间范围的房间消息，识别新业务和订单。"""
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="JSON 格式无效") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=422, detail="请求体格式无效")
+    now = _analysis_now()
+    start = _parse_analysis_bound(payload.get("start"), now.replace(hour=0, minute=0, second=0))
+    end = _parse_analysis_bound(payload.get("end"), now)
+    if end <= start:
+        raise HTTPException(status_code=422, detail="结束时间必须晚于开始时间")
+    if end - start > timedelta(days=ANALYSIS_MAX_DAYS):
+        raise HTTPException(status_code=422, detail=f"时间范围不能超过 {ANALYSIS_MAX_DAYS} 天")
+    messages = _collect_analysis_messages(start, end)
+    if not messages:
+        raise HTTPException(status_code=422, detail="该时间范围内没有房间消息")
+    gifts = _analysis_gift_events(messages)
+    prompt = _analysis_prompt_text(start, end, messages, gifts)
+    try:
+        response = post_chat_completion(
+            "business-analysis",
+            [
+                {
+                    "role": "system",
+                    "content": "你是陈嘉仪应援会内部业务分析助手，只输出严格 JSON。",
+                },
+                {"role": "user", "content": prompt},
+            ],
+            max_tokens=4096,
+            timeout=180,
+            thinking_disabled=True,
+        )
+        content = response["choices"][0]["message"]["content"]
+        parsed = _extract_json_object(content)
+        analysis = _normalise_analysis(parsed, gifts, start, end, len(messages))
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - return a clear user-facing error
+        logger.exception("business analysis failed")
+        raise HTTPException(
+            status_code=503,
+            detail="AI 分析暂时失败，请稍后重试；如持续失败请检查 OpenCode/DeepSeek 通道。",
+        ) from exc
+    analysis["analysis_id"] = uuid.uuid4().hex[:12]
+    return {"ok": True, "analysis": analysis}
+
+
+def _analyze_apply_mutator(
+    state: dict[str, Any], payload: dict[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    analysis_id = _clean_text(payload.get("analysis_id"), 80)
+    tasks = state.setdefault("tasks", [])
+    if not isinstance(tasks, list):
+        tasks = []
+        state["tasks"] = tasks
+    if any(isinstance(item, dict) and item.get("ai_analysis_id") == analysis_id for item in tasks):
+        return state, {"added": [], "duplicate": True}
+    added: list[dict[str, Any]] = []
+    for item in payload.get("tasks") or []:
+        if not isinstance(item, dict):
+            continue
+        tasks.append(item)
+        added.append(item)
+    return state, {"added": added, "duplicate": False}
+
+
+@router.post("/analyze/apply")
+async def apply_business_analysis(request: Request, _=Depends(verify_business_password)):
+    """把 AI 分析结果中的人工确认订单并入业务页。"""
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="JSON 格式无效") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=422, detail="请求体格式无效")
+    analysis_id = _clean_text(payload.get("analysis_id"), 80)
+    if not analysis_id or not re.fullmatch(AI_ANALYSIS_ID_RE, analysis_id):
+        raise HTTPException(status_code=422, detail="缺少或无效的分析 ID")
+    biz_type = _clean_text(payload.get("biz_type"), 80)
+    if not biz_type:
+        raise HTTPException(status_code=422, detail="请填写业务名称")
+    delivery_type = _clean_text(payload.get("delivery_type"), 20).lower()
+    if delivery_type not in {"virtual", "physical"}:
+        raise HTTPException(status_code=422, detail="请选择『线上/虚拟』或『实体/线下』")
+    category = _clean_text(payload.get("category"), 80) or "AI分析"
+    summary = _clean_text(payload.get("summary"), 800)
+    rule = _clean_text(payload.get("rule"), 800)
+    range_value = payload.get("range") if isinstance(payload.get("range"), dict) else {}
+    range_start = _clean_text(range_value.get("start"), 40)
+    range_end = _clean_text(range_value.get("end"), 40)
+    raw_participants = payload.get("participants")
+    if not isinstance(raw_participants, list) or not raw_participants:
+        raise HTTPException(status_code=422, detail="没有可并入的订单")
+    now_text = _bj_now()
+    source_section = f"AI分析 {range_start[:10]}".strip()
+    tasks: list[dict[str, Any]] = []
+    skipped_conversions = 0
+    for item in raw_participants[:200]:
+        if not isinstance(item, dict):
+            continue
+        name = _clean_text(item.get("fan_name"), 80)
+        if not name:
+            continue
+        source = _clean_text(item.get("source"), 20).lower()
+        if source == "conversion":
+            skipped_conversions += 1
+            continue
+        try:
+            count = int(item.get("count") or 1)
+        except (TypeError, ValueError):
+            count = 1
+        count = max(1, min(count, 100))
+        gift = _clean_text(item.get("gift"), 80)
+        time_text = _clean_text(item.get("time"), 20)
+        note = _clean_text(item.get("note"), 300)
+        note_bits = [f"AI分析 {range_start} ~ {range_end}"]
+        if time_text:
+            note_bits.append(time_text)
+        if gift:
+            note_bits.append(f"{gift} ×{count}")
+        if note:
+            note_bits.append(note)
+        detail_bits = [f"AI 辅助分析：{summary}" if summary else "AI 辅助分析"]
+        if rule:
+            detail_bits.append(f"规则：{rule}")
+        tasks.append(
+            {
+                "id": f"bt-ai-{uuid.uuid4().hex[:10]}",
+                "fan_name": name,
+                "biz_type": biz_type,
+                "category": category,
+                "status": "未完成",
+                "planned_date": "",
+                "note": _clean_text("；".join(note_bits), 500),
+                "detail": _clean_text("\n".join(detail_bits), 500),
+                "source_section": source_section,
+                "delivery_type": delivery_type,
+                "ai_analysis_id": analysis_id,
+                "ai_group_title": biz_type,
+                "ai_source_range": f"{range_start} ~ {range_end}",
+                "updated_at": now_text,
+            }
+        )
+    if not tasks:
+        raise HTTPException(status_code=422, detail="没有可自动新增的直接订单；换单/兑换请手动处理")
+    try:
+        response = execute_mutation(
+            "business_tasks",
+            "business_analyze_apply",
+            {
+                "analysis_id": analysis_id,
+                "tasks": tasks,
+            },
+        )
+    except SharedStatePeerError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    except SharedStateError as exc:
+        raise HTTPException(status_code=503, detail="业务数据保存失败，请稍后重试") from exc
+    result = response.get("result") if isinstance(response.get("result"), dict) else {}
+    added = result.get("added") or []
+    return {
+        "ok": True,
+        "added_count": len(added),
+        "added": added,
+        "duplicate": bool(result.get("duplicate")),
+        "skipped_conversions": skipped_conversions,
+        "chart_update_requested": True,
+        "chart_message": "业务图更新已提交，约 1 分钟后可在页面顶部下载最新业务图。",
+    }
+
+
 @router.get("/verify")
 def verify_business_login(
     response: Response,
@@ -238,6 +777,10 @@ def _public_task(task: dict[str, Any], name_map: dict[str, Any] | None = None) -
         "note": _clean_text(task.get("note")),
         "detail": _clean_text(task.get("detail")),
         "source_section": _clean_text(task.get("source_section"), 80),
+        "delivery_type": _clean_text(task.get("delivery_type"), 20),
+        "ai_analysis_id": _clean_text(task.get("ai_analysis_id"), 80),
+        "ai_group_title": _clean_text(task.get("ai_group_title"), 80),
+        "ai_source_range": _clean_text(task.get("ai_source_range"), 80),
         "updated_at": _clean_text(task.get("updated_at"), 40),
         "ref_images": list(REFERENCE_IMAGES.get(_clean_text(task.get("category"), 80), [])),
         "images": _clean_images(task.get("images")),
@@ -592,3 +1135,4 @@ register_mutator("business_tasks", "business_batch_complete", _batch_complete_mu
 register_mutator("business_tasks", "business_set_planned", _set_planned_mutator)
 register_mutator("business_tasks", "business_to_mail", _to_mail_mutator)
 register_mutator("business_tasks", "business_batch_to_mail", _batch_to_mail_mutator)
+register_mutator("business_tasks", "business_analyze_apply", _analyze_apply_mutator)
