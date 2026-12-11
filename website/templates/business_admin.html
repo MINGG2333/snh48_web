@@ -1733,7 +1733,11 @@
         }
         var delivery = document.getElementById("analysisDelivery").value;
         var category = document.getElementById("analysisCategory").value.trim() || "AI分析";
-        if (!confirm("将新增 " + participants.length + " 条业务到业务页，并请求更新业务统计图。确认？")) return;
+        var sameType = tasks.filter(function (task) {
+          return task.biz_type === bizType && task.status !== "已完成";
+        }).length;
+        var warning = sameType ? "\n\n注意：业务页已有 " + sameType + " 条同名称的未完成业务。如果这次是之前业务的延续或换单，请不要重复新增，改为编辑原业务。" : "";
+        if (!confirm("将新增 " + participants.length + " 条业务到业务页，并请求更新业务统计图。确认？" + warning)) return;
         analysisApplyBtn.disabled = true;
         analysisApplyStatus.textContent = "正在并入业务页…";
         analysisApplyStatus.className = "analysis-status";
