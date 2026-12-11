@@ -542,8 +542,8 @@
 
       <div class="analysis-config" id="analysisConfig">
         <div class="analysis-range">
-          <label>开始时间<input type="datetime-local" id="analysisStart"></label>
-          <label>结束时间<input type="datetime-local" id="analysisEnd"></label>
+          <label>开始时间（北京时间）<input type="datetime-local" id="analysisStart"></label>
+          <label>结束时间（北京时间）<input type="datetime-local" id="analysisEnd"></label>
         </div>
         <button class="btn primary" id="analysisRunBtn" type="button">确认分析</button>
         <div class="analysis-status" id="analysisStatus"></div>
@@ -1577,17 +1577,18 @@
           .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
       }
 
-      function toLocalInputValue(date) {
+      function toBeijingInputValue(date, midnight) {
         var pad = function (n) { return String(n).padStart(2, "0"); };
-        return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
-          "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
+        var bj = new Date(date.getTime() + date.getTimezoneOffset() * 60000 + 8 * 3600000);
+        var value = bj.getFullYear() + "-" + pad(bj.getMonth() + 1) + "-" + pad(bj.getDate()) +
+          "T" + (midnight ? "00:00" : pad(bj.getHours()) + ":" + pad(bj.getMinutes()));
+        return value;
       }
 
       function openAnalysisModal() {
         var now = new Date();
-        var start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-        if (!analysisStart.value) analysisStart.value = toLocalInputValue(start);
-        if (!analysisEnd.value) analysisEnd.value = toLocalInputValue(now);
+        if (!analysisStart.value) analysisStart.value = toBeijingInputValue(now, true);
+        if (!analysisEnd.value) analysisEnd.value = toBeijingInputValue(now, false);
         analysisModal.style.display = "flex";
         analysisStatus.textContent = "";
         analysisStatus.className = "analysis-status";
