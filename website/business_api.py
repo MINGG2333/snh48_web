@@ -888,7 +888,9 @@ def get_business_data(
         "generated_at": str(doc.get("generated_at", "")),
         "updated_at": str(doc.get("updated_at", "")),
         "stats": stats,
-        "fan_count": len({task["fan_name"] for task in tasks}),
+        "fan_count": len({
+            (task.get("fan_uid") or ("name:" + task["fan_name"])) for task in tasks
+        }),
         "tasks": tasks,
     }
 
