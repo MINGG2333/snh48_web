@@ -511,6 +511,7 @@
         <summary>新增业务</summary>
         <form class="add-form" id="addForm">
           <div class="field"><label>粉丝名称 *</label><input id="addFan" required maxlength="80"></div>
+          <div class="field"><label>口袋48 ID（可选）</label><input id="addUid" inputmode="numeric" maxlength="32" placeholder="填写后昵称自动跟随"></div>
           <div class="field"><label>业务类型 *</label><input id="addBiz" required maxlength="80" placeholder="如：点唱 / 手写奖状"></div>
           <div class="field"><label>类别标注</label><input id="addCategory" maxlength="80" placeholder="如：暗账 / 瓜 / 总选服"></div>
           <div class="field"><label>计划完成时间</label><input id="addPlanned" type="date"></div>
@@ -935,7 +936,7 @@
         }
         var groups = new Map();
         visible.forEach(function (task) {
-          var key = (task.latest_name || task.fan_name || "（未命名）");
+          var key = task.fan_uid ? ("uid:" + task.fan_uid) : (task.latest_name || task.fan_name || "（未命名）");
           if (!groups.has(key)) groups.set(key, []);
           groups.get(key).push(task);
         });
@@ -949,7 +950,8 @@
           return a[0].localeCompare(b[0], "zh-Hans-CN");
         });
         entries.forEach(function (pair) {
-          container.appendChild(buildFanCard(pair[0], pair[1]));
+          var displayName = pair[1][0].latest_name || pair[1][0].fan_name || pair[0];
+          container.appendChild(buildFanCard(displayName, pair[1]));
         });
       }
 
@@ -1082,6 +1084,43 @@
           oldName.textContent = "记录时：" + task.fan_name;
           biz.appendChild(oldName);
         }
+        var uidBadge = document.createElement("span");
+        uidBadge.className = "badge tag-btn";
+        if (task.fan_uid) {
+          uidBadge.textContent = "ID:" + task.fan_uid;
+          uidBadge.title = "口袋48 ID；昵称按此 ID 动态更新。点击可修改";
+        } else {
+          uidBadge.textContent = "绑定ID";
+          uidBadge.title = "绑定口袋48 ID 后，昵称会像红蓝台账一样自动更新";
+        }
+        uidBadge.addEventListener("click", function (event) {
+          event.stopPropagation();
+          var value = prompt("输入该粉丝的口袋48 ID（数字）；留空可解除绑定。", task.fan_uid || "");
+          if (value === null) return;
+          value = value.trim();
+          if (value && !/^\d+$/.test(value)) {
+            alert("口袋48 ID 必须是数字");
+            return;
+          }
+          fetch("/api/business/update", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Business-Admin-Password": password
+            },
+            body: JSON.stringify({ action: "update", id: task.id, fan_uid: value })
+          }).then(async function (resp) {
+            if (resp.status === 401 || resp.status === 403) {
+              resetLoginForPassword("密码已失效，请重新输入");
+              return;
+            }
+            if (!resp.ok) throw new Error(await readError(resp) || "绑定失败");
+            await loadData(false);
+          }).catch(function (error) {
+            alert(error.message || "绑定失败");
+          });
+        });
+        biz.appendChild(uidBadge);
         if (task.category) {
           // 与来源标签重复的类别徽章不显示（暗账实体奖励 / 总选计分奖励）
           var srcTags = tagsOf(task);
@@ -1500,6 +1539,7 @@
             body: JSON.stringify({
               action: "add",
               fan_name: document.getElementById("addFan").value,
+              fan_uid: document.getElementById("addUid").value,
               biz_type: document.getElementById("addBiz").value,
               category: document.getElementById("addCategory").value,
               status: document.getElementById("addDone").checked ? "已完成" : "未完成",

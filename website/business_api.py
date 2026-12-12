@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 
 from website import config as cfg
+from website import identity_index
 from website.maintenance import ensure_writable
 from website.rate_limiter import check_admin_login_limit, get_client_ip
 from website.shared_runtime_state import (
@@ -232,6 +233,11 @@ def _clean_text(value: Any, limit: int = TEXT_LIMIT) -> str:
     if value is None:
         return ""
     return str(value).strip()[:limit]
+
+
+def _clean_fan_uid(value: Any) -> str:
+    text = _clean_text(value, 32)
+    return text if text.isdigit() else ""
 
 
 def _analysis_now() -> datetime:
@@ -522,6 +528,7 @@ def _normalise_analysis(
             participants.append(
                 {
                     "fan_name": name,
+                    "fan_uid": _clean_fan_uid(matched[0].get("sender_id")) if matched else _clean_fan_uid(item.get("fan_uid")),
                     "source": source,
                     "time": time_text,
                     "gift": gift,
@@ -767,6 +774,9 @@ async def apply_business_analysis(request: Request, _=Depends(verify_business_pa
         gift = _clean_text(item.get("gift"), 80)
         time_text = _clean_text(item.get("time"), 20)
         note = _clean_text(item.get("note"), 300)
+        fan_uid = _clean_fan_uid(item.get("fan_uid"))
+        if not fan_uid:
+            fan_uid, _latest = _resolve_fan_identity(name, "", note)
         note_bits = [f"AI分析 {range_start} ~ {range_end}"]
         if time_text:
             note_bits.append(time_text)
@@ -781,6 +791,7 @@ async def apply_business_analysis(request: Request, _=Depends(verify_business_pa
             {
                 "id": f"bt-ai-{uuid.uuid4().hex[:10]}",
                 "fan_name": name,
+                "fan_uid": fan_uid,
                 "biz_type": biz_type,
                 "category": category,
                 "status": "未完成",
@@ -882,16 +893,65 @@ def get_business_data(
     }
 
 
+def _note_aliases(note: str) -> list[str]:
+    text = str(note or "")
+    aliases: list[str] = []
+    for pattern in (
+        r"记录时昵称[：:]\s*([^；;，,\s]+)",
+        r"原名单写作['\"]([^'\"]+)['\"]",
+    ):
+        aliases.extend(match.strip() for match in re.findall(pattern, text) if match.strip())
+    return list(dict.fromkeys(aliases))
+
+
+def _resolve_fan_identity(fan_name: str, fan_uid: str, note: str = "") -> tuple[str, str]:
+    """Resolve uid + latest name by exact name, note aliases, then unique prefix."""
+    latest_map = identity_index.latest_names_by_id()
+    by_name = identity_index.redblue_index()["by_name"]
+    if fan_uid:
+        return fan_uid, _clean_text(latest_map.get(fan_uid), 80)
+    candidates = [fan_name, *_note_aliases(note)]
+    for candidate in candidates:
+        entry = by_name.get(candidate)
+        ids = entry.get("ids") if isinstance(entry, dict) else None
+        if isinstance(ids, set) and len(ids) == 1:
+            fan_uid = next(iter(ids))
+            return fan_uid, _clean_text(latest_map.get(fan_uid), 80)
+    for candidate in candidates:
+        if len(candidate) < 3:
+            continue
+        prefix_ids: set[str] = set()
+        for key, entry in by_name.items():
+            if len(key) <= len(candidate) or not key.startswith(candidate):
+                continue
+            ids = entry.get("ids") if isinstance(entry, dict) else None
+            if isinstance(ids, set):
+                prefix_ids |= ids
+        if len(prefix_ids) == 1:
+            fan_uid = next(iter(prefix_ids))
+            return fan_uid, _clean_text(latest_map.get(fan_uid), 80)
+    return fan_uid, ""
+
+
 def _public_task(task: dict[str, Any], name_map: dict[str, Any] | None = None) -> dict[str, Any]:
     fan_name = _clean_text(task.get("fan_name"), 80)
-    latest_name = ""
+    fan_uid = _clean_text(task.get("fan_uid"), 40)
+    fan_uid, latest_name = _resolve_fan_identity(
+        fan_name, fan_uid, _clean_text(task.get("note"), 500)
+    )
+    latest_map = identity_index.latest_names_by_id()
     if name_map:
         entry = name_map.get(fan_name)
         if isinstance(entry, dict):
-            latest_name = _clean_text(entry.get("latest"), 80)
+            map_uid = _clean_text(entry.get("uid"), 40)
+            if map_uid and not fan_uid:
+                fan_uid = map_uid
+                latest_name = _clean_text(latest_map.get(fan_uid), 80) or latest_name
+            latest_name = latest_name or _clean_text(entry.get("latest"), 80)
     return {
         "id": _clean_text(task.get("id"), 80),
         "fan_name": fan_name,
+        "fan_uid": fan_uid,
         "latest_name": latest_name,
         "biz_type": _clean_text(task.get("biz_type"), 80),
         "category": _clean_text(task.get("category"), 80),
@@ -1065,6 +1125,11 @@ def _update_task_mutator(
         task["detail"] = _clean_text(payload.get("detail"))
     if "images" in payload:
         task["images"] = _clean_images(payload.get("images"))
+    if "fan_uid" in payload:
+        fan_uid = _clean_text(payload.get("fan_uid"), 32)
+        if fan_uid and not fan_uid.isdigit():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="口袋48 ID 必须是数字")
+        task["fan_uid"] = fan_uid
     task["updated_at"] = _bj_now()
     return state, {"task": _public_task(task)}
 
@@ -1235,9 +1300,13 @@ def _add_task_mutator(
     if not isinstance(tasks, list):
         tasks = []
         state["tasks"] = tasks
+    fan_uid = _clean_text(payload.get("fan_uid"), 32)
+    if fan_uid and not fan_uid.isdigit():
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="口袋48 ID 必须是数字")
     task = {
         "id": f"bt-web-{uuid.uuid4().hex[:10]}",
         "fan_name": fan_name,
+        "fan_uid": fan_uid,
         "biz_type": biz_type,
         "category": _clean_text(payload.get("category"), 80),
         "status": status_value,
