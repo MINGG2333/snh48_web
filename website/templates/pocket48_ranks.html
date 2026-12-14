@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ site_title }} · 口袋48榜单</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0c1016; --panel: #151b24; --panel2: #1b2430; --line: #2c394b;
+      --text: #e8eef6; --muted: #95a4b6; --faint: #657386; --ink: #091017;
+      --teal: #41b9aa; --gold: #f0b84b; --blue: #67a8ff; --pink: #e87da7;
+      --green: #4dc27c; --red: #e36f6f;
+    }
+    body { min-height: 100vh; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; line-height: 1.45; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    #loginOverlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 24px; }
+    #loginOverlay.hidden { display: none; }
+    .login-box { width: min(360px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 28px; }
+    .login-box h1 { font-size: 20px; margin-bottom: 8px; }
+    .login-box p { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    .login-box input { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--text); padding: 0 12px; outline: none; }
+    .login-box input:focus { border-color: var(--teal); }
+    .login-btn { width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 8px; background: var(--teal); color: var(--ink); font-weight: 760; }
+    .login-btn:disabled { opacity: .6; }
+    .login-error { display: none; margin-top: 10px; color: var(--red); font-size: 13px; }
+    .login-error.show { display: block; }
+    .page { display: none; min-height: 100vh; }
+    .page.ready { display: block; }
+    .topbar { position: sticky; top: 0; z-index: 10; background: rgba(12,16,22,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
+    .topbar-inner { width: min(1500px, 100%); margin: 0 auto; padding: 16px 24px; display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; }
+    .title h1 { font-size: 21px; }
+    .title p { color: var(--muted); font-size: 13px; margin-top: 3px; }
+    .refresh { text-align: right; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    main { width: min(1500px, 100%); margin: 0 auto; padding: 18px 24px 40px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); }
+    .tab.active { border-color: var(--teal); color: var(--teal); background: rgba(65,185,170,.1); }
+    .toolbar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+    .toolbar input, .toolbar select { min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--text); padding: 0 10px; }
+    .toolbar input { min-width: 180px; }
+    .meta { color: var(--muted); font-size: 12px; margin-bottom: 10px; line-height: 1.7; }
+    .meta b { color: var(--text); }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .kpi { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 12px 14px; }
+    .kpi .label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .kpi .value { font-size: 20px; font-weight: 760; }
+    .kpi .sub { color: var(--faint); font-size: 12px; margin-top: 3px; }
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--panel2); color: var(--muted); font-weight: 600; z-index: 1; }
+    th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { text-align: left; }
+    .member-table th:nth-child(2), .member-table td:nth-child(2) { text-align: left; }
+    tr:hover td { background: rgba(255,255,255,.025); }
+    .rank-1 { color: var(--gold); font-weight: 760; }
+    .rank-2 { color: #c8d4e6; font-weight: 700; }
+    .rank-3 { color: #d59a6a; font-weight: 700; }
+    .empty { padding: 26px; color: var(--muted); text-align: center; }
+    .note { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 12px 14px; color: var(--muted); font-size: 12px; line-height: 1.8; margin-top: 12px; }
+    .note b { color: var(--text); }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--panel2); color: var(--muted); font-size: 11px; margin-right: 6px; }
+    .stale { color: var(--gold); }
+    .hidden { display: none !important; }
+    @media (max-width: 760px) {
+      .kpis { grid-template-columns: 1fr; }
+      .topbar-inner { flex-direction: column; }
+      .refresh { text-align: left; }
+      .toolbar input { min-width: 0; flex: 1 1 150px; }
+      .toolbar select { flex: 1 1 140px; }
+      th, td { padding: 8px 6px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+<div id="loginOverlay">
+  <div class="login-box">
+    <h1>口袋48榜单</h1>
+    <p>与 score 页相同的密码。</p>
+    {% set password_account_value = "cjy-pocket48-ranks" %}
+    {% include "_password_account.html" %}
+    <input id="passwordInput" type="password" placeholder="输入密码" autocomplete="new-password">
+    <button class="login-btn" id="loginBtn">进入</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<div class="page" id="page">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="title">
+        <h1>口袋48榜单</h1>
+        <p>全员鸡腿周榜 / 月榜 · 成员房间粉丝周榜 · 公演 MVP 月榜</p>
+      </div>
+      <div class="refresh">
+        <div id="metaLine">加载中…</div>
+        <div style="margin-top:6px"><button class="tab" id="logoutBtn">退出</button></div>
+      </div>
+    </div>
+  </div>
+  <main>
+    <div class="tabs">
+      <button class="tab active" data-tab="chicken">全员鸡腿榜</button>
+      <button class="tab" data-tab="member">成员房间周榜</button>
+      <button class="tab" data-tab="mvp">公演MVP月榜</button>
+    </div>
+
+    <section id="tab-chicken">
+      <div class="toolbar">
+        <select id="chickenPeriod">
+          <option value="week">周榜</option>
+          <option value="month">月榜</option>
+        </select>
+        <select id="chickenKey"></select>
+        <select id="chickenTeam"><option value="">全部团体/队伍</option></select>
+        <input id="chickenSearch" placeholder="搜索成员">
+      </div>
+      <div class="meta" id="chickenMeta">加载中…</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>成员</th><th>队伍</th><th>房间鸡腿</th><th>直播鸡腿</th><th>合计鸡腿</th></tr></thead>
+          <tbody id="chickenRows"><tr><td colspan="6" class="empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="note" id="chickenNote"></div>
+    </section>
+
+    <section id="tab-member" class="hidden">
+      <div class="toolbar">
+        <input id="memberSearch" placeholder="筛选成员名 / 队伍">
+        <select id="memberSelect"></select>
+        <select id="memberWeek"></select>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="label">成员</div><div class="value" id="memberName">-</div><div class="sub" id="memberTeam">-</div></div>
+        <div class="kpi"><div class="label">本周在榜粉丝 / 合计</div><div class="value" id="memberTotal">-</div><div class="sub" id="memberWeekRange">-</div></div>
+        <div class="kpi"><div class="label">数据时间</div><div class="value" id="memberObserved" style="font-size:14px">-</div><div class="sub" id="memberStatus">-</div></div>
+      </div>
+      <div class="table-wrap">
+        <table class="member-table">
+          <thead><tr><th>#</th><th>粉丝</th><th>用户ID</th><th>本周鸡腿</th></tr></thead>
+          <tbody id="memberRows"><tr><td colspan="4" class="empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="note" id="memberNote"></div>
+    </section>
+
+    <section id="tab-mvp" class="hidden">
+      <div class="toolbar">
+        <select id="mvpTeam"></select>
+        <select id="mvpMonth"></select>
+      </div>
+      <div class="meta" id="mvpMeta">加载中…</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>成员</th><th>月度积分</th></tr></thead>
+          <tbody id="mvpRows"><tr><td colspan="3" class="empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="note">
+        公演 MVP 月榜来自口袋48官方历史接口，口径为「剧场门票打call权分数 + 线上打call权分数 + 公演直播魅力值分数」的月度积分，月榜 TOP3 有积分系数；<b>不是纯鸡腿榜</b>。官方规则说明仅上海团适用，其他团沿用旧规则。历史月榜仅保留官方接口实际返回过的月份；接口当前最新有数据的月份见上方时间。
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/static/js/tracker.js?v={{ static_version('js/tracker.js') }}"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    overview: null,
+    chicken: null,
+    mvp: null,
+    tab: "chicken",
+    memberRoster: [],
+    chickenPeriod: "week",
+    chickenKey: "",
+    chickenSearch: "",
+    chickenTeam: "",
+    memberId: "",
+    memberWeek: "",
+    memberSearch: "",
+    mvpTeam: "",
+    mvpMonth: "",
+  };
+
+  function track(eventType, data) {
+    if (!window._trackEvent) return;
+    window._trackEvent(eventType, Object.assign({ area: "pocket48_ranks" }, data || {}));
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function fmtNumber(value) {
+    const num = Number(value || 0);
+    if (!Number.isFinite(num)) return "-";
+    if (Math.abs(num - Math.round(num)) < 1e-9) return Math.round(num).toLocaleString("zh-CN");
+    return num.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
+  }
+
+  class AuthError extends Error {}
+
+  async function api(path, options) {
+    options = options || {};
+    options.credentials = "same-origin";
+    options.cache = "no-store";
+    const resp = await fetch(path, options);
+    if (resp.status === 401 || resp.status === 403) {
+      throw new AuthError("登录已失效，请重新输入密码");
+    }
+    if (!resp.ok) {
+      const body = await resp.json().catch(() => ({}));
+      throw new Error(body.detail || ("HTTP " + resp.status));
+    }
+    return resp.json();
+  }
+
+  function showLogin(message) {
+    $("page").classList.remove("ready");
+    $("loginOverlay").classList.remove("hidden");
+    const err = $("loginError");
+    if (message) {
+      err.textContent = message;
+      err.classList.add("show");
+    } else {
+      err.textContent = "";
+      err.classList.remove("show");
+    }
+  }
+
+  function showApp() {
+    $("loginOverlay").classList.add("hidden");
+    $("page").classList.add("ready");
+  }
+
+  async function login(password) {
+    const resp = await fetch("/api/pocket48-ranks/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify({ password: password }),
+    });
+    if (!resp.ok) {
+      const body = await resp.json().catch(() => ({}));
+      throw new Error(body.detail || "密码错误");
+    }
+    return true;
+  }
+
+  function renderMeta() {
+    const parts = [];
+    if (state.overview) {
+      const c = state.overview.chicken || {};
+      const m = state.overview.members || {};
+      const v = state.overview.mvp || {};
+      if (c.available) parts.push("全员鸡腿榜 " + (c.generated_at || "-"));
+      if (m.available) parts.push("成员周榜 " + (m.generated_at || "-"));
+      if (v.available) parts.push("MVP月榜 " + (v.generated_at || "-"));
+    }
+    $("metaLine").textContent = parts.length ? parts.join(" · ") : "暂无榜单数据";
+  }
+
+  function populateChickenKeys(selected) {
+    const chicken = state.overview.chicken || {};
+    const list = state.chickenPeriod === "month" ? (chicken.months || []) : (chicken.weeks || []);
+    const select = $("chickenKey");
+    select.innerHTML = "";
+    list.forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.key;
+      option.textContent = item.key + "（" + item.start + " ~ " + item.end + "）";
+      select.appendChild(option);
+    });
+    if (selected && list.some((item) => item.key === selected)) {
+      select.value = selected;
+    } else if (list.length) {
+      select.value = list[0].key;
+    }
+    state.chickenKey = select.value;
+  }
+
+  function populateTeams() {
+    const members = state.overview.members || {};
+    const options = new Map();
+    const roster = (members.available ? members.roster : []) || [];
+    roster.forEach((m) => {
+      if (!m.team_label && !m.group) return;
+      const value = (m.group || "") + "|" + (m.team_label || "");
+      const label = [m.group, m.team_label].filter(Boolean).join(" · ");
+      if (!options.has(value)) options.set(value, label);
+    });
+    const select = $("chickenTeam");
+    select.innerHTML = '<option value="">全部团体/队伍</option>';
+    Array.from(options.entries()).sort((a, b) => a[1].localeCompare(b[1], "zh-CN")).forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      select.appendChild(option);
+    });
+    select.value = state.chickenTeam;
+  }
+
+  async function loadChicken() {
+    if (!state.chickenPeriod) state.chickenPeriod = "week";
+    if (!state.chickenKey) populateChickenKeys("");
+    const params = new URLSearchParams({ period: state.chickenPeriod, key: state.chickenKey || "" });
+    try {
+      const data = await api("/api/pocket48-ranks/chicken?" + params.toString());
+      state.chicken = data;
+      state.chickenKey = data.key;
+      renderChicken();
+    } catch (err) {
+      if (err instanceof AuthError) { showLogin(err.message); return; }
+      $("chickenMeta").textContent = "加载失败：" + err.message;
+      $("chickenRows").innerHTML = '<tr><td colspan="6" class="empty">加载失败，请稍后重试</td></tr>';
+    }
+  }
+
+  function renderChicken() {
+    const data = state.chicken;
+    if (!data) return;
+    const periodLabel = data.period === "month" ? "月榜" : "周榜";
+    const cov = data.coverage || {};
+    $("chickenMeta").innerHTML =
+      "<b>" + escapeHtml(periodLabel) + " " + escapeHtml(data.key) + "</b> · " +
+      escapeHtml(data.start) + " ~ " + escapeHtml(data.end) +
+      " · 共 <b>" + escapeHtml(data.member_count) + "</b> 名成员 · 合计 <b>" + fmtNumber(data.total) + "</b> 鸡腿" +
+      " · 统计截至 " + escapeHtml(cov.latest_date || "-") +
+      " · 生成于 " + escapeHtml(data.generated_at || "-");
+    const kw = state.chickenSearch.trim().toLowerCase();
+    const team = state.chickenTeam;
+    const rows = (data.rows || []).filter((row) => {
+      if (team) {
+        const value = (row.group || "") + "|" + (row.team_label || "");
+        if (value !== team) return false;
+      }
+      if (kw) {
+        const hay = (row.member_name + " " + row.group + " " + row.team_label + " " + row.member_id).toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+    const tbody = $("chickenRows");
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">没有匹配的成员</td></tr>';
+    } else {
+      tbody.innerHTML = rows.map((row) => {
+        const rankClass = row.rank <= 3 ? "rank-" + row.rank : "";
+        const teamText = [row.group, row.team_label].filter(Boolean).join(" · ");
+        return '<tr><td class="' + rankClass + '">' + row.rank + '</td><td>' + escapeHtml(row.member_name) +
+          '</td><td>' + escapeHtml(teamText) + '</td><td>' + fmtNumber(row.room) +
+          '</td><td>' + fmtNumber(row.live) + '</td><td><b>' + fmtNumber(row.total) + '</b></td></tr>';
+      }).join("");
+    }
+    const unpriced = (data.unpriced || []).slice(0, 6).map((item) => item.gift_name + "×" + item.count).join("、");
+    $("chickenNote").innerHTML =
+      "<b>口径</b>：" + escapeHtml(cov.note || "房间/直播全量礼物归档汇总。") +
+      "<br>统计覆盖：" + escapeHtml(cov.first_date || "-") + " ~ " + escapeHtml(cov.latest_date || "-") +
+      "；礼物单价快照 " + escapeHtml((data.gift_price_source || {}).fetched_at || "-") +
+      "；当前筛选显示 <b>" + rows.length + "</b> 人。" +
+      (unpriced ? "<br><b>未计入礼物的名称</b>（无 gift.list 鸡腿单价，含计分卡/表情等）：" + escapeHtml(unpriced) + (data.unpriced.length > 6 ? " 等" : "") : "");
+  }
+
+  function renderMemberOptions(selectedId) {
+    const row = (state.overview.members || {}).roster || [];
+    const kw = state.memberSearch.trim().toLowerCase();
+    const select = $("memberSelect");
+    const current = selectedId || state.memberId || select.value;
+    select.innerHTML = "";
+    row.forEach((member) => {
+      if (kw) {
+        const hay = (member.member_name + " " + member.group + " " + member.team_label + " " + member.member_id).toLowerCase();
+        if (!hay.includes(kw)) return;
+      }
+      const option = document.createElement("option");
+      option.value = member.member_id;
+      const teamText = [member.group, member.team_label].filter(Boolean).join(" · ");
+      option.textContent = member.member_name + " · " + teamText;
+      select.appendChild(option);
+    });
+    if (current && Array.from(select.options).some((o) => o.value === current)) {
+      select.value = current;
+    } else if (select.options.length) {
+      select.value = select.options[0].value;
+    }
+    state.memberId = select.value;
+  }
+
+  async function loadMemberWeekly() {
+    if (!state.memberId) return;
+    const params = new URLSearchParams({ member_id: state.memberId, week: state.memberWeek || "" });
+    try {
+      const data = await api("/api/pocket48-ranks/member-weekly?" + params.toString());
+      state.memberWeekly = data;
+      renderMemberWeekly();
+    } catch (err) {
+      if (err instanceof AuthError) { showLogin(err.message); return; }
+      $("memberName").textContent = "加载失败";
+      $("memberTeam").textContent = "";
+      $("memberTotal").textContent = "-";
+      $("memberRows").innerHTML = '<tr><td colspan="4" class="empty">加载失败，请稍后重试</td></tr>';
+    }
+  }
+
+  function renderMemberWeekly() {
+    const data = state.memberWeekly;
+    if (!data) return;
+    const member = data.member || {};
+    $("memberName").textContent = member.member_name || "-";
+    $("memberTeam").textContent = [member.group, member.team_label, member.member_id].filter(Boolean).join(" · ");
+    $("memberTotal").textContent = data.fans.length + " 人 / " + fmtNumber(member.total_charm);
+    $("memberWeekRange").textContent = data.week_key + " · " + data.week_start + " ~ " + data.week_end + (data.archived ? "（历史周终榜）" : "（当前周）");
+    $("memberObserved").textContent = member.observed_at || data.generated_at || "-";
+    $("memberStatus").textContent = member.stale ? "本轮采集失败，显示上一次成功快照" : (member.ok ? "官方接口采集正常" : "该周未采集成功");
+    $("memberStatus").className = member.stale || !member.ok ? "sub stale" : "sub";
+    const fans = data.fans || [];
+    $("memberRows").innerHTML = fans.length ? fans.map((fan) => {
+      const rankClass = fan.rank_num <= 3 ? "rank-" + fan.rank_num : "";
+      return '<tr><td class="' + rankClass + '">' + fan.rank_num + '</td><td>' + escapeHtml(fan.nickname) +
+        '</td><td>' + escapeHtml(fan.user_id) + '</td><td><b>' + fmtNumber(fan.total_charm) + '</b></td></tr>';
+    }).join("") : '<tr><td colspan="4" class="empty">该成员本周暂无在榜粉丝</td></tr>';
+    $("memberNote").innerHTML =
+      "<b>口径</b>：官方口袋48房间「贡献周榜」（getPersonMeleeRankPage，resId=成员ID），按该成员房间本周收到的粉丝贡献鸡腿排行；官方只提供当前周，历史周由每小时快照在跨周时归档。页面展示官方返回的榜单条目（通常约 16 条）。";
+  }
+
+  async function loadMvp() {
+    try {
+      const data = await api("/api/pocket48-ranks/mvp");
+      state.mvp = data;
+      renderMvp();
+    } catch (err) {
+      if (err instanceof AuthError) { showLogin(err.message); return; }
+      $("mvpMeta").textContent = "加载失败：" + err.message;
+      $("mvpRows").innerHTML = '<tr><td colspan="3" class="empty">加载失败，请稍后重试</td></tr>';
+    }
+  }
+
+  function fillMvpTeams() {
+    const teams = (state.mvp && state.mvp.teams) || [];
+    const select = $("mvpTeam");
+    select.innerHTML = "";
+    teams.forEach((team) => {
+      if (!(team.months || []).length) return;
+      const option = document.createElement("option");
+      option.value = team.team_id;
+      option.textContent = team.team_name;
+      select.appendChild(option);
+    });
+    if (state.mvpTeam && Array.from(select.options).some((o) => o.value === state.mvpTeam)) {
+      select.value = state.mvpTeam;
+    } else if (select.options.length) {
+      select.value = select.options[0].value;
+    }
+    state.mvpTeam = select.value;
+    fillMvpMonths();
+  }
+
+  function fillMvpMonths() {
+    const team = ((state.mvp && state.mvp.teams) || []).find((item) => item.team_id === state.mvpTeam);
+    const select = $("mvpMonth");
+    select.innerHTML = "";
+    const months = (team && team.months) || [];
+    months.forEach((month) => {
+      const option = document.createElement("option");
+      option.value = month.date;
+      option.textContent = month.title || month.date;
+      select.appendChild(option);
+    });
+    if (state.mvpMonth && months.some((m) => m.date === state.mvpMonth)) {
+      select.value = state.mvpMonth;
+    } else if (select.options.length) {
+      select.value = select.options[0].value;
+    }
+    state.mvpMonth = select.value;
+  }
+
+  function renderMvp() {
+    if (!state.mvp) return;
+    const team = (state.mvp.teams || []).find((item) => item.team_id === state.mvpTeam);
+    const month = ((team && team.months) || []).find((item) => item.date === state.mvpMonth);
+    if (!team || !month) {
+      $("mvpMeta").textContent = "暂无可用的公演MVP月榜数据";
+      $("mvpRows").innerHTML = '<tr><td colspan="3" class="empty">暂无数据</td></tr>';
+      return;
+    }
+    const latestOverall = state.overview.mvp.latest_month || "-";
+    $("mvpMeta").innerHTML =
+      "<b>" + escapeHtml(team.team_name) + " · " + escapeHtml(month.title || month.date) + "</b>" +
+      " · 官方接口最新有数据月份 <b>" + escapeHtml(latestOverall) + "</b>" +
+      " · 生成于 " + escapeHtml(state.mvp.generated_at || "-");
+    const rows = month.members || [];
+    $("mvpRows").innerHTML = rows.length ? rows.map((row) => {
+      const rankClass = row.rank_id <= 3 ? "rank-" + row.rank_id : "";
+      return '<tr><td class="' + rankClass + '">' + row.rank_id + '</td><td>' + escapeHtml(row.nickname) +
+        '</td><td><b>' + fmtNumber(row.ticket_num) + '</b></td></tr>';
+    }).join("") : '<tr><td colspan="3" class="empty">该月暂无数据</td></tr>';
+  }
+
+  async function loadOverview() {
+    $("metaLine").textContent = "加载中…";
+    try {
+      const data = await api("/api/pocket48-ranks/overview");
+      state.overview = data;
+      renderMeta();
+      populateTeams();
+      renderMemberOptions("");
+      const memberWeeks = (data.members && data.members.weeks) || [];
+      const weekSelect = $("memberWeek");
+      weekSelect.innerHTML = "";
+      memberWeeks.forEach((week) => {
+        const option = document.createElement("option");
+        option.value = week;
+        option.textContent = week;
+        weekSelect.appendChild(option);
+      });
+      state.memberWeek = memberWeeks.length ? memberWeeks[0] : "";
+      if (weekSelect.options.length) weekSelect.value = state.memberWeek;
+      state.memberId = "161808449";
+      renderMemberOptions(state.memberId);
+      if (state.tab === "member") await loadMemberWeekly();
+      if (state.tab === "mvp" && !state.mvp) await loadMvp();
+      if (state.tab === "chicken") {
+        const weeks = (data.chicken && data.chicken.weeks) || [];
+        const months = (data.chicken && data.chicken.months) || [];
+        if (state.chickenPeriod === "month" && !months.length) state.chickenPeriod = "week";
+        if (state.chickenPeriod === "week" && !weeks.length && months.length) state.chickenPeriod = "month";
+        $("chickenPeriod").value = state.chickenPeriod;
+        populateChickenKeys("");
+        if ((data.chicken && data.chicken.available)) await loadChicken();
+        else {
+          $("chickenMeta").textContent = "全员鸡腿榜数据尚未生成";
+          $("chickenRows").innerHTML = '<tr><td colspan="6" class="empty">暂无数据</td></tr>';
+        }
+      }
+    } catch (err) {
+      if (err instanceof AuthError) { showLogin(err.message); return; }
+      $("metaLine").textContent = "加载失败：" + err.message;
+    }
+  }
+
+  function switchTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll(".tab[data-tab]").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
+    ["chicken", "member", "mvp"].forEach((name) => $("tab-" + name).classList.toggle("hidden", name !== tab));
+    if (tab === "chicken" && !state.chicken && state.overview) loadChicken();
+    if (tab === "member" && state.overview) loadMemberWeekly();
+    if (tab === "mvp") {
+      if (!state.mvp) loadMvp().then(() => { fillMvpTeams(); renderMvp(); });
+      else { fillMvpTeams(); renderMvp(); }
+    }
+  }
+
+  document.querySelectorAll(".tab[data-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchTab(btn.dataset.tab);
+      track("admin_filter", { action: "switch_tab", tab: btn.dataset.tab });
+    });
+  });
+
+  $("loginBtn").onclick = async () => {
+    const btn = $("loginBtn"), err = $("loginError");
+    btn.disabled = true;
+    err.classList.remove("show");
+    try {
+      await login($("passwordInput").value);
+      $("passwordInput").value = "";
+      track("login_attempt", { action: "login", result: "success" });
+      showApp();
+      await loadOverview();
+    } catch (e) {
+      track("login_attempt", { action: "login", result: "failure" });
+      err.textContent = e.message || "登录失败";
+      err.classList.add("show");
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  $("passwordInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("loginBtn").click(); });
+  $("logoutBtn").onclick = async () => {
+    track("click", { action: "logout" });
+    await fetch("/api/pocket48-ranks/logout", { method: "POST", credentials: "same-origin" });
+    location.reload();
+  };
+
+  $("chickenPeriod").onchange = (e) => {
+    state.chickenPeriod = e.target.value;
+    state.chickenKey = "";
+    populateChickenKeys("");
+    track("admin_filter", { action: "chicken_period", period: state.chickenPeriod });
+    loadChicken();
+  };
+  $("chickenKey").onchange = (e) => {
+    state.chickenKey = e.target.value;
+    track("admin_filter", { action: "chicken_key", period: state.chickenPeriod });
+    loadChicken();
+  };
+  $("chickenTeam").onchange = (e) => {
+    state.chickenTeam = e.target.value;
+    track("admin_filter", { action: "chicken_team", has_filter: Boolean(state.chickenTeam) });
+    renderChicken();
+  };
+  $("chickenSearch").oninput = (e) => {
+    state.chickenSearch = e.target.value;
+    renderChicken();
+  };
+  $("memberSearch").oninput = (e) => {
+    state.memberSearch = e.target.value;
+    renderMemberOptions(state.memberId);
+    track("admin_filter", { action: "member_search", has_keyword_query: Boolean(state.memberSearch.trim()) });
+  };
+  $("memberSelect").onchange = (e) => {
+    state.memberId = e.target.value;
+    track("admin_filter", { action: "member_select" });
+    loadMemberWeekly();
+  };
+  $("memberWeek").onchange = (e) => {
+    state.memberWeek = e.target.value;
+    track("admin_filter", { action: "member_week" });
+    loadMemberWeekly();
+  };
+  $("mvpTeam").onchange = (e) => {
+    state.mvpTeam = e.target.value;
+    state.mvpMonth = "";
+    fillMvpMonths();
+    track("admin_filter", { action: "mvp_team" });
+    renderMvp();
+  };
+  $("mvpMonth").onchange = (e) => {
+    state.mvpMonth = e.target.value;
+    track("admin_filter", { action: "mvp_month" });
+    renderMvp();
+  };
+
+  (async function boot() {
+    let verified = false;
+    try {
+      const resp = await fetch("/api/pocket48-ranks/verify", { credentials: "same-origin", cache: "no-store" });
+      verified = resp.ok;
+    } catch (e) {}
+    if (!verified) {
+      showLogin("");
+      return;
+    }
+    showApp();
+    await loadOverview();
+  })();
+})();
+</script>
+</body>
+</html>

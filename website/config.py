@@ -427,6 +427,28 @@ ROOM_MESSENGER_COMMAND = tuple(
 # ── Score Gifts (计分礼物统计页) ─────────────────────────────────────
 # 默认复用礼物回复页密码；如需单独管理可设置 SCORE_GIFTS_PASSWORD。
 SCORE_GIFTS_PASSWORD = os.getenv("SCORE_GIFTS_PASSWORD", GIFT_REPLIES_PASSWORD)
+# 口袋48榜单页（/pocket48-ranks）：默认复用 score 页密码。
+POCKET48_RANKS_PASSWORD = (
+    os.getenv("POCKET48_RANKS_PASSWORD") or SCORE_GIFTS_PASSWORD
+)
+POCKET48_RANKS_DIR = Path(
+    os.getenv(
+        "POCKET48_RANKS_DIR",
+        str(PROJECT_ROOT.parent / "snh48-fan-hub" / "pocket48_ranks"),
+    )
+)
+POCKET48_RANKS_MEMBERS_PATH = os.getenv(
+    "POCKET48_RANKS_MEMBERS_PATH",
+    str(POCKET48_RANKS_DIR / "members" / "current.json"),
+)
+POCKET48_RANKS_MEMBERS_WEEKLY_DIR = os.getenv(
+    "POCKET48_RANKS_MEMBERS_WEEKLY_DIR",
+    str(POCKET48_RANKS_DIR / "members" / "weekly"),
+)
+POCKET48_RANKS_MVP_PATH = os.getenv(
+    "POCKET48_RANKS_MVP_PATH",
+    str(POCKET48_RANKS_DIR / "mvp_monthly" / "board.json"),
+)
 ROOM_MESSENGER_PASSWORD = os.getenv("ROOM_MESSENGER_PASSWORD") or ROOM_MESSAGES_PASSWORD
 SCORE_GIFTS_DATA_PATH = os.getenv(
     "SCORE_GIFTS_DATA_PATH",
@@ -458,6 +480,16 @@ SCORE_ALL_MEMBERS_DATA_PATH = os.getenv(
         / "room_record"
         / "all_members"
         / "score_board.json"
+    ),
+)
+ALL_MEMBERS_CHICKEN_BOARD_PATH = os.getenv(
+    "ALL_MEMBERS_CHICKEN_BOARD_PATH",
+    str(
+        PROJECT_ROOT.parent
+        / "snh48-fan-hub"
+        / "room_record"
+        / "all_members"
+        / "chicken_board.json"
     ),
 )
 SCORE_YUEYAOQU_DATA_PATH = os.getenv(

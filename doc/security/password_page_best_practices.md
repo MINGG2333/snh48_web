@@ -27,7 +27,7 @@
 
 ### 1.2 当前页面归属（2026-11-09）
 
-- **模式 A**：`/radio`（上麦回放）、`/business/redblue2026`、`/weidian-orders`、`/social-credentials-admin`、`/scroller-admin`、`/room/messenger`（房间信使）、`/yyh/schedule-publish`（应援会行程发布台）、`/score/2026-summer`、`/score/2026-winter`、`/score/all-members`（2026-11-13 起）
+- **模式 A**：`/radio`（上麦回放）、`/business/redblue2026`、`/weidian-orders`、`/social-credentials-admin`、`/scroller-admin`、`/room/messenger`（房间信使）、`/yyh/schedule-publish`（应援会行程发布台）、`/score/2026-summer`、`/score/2026-winter`、`/score/all-members`（2026-11-13 起）、`/pocket48-ranks`（口袋48榜单，2026-12-15 起）
 - **模式 B**：`/room`（房间消息）、`/gift-replies`、`/business-admin`、`/ob`、记忆页、QA
 - **模式 C**：`/flip`、`/flip-cards`
 
@@ -50,6 +50,7 @@
 - 当前映射：
   - `/room/messenger` → `ROOM_MESSENGER_PASSWORD`，为空复用 `ROOM_MESSAGES_PASSWORD`，再回退 `GIFT_REPLIES_PASSWORD`；
   - `/yyh/schedule-publish` → `SCHEDULE_PUBLISH_PASSWORD`，为空复用 `SCORE_GIFTS_PASSWORD`（用户要求与 score 页相同）；
+  - `/pocket48-ranks` → `POCKET48_RANKS_PASSWORD`，为空复用 `SCORE_GIFTS_PASSWORD`（2026-12-15 用户要求与 score 页相同）；
   - 其他新页面按同样方式选择语义最接近的现有密码组，并在 `.env.example` 和本文登记。
 - 只有确实需要隔离风险时，才由 owner 显式填写该页面的独立密码；代码和部署流程不得自动生成或写入新密码。
 

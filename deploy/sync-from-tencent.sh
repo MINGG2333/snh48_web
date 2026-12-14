@@ -283,8 +283,8 @@ if [ "$sync_dynamic" -eq 1 ]; then
   fi
 
   # 8. pocket48_ranks（口袋48榜单快照公开只读小数据；排除采集锁）
-  if ssh -S "$CONTROL_PATH" "$TENCENT" 'test -d /home/snh48-fan-hub/pocket48_ranks/陈嘉仪_161808449'; then
-    rsync -az "${RSYNC_WEB_READ_OPTS[@]}" --delete --partial --exclude='.*.lock' --exclude='.collector.lock' -e "$RSYNC_RSH" "$TENCENT:/home/snh48-fan-hub/pocket48_ranks/陈嘉仪_161808449/" /home/snh48-fan-hub/pocket48_ranks/陈嘉仪_161808449/
+  if ssh -S "$CONTROL_PATH" "$TENCENT" 'test -d /home/snh48-fan-hub/pocket48_ranks'; then
+    rsync -az "${RSYNC_WEB_READ_OPTS[@]}" --delete --partial --exclude='.*.lock' --exclude='.collector.lock' -e "$RSYNC_RSH" "$TENCENT:/home/snh48-fan-hub/pocket48_ranks/" /home/snh48-fan-hub/pocket48_ranks/
     echo "$LOG_TAG pocket48_ranks done"
   else
     echo "$LOG_TAG pocket48_ranks skipped (source missing)"

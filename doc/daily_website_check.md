@@ -15,7 +15,7 @@ HTTPS 证书不是每日必查项；阿里云已建立月度提醒机制，详�
 - 派生数据（行程 CSV、礼物回复、语音转录、计分礼物、pk_scores、翻牌产物、行程组稿件）2026-10-16 起在阿里云产出，经反向组回流腾讯云；`private_handover/移交包/行程组/` 为阿里云权威，腾讯云不再写。
 - `notifications/notification_events.jsonl` 两端各自产生、各自直推飞书（2026-10-20 飞书本地化起）；此前阿里云侧只中继到腾讯云 `notifications/aliyun_relay/` 的机制已停用，反向 notify 组不再回流该文件与 `xlsx_push_request.json`。
 - 四个可写业务状态不进入这些组；计分目录指纹和 rsync 都排除 `live_business_fulfillments.json`、`.*.lock`。
-- 粉丝数记录页数据 `social_record/fan_counts/` 属公开只读小数据，在正向 `dynamic` 组同步；口袋48榜单快照 `pocket48_ranks/陈嘉仪_161808449/` 同属公开只读小数据，在 `dynamic` 组同步（排除 `.collector.lock`）；应援会业务管理页数据 `private_handover/web_state/` 含暗账名单，不进入任何同步分组。
+- 粉丝数记录页数据 `social_record/fan_counts/` 属公开只读小数据，在正向 `dynamic` 组同步；口袋48榜单快照整个 `pocket48_ranks/`（含陈嘉仪快照、`members/` 成员房间周榜和 `mvp_monthly/` 公演MVP月榜）同属公开只读小数据，在 `dynamic` 组同步（排除采集锁）；`room_record/all_members/` 同步包含 `chicken_board.json` 全员鸡腿周/月榜（排除 `cache/`）；应援会业务管理页数据 `private_handover/web_state/` 含暗账名单，不进入任何同步分组。
 - 陈嘉仪直播录制之外的房间原始数据按 `core` 白名单同步；`live_record/` 下的直播录制和下载回放视频不进阿里云，历史视频只在腾讯云 COS manifest 校验后清理本地。
 - 上麦回放目录先同步 session、消息和音频，再原子提交 `manifest.json`，最后清理旧文件；同步中途旧 manifest 仍保持可播放。
 - 翻牌多账号先同步脱敏账号 JSON 和账号级媒体，再原子提交 `flip_data/web/accounts.json`（正反向一致）；手机号、Token、登录会话、完整 metadata 和转录中间产物不进入网站消费数据。hub 组两个 `config/` 账号文件仅作 fan-hub 自动化输入，保持 root-only。
@@ -159,7 +159,7 @@ pgrep -af 'sync-from-aliyun|sync-to-aliyun|rsync|8.210.188.184' || true
 - 腾讯云生产 cron 没有启用 `sync-to-aliyun-loop.sh`、`sync-to-aliyun-if-changed.sh` 或 `sync-to-aliyun.sh`；旧任务注释行可以保留。
 - 腾讯云 `/var/log/snh48/sync-to-aliyun.log` 不再持续产生新记录。
 - `chenjiayi_events.csv`、`chenjiayi_milestones.csv`、`schedule.csv`、`social_record/timeline/chenjiayi_social_timeline.json` 两端 hash 一致（里程碑文件两端均不存在也算一致）；四个可写状态按下一节核对 revision，不用普通 rsync 日志作为一致性依据。社交时间轴只同步轻量 JSON，不同步原始社交 CSV、Cookie 或采集器。
-- 动态目录如 `gift_replies/`、`audio_transcripts/`、`room_voice_replays/`、`score_gifts/`、`flip_data/web/`、`flip_data/audio/`、`flip_data/video/`、`social_record/fan_counts/`、`pocket48_ranks/陈嘉仪_161808449/` 以及陈嘉仪房间白名单数据如果腾讯云正在生成新数据，阿里云允许有 1 到 2 分钟同步延迟；`live_record/` 大视频不在同步范围内。
+- 动态目录如 `gift_replies/`、`audio_transcripts/`、`room_voice_replays/`、`score_gifts/`、`flip_data/web/`、`flip_data/audio/`、`flip_data/video/`、`social_record/fan_counts/`、`pocket48_ranks/`（含 `members/`、`mvp_monthly/`）、`room_record/all_members/` 以及陈嘉仪房间白名单数据如果腾讯云正在生成新数据，阿里云允许有 1 到 2 分钟同步延迟；`live_record/` 大视频不在同步范围内。
 - 翻牌同步后，`web/accounts.json` 必须只包含口袋号、昵称、生成时间和摘要；其 mtime 应晚于或等于本轮账号 JSON。阿里云不得出现 `flip_data/metadata/`、`flip_data/transcripts/` 或 `notifications/flip_web_admin/` 的同步副本。
 - `room_voice_replays manifest committed` 只能出现在 `payload done` 之后；如果同步在提交 manifest 前失败，网站继续读取旧回放是预期的安全降级，下一分钟应重试。
 - 只有动态小数据变化时，日志应优先显示 `groups=dynamic`；不应每次都同步 `live_covers` 和 `live_push_replays`。

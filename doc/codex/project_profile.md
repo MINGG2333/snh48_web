@@ -91,6 +91,8 @@
 - `room_record/陈嘉仪_161808449/audio_transcripts/`
 - `room_record/陈嘉仪_161808449/room_voice_replays/`（同步默认 AAC-LC 单声道兼容版、源 AAC 原始音质版 M4A、会话元数据和同期消息；不含原始 FLV）
 - `room_record/陈嘉仪_161808449/score_gifts/`
+- `room_record/all_members/`（`score_board.json`、`chicken_board.json` 全员鸡腿周/月榜、成员/队伍元数据等，排除 `cache/`）
+- `pocket48_ranks/`（口袋48榜单公开只读小数据：`陈嘉仪_161808449/`、`members/current.json` 与 `members/weekly/` 成员房间粉丝周榜、`mvp_monthly/board.json` 公演MVP月榜；排除采集锁；`/pocket48-ranks` 页面数据源）
 - `room_record/pk_scores/current.json`（房间计分 PK 派生小数据；首轮只供腾讯云 `/score-pk`，阿里云同步待用户验收后另行确认）
 - `flip_data/web/`（密码保护的脱敏账号清单、schema v4 账号数据和默认兼容副本）
 - `flip_data/audio/{account_id}/`、`flip_data/video/{account_id}/`（账号级本地播放兜底；页面优先播放记录中的 48 官方 `official_url`，本地文件继续下载保留；不含 `metadata/`、Token 或登录状态）
@@ -152,6 +154,8 @@ node script/obfuscate_js.cjs
 ```
 
 ## 功能维护备注
+
+新增 `/pocket48-ranks` 页面（2026-12-15）：密码 `POCKET48_RANKS_PASSWORD` 留空复用 `SCORE_GIFTS_PASSWORD`，60 分钟路径限定 HttpOnly Cookie（`/api/pocket48-ranks`），数据来自 fan-hub `pocket48_ranks/members/`、`pocket48_ranks/mvp_monthly/board.json` 和 `room_record/all_members/chicken_board.json`；页面详情见 `doc/website_pages.md`。
 
 密码保护页的登录反馈分为“正在验证密码”和“密码正确，正在加载数据”两阶段。礼物、房间消息、计分礼物、观察页和记忆页通过轻量 `/verify` 接口先确认密码；翻牌、上麦回放和隐藏社交凭据页使用 `/login` 写入路径限定 Cookie。密码已确认后若完整数据读取失败，前端保留登录状态并提供免重输密码的重试按钮。
 

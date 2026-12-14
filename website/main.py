@@ -701,6 +701,23 @@ async def score_all_members_page(request: Request):
     )
 
 
+@app.get("/pocket48-ranks", response_class=HTMLResponse)
+async def pocket48_ranks_page(request: Request):
+    """Password-protected Pocket48 leaderboard page (score-page password)."""
+    return templates.TemplateResponse(
+        "pocket48_ranks.html",
+        {
+            "request": request,
+            "site_title": cfg.SITE_TITLE,
+            "site_icp": cfg.SITE_ICP,
+            "site_police_icp": cfg.SITE_POLICE_ICP,
+            "site_police_icp_code": cfg.SITE_POLICE_ICP_CODE,
+            "static_version": static_version,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @app.get("/score/yueyaoqu", response_class=HTMLResponse)
 @app.get("/score/leyaoqu", response_class=HTMLResponse)
 async def score_yueyaoqu_page(request: Request):
@@ -965,6 +982,9 @@ app.include_router(score_all_members_router)
 
 from website.score_yueyaoqu_api import router as score_yueyaoqu_router
 app.include_router(score_yueyaoqu_router)
+
+from website.pocket48_ranks_api import router as pocket48_ranks_router
+app.include_router(pocket48_ranks_router)
 
 from website.business_api import router as business_router
 app.include_router(business_router)
