@@ -1,5 +1,13 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-15 口袋48榜单页 `/pocket48-ranks` 上线（双端）
+
+- 需求：新增口袋48榜单页，包含全员鸡腿周/月榜、成员房间粉丝周榜、公演MVP月榜；未单独配置密码时默认使用 score 页密码。
+- 实现（网站提交 `e00c032`）：新增 `website/pocket48_ranks_api.py`（前缀 `/api/pocket48-ranks`，模式 A 60 分钟路径限定 HttpOnly Cookie，`POCKET48_RANKS_PASSWORD` 留空回退 `SCORE_GIFTS_PASSWORD`，独立限流组 `pocket48-ranks`，旧请求头 `X-Pocket48-Ranks-Password` 仅兼容）和独立模板 `website/templates/pocket48_ranks.html`（显式加载 `tracker.js`，密码账号 `cjy-pocket48-ranks`，设置 `noindex,nofollow`）；`/api/pocket48-ranks/overview|chicken|member-weekly|mvp` 分别读取 fan-hub `pocket48_ranks/members/`、`room_record/all_members/chicken_board.json`、`pocket48_ranks/mvp_monthly/board.json`。`website/config.py` 与 `.env.example` 新增 `POCKET48_RANKS_PASSWORD`、`POCKET48_RANKS_DIR` 等配置；两端现有 `.env` 无需改动，实测 `POCKET48_RANKS_PASSWORD == SCORE_GIFTS_PASSWORD` 为 true。
+- 同步：`deploy/sync-from-tencent.sh` 与 `sync-from-tencent-if-changed.sh` 的 `dynamic` 组由仅同步 `pocket48_ranks/陈嘉仪_161808449/` 改为同步整个 `pocket48_ranks/`（仍排除 `.collector.lock`/`.*.lock`）；`room_record/all_members/` 继续同步新增的 `chicken_board.json`。文档已更新 `doc/website_pages.md`、`doc/security/password_page_best_practices.md`、`doc/codex/project_profile.md`、`doc/daily_website_check.md`、`doc/security/security_baseline.md`、`.env.example`。
+- 验证：网站 `test_pocket48_ranks_api`、`test_password_page_security`、`test_score_all_members_api` 共 37 项通过；内联脚本 `node --check` 通过；腾讯云/阿里云本地 `/pocket48-ranks` 200，页面含 `tracker.js` 与页面账号字段，未登录 API 401、错误密码 403、正确密码登录 200 且 `Set-Cookie` 含 HttpOnly/Secure/SameSite=strict/Path=/api/pocket48-ranks；两端 overview 三数据源 available=true，chicken 周榜 198 行，member-weekly 161808449 返回 16 人/149,795，mvp 8 队；公网两域名页面 200、未登录 API 401。
+- 部署：腾讯云 `snh48-web.service` PID `1199271`（2026-12-15 00:44:37 CST 启动），阿里云 `snh48-aliyun.service` PID `514841`（00:44:59 CST 启动），均 active；上游 fan-hub 代码 `5c3a78a00` 与数据已同步阿里云（`sync-from-tencent.sh dynamic` 00:44:36 完成）。
+
 ## 2026-12-11 红蓝业务说明图精简表头与底部文案（双端资源）
 
 - 需求：去掉表头「（现在即可通过应援会计分）」括号备注，去掉底部「第二、三阶段业务延续本表」额外文字。
