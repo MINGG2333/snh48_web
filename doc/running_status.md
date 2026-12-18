@@ -1,5 +1,14 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-19 02:00 CST 翻牌页账号系统对齐房间信使（个人号/大小号/排除账号池，仅腾讯云）
+
+- 反馈：翻牌页账号系统不如 Messenger 页：忽略大小号，并把账号池账号也列进翻牌页。
+- 实现（网站 `6728942`，fan-hub `3317b0bce`、`030945f9c`）：`render_flip_chat.py` 生成 `flip_data/web/accounts.json` 时只保留 token 账号库中 `personal: true` 且不在 `account_pool` 的个人号，原有池账号条目自动剔除（腾讯云现从 6 个过滤为 `172884074`、`147062891` 两个个人号，默认仍 `172884074`；池账号数据文件保留但 API 返回 404）；`flip_send_ops.py` 对清单/Token 再加一层个人号且非池账号校验。
+- 账号管理对齐 Messenger：翻牌页 `/account-management/verify-code` 改走 `verify-code` 的 `personal_only` 分支（登录后立即标记个人号、不再自动加入账号池，池账号登录返回 400），随后自动探测同手机号大小号并优先通过 `messenger-switch` 切到小号，再用新桥命令 `flip-start-job` 启动账号级刷新任务；新增 `GET /account-management/probe`（Token 状态、角色、同手机号账号列表）和 `POST /account-management/switch`（仅允许官方返回的同手机号账号切换，切换后启动刷新）。翻牌页账号弹窗新增个人号说明、当前账号状态/大号小号标签、检查按钮和同手机号账号列表；登录/切换后更新弹窗显示自动切换结果，刷新完成自动切到新账号。桥白名单与超时新增 `flip-start-job`。
+- 部署：腾讯云快进 fan-hub `030945f9c`、web `6728942`；安装新版 `/usr/local/libexec/snh48-privileged-bridge-server` 与 `/usr/local/bin/snh48-privileged-bridge-client`，重启 `snh48-web.service`（PID `827018`，01:58:52 CST，active，`NRestarts=0`）与 `snh48-privileged-bridge-flip.service`（PID `827001`，01:58:52 CST，active，`NRestarts=0`）；按既有桥规则对 `scripts/web/flip_account_admin.py`、`flip_send_ops.py`、`scripts/tools/render_flip_chat.py` `chown root:root` 并运行 `cjy-project permissions`；发现并修复手动裁剪 manifest 后新 inode 丢失 `snh48-web` 具名读 ACL 导致翻牌 API 500，立即执行 `web_data_acl_guard.sh` 恢复，并在 `render_flip_chat._atomic_write_json` 原子替换后自动补 `setfacl -m u:snh48-web:r--`，避免刷新任务完成后的权限窗口。仅腾讯云；阿里云网站代码未同步（脱敏清单可能由既有 flip 同步任务自动同步，页面代码更新仍待确认）。
+- 验证：fan-hub `test_flip_send_ops`、`test_flip_account_admin`、`test_render_flip_chat`、`test_room_messenger_ops` 49 项通过（含池账号过滤/拒绝、manifest 剔除池账号、`flip-start-job` 权限）；网站 `test_flip_cards_api`、`test_privileged_bridge` 等 34 项通过；本地 Playwright 走通账号弹窗探测大号→同手机号列表切换小号→刷新完成自动切换，以及登录自动切小号流程；腾讯云只读烟测 `/api/flip-cards/accounts` 仅返回两个个人号、`/data?account_id=172884074` 200（582 条）、`187629760` 404、`/send/account?account_id=187629760` 404、`/account-management/probe` 返回当前两个个人号 Token 失效提示（需在账号管理重新验证码登录），页面含个人号说明/当前账号卡/大小号列表；未触发真实切换或真实发送。
+- 文档：更新 `doc/website_pages.md`、`doc/codex/project_profile.md`、`doc/security/security_baseline.md`，fan-hub `doc/flip_artifacts.md`、`doc/codex/project_profile.md`、`doc/codex/pocket48_account_usage.md` 和本快照；未新增常驻服务/socket/timer/健康检查项，稳定拓扑不变。
+
 ## 2026-12-19 翻牌页内新增“发送翻牌”（仅腾讯云，完整审计）
 
 - 需求与决策：用户要求在现有 `/flip-cards` 页内实现发送翻牌（向口袋48成员发起付费翻牌提问），先在腾讯云实现；账号范围限定为当前查看翻牌的账号（`flip_data/web/accounts.json`）；支持搜索任意成员；同一页面不新增网页密码；涉及金额必须完整留痕、可复现历史操作，真实发送由用户手动测试。
