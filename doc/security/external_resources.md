@@ -1,6 +1,6 @@
 # 外部资源与出站请求清单
 
-> 更新日期：2026-08-25
+> 更新日期：2026-12-19
 >
 > 适用范围：网站运行时会让浏览器或服务器访问站外资源的代码路径。`package-lock.json`、GitHub 仓库地址、npm/pip 下载地址等构建或部署供应链不计入网站运行时外链。
 
@@ -80,6 +80,7 @@
 | 目标 | 代码位置 | 触发入口 | 当前控制 | 风险说明 |
 |------|----------|----------|----------|----------|
 | `https://api.deepseek.com` 或 `DEEPSEEK_BASE_URL` | `website/config.py`、`transcript_analyze/kb_qa/qa_utils.py` | `QA_ENABLED=true` 节点的 QA 提问 | `SITE_PASSWORD`、QA 限速、用户冷却、日配额、并发限制；腾讯云关闭 QA | 消耗 API 额度；被刷可能触发服务商限流或封禁 |
+| `https://pocketapi.48.cn`（翻牌价格/余额/发送） | `snh48-fan-hub/scripts/web/flip_send_ops.py`（经 root `snh48-privileged-bridge-flip.service`） | 腾讯云 `/flip-cards` 页面的 `/api/flip-cards/send/quote` 与确认后的 `POST /api/flip-cards/send` | 仅腾讯云主节点启用；页面现有密码鉴权 + POST 同源 + 确认词“确认发送”；网页进程不接触 Token；桥内按官方底价/余额校验、`operation_id` 防重、文件锁串行、默认不自动重试；每 IP 限速；完整操作审计只存腾讯云本机 | 写接口调用 `POST /idolanswer/api/idolanswer/v1/user/question` 会真实消耗鸡腿；只在 owner 显式确认后发送，结果未知不得自动重试；Token 只经请求头/请求体发送给官方，不写入日志/审计/阿里云 |
 | `https://api.deepseek.com` 或 `DEEPSEEK_BASE_URL` | `website/schedule_publish_review.py` | 行程发布台 `/send`、`/jobs` 发送前审核 | 页面密码 + 同源；固定账号/房间；本地重复/刷屏拦截；审核失败关闭；只记录 hash/摘要/结论 | 额度消耗；审核不可用时阻止发送；误判需人工反馈 |
 | `https://api.deepseek.com/user/balance` | `website/balance_api/router.py` | `/api/balance` | IP 限速、成功结果缓存 | 公开状态接口会触发服务端请求；当前已有缓存和限速降低压力 |
 | `danmu_url` 任意 URL | `website/timeline_api/router.py` 的 `_read_text_url()` | `/api/timeline/danmu?live_id=...`，且本地弹幕文件缺失 | 仅能按 `live_id` 选中 CSV 行，不能由前端直接传 URL；15 秒超时 | 如果 `summary.csv` 被污染，服务器可能请求非预期 URL，存在 SSRF、出口 IP 被限流、访问内网地址等风险 |

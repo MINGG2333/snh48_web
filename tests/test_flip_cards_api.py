@@ -7,9 +7,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 
+from website import flip_members
 from website.flip_cards_api import router
 
 
@@ -291,6 +292,225 @@ class FlipCardsApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200)
         run_admin.assert_called_once_with("latest-job", {"account_id": "172884074"})
 
+    def _write_manifest(self, accounts: list[dict] | None = None) -> None:
+        if accounts is None:
+            accounts = [{"id": "172884074", "nickname": "xxgg2333"}]
+        (self.data_dir / "web" / "accounts.json").write_text(
+            json.dumps({
+                "schema_version": 1,
+                "default_account_id": accounts[0]["id"] if accounts else "",
+                "accounts": accounts,
+            }),
+            encoding="utf-8",
+        )
+
+    def _send_payload(self, **overrides) -> dict:
+        payload = {
+            "operation_id": "a" * 32,
+            "account_id": "172884074",
+            "member_id": "161808449",
+            "member_name": "陈嘉仪",
+            "member_group": "SNH48 HII队",
+            "content": "测试翻牌提问",
+            "type": 2,
+            "answer_type": 2,
+            "cost": 500,
+            "confirm": "确认发送",
+            "client_id": "user_test123",
+        }
+        payload.update(overrides)
+        return payload
+
+    async def test_send_endpoints_require_password_and_primary_node(self) -> None:
+        response = await self.client.get("/api/flip-cards/send/account?account_id=172884074")
+        self.assertEqual(response.status_code, 401)
+        response = await self.client.get(
+            "/api/flip-cards/send/account?account_id=172884074",
+            headers=self.auth_headers,
+        )
+        self.assertEqual(response.status_code, 403)
+        response = await self.client.get(
+            "/api/flip-cards/send/members?q=陈嘉仪",
+            headers=self.auth_headers,
+        )
+        self.assertEqual(response.status_code, 403)
+
+    async def test_member_search_supports_name_pinyin_initials_and_id(self) -> None:
+        catalog = self.root / "member_catalog.json"
+        teams = self.root / "official_member_teams.json"
+        csv_path = self.root / "members_id.csv"
+        catalog.write_text(
+            json.dumps({"rooms": [{"owner_id": "161808449", "owner_name": "陈嘉仪", "group_name": "SNH48", "in_group": True}]}),
+            encoding="utf-8",
+        )
+        teams.write_text(
+            json.dumps({
+                "members": {
+                    "161808449": {
+                        "group": "SNH48",
+                        "team": "HII",
+                        "team_label": "HII队",
+                        "nickname": "SNH48-陈嘉仪",
+                    },
+                    "42402741": {
+                        "group": "SNH48",
+                        "team": "X",
+                        "team_label": "X队",
+                        "nickname": "SNH48-闫娜",
+                    },
+                }
+            }),
+            encoding="utf-8",
+        )
+        csv_path.write_text(
+            "id,ownerName,pinyin,groupName,team,status,channelId,nickname\n"
+            "161808449,陈嘉仪,ChenJiaYi,SNH48,TEAM HII,1,123,嘉仪\n"
+            "9999,前成员,ChenJiaYiOld,SNH48,TEAM SII,3,,旧昵称\n",
+            encoding="utf-8",
+        )
+        with (
+            mock.patch("website.flip_cards_api.cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED", True),
+            mock.patch.object(flip_members.cfg, "FLIP_CARDS_MEMBER_CATALOG_PATH", str(catalog)),
+            mock.patch.object(flip_members.cfg, "FLIP_CARDS_MEMBER_TEAMS_PATH", str(teams)),
+            mock.patch.object(flip_members.cfg, "FLIP_CARDS_MEMBERS_CSV_PATH", str(csv_path)),
+            mock.patch.object(flip_members, "_cache", None),
+        ):
+            for query in ("陈嘉仪", "chenjiayi", "cjy", "161808449"):
+                response = await self.client.get(
+                    f"/api/flip-cards/send/members?q={query}",
+                    headers=self.auth_headers,
+                )
+                self.assertEqual(response.status_code, 200, query)
+                members = response.json()["members"]
+                self.assertTrue(any(item["id"] == "161808449" for item in members), query)
+                self.assertEqual(members[0]["id"], "161808449", query)
+                target = next(item for item in members if item["id"] == "161808449")
+                self.assertEqual(target["name"], "陈嘉仪")
+                self.assertEqual(target["group"], "SNH48")
+                self.assertEqual(target["team"], "HII队")
+            empty = await self.client.get("/api/flip-cards/send/members?q=", headers=self.auth_headers)
+            self.assertEqual(empty.json()["total"], 0)
+
+    async def test_send_account_quote_and_history_use_selected_view_account(self) -> None:
+        self._write_manifest()
+        with (
+            mock.patch("website.flip_cards_api.cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED", True),
+            mock.patch(
+                "website.flip_cards_api._run_account_admin",
+                return_value={"ok": True, "balance": 1000},
+            ) as run_admin,
+        ):
+            account_response = await self.client.get(
+                "/api/flip-cards/send/account?account_id=172884074",
+                headers=self.auth_headers,
+            )
+            quote_response = await self.client.get(
+                "/api/flip-cards/send/quote?account_id=172884074&member_id=161808449",
+                headers=self.auth_headers,
+            )
+            history_response = await self.client.get(
+                "/api/flip-cards/send/history?account_id=172884074&limit=5",
+                headers=self.auth_headers,
+            )
+            bad_member = await self.client.get(
+                "/api/flip-cards/send/quote?account_id=172884074&member_id=abc",
+                headers=self.auth_headers,
+            )
+            unlisted = await self.client.get(
+                "/api/flip-cards/send/account?account_id=999999",
+                headers=self.auth_headers,
+            )
+        self.assertEqual(account_response.status_code, 200)
+        self.assertEqual(quote_response.status_code, 200)
+        self.assertEqual(history_response.status_code, 200)
+        self.assertEqual(bad_member.status_code, 422)
+        self.assertEqual(unlisted.status_code, 404)
+        self.assertEqual(
+            [call.args[0] for call in run_admin.call_args_list],
+            ["flip-send-account", "flip-send-quote", "flip-send-history"],
+        )
+        self.assertEqual(run_admin.call_args_list[1].args[1], {"account_id": "172884074", "member_id": "161808449"})
+        self.assertEqual(run_admin.call_args_list[2].args[1], {"account_id": "172884074", "limit": 5})
+
+    async def test_send_endpoint_validates_and_maps_bridge_outcomes(self) -> None:
+        self._write_manifest()
+        same_origin = {**self.auth_headers, "Origin": "http://testserver"}
+        with mock.patch("website.flip_cards_api.cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED", True):
+            bad_confirm = await self.client.post(
+                "/api/flip-cards/send",
+                json=self._send_payload(confirm="发送"),
+                headers=same_origin,
+            )
+            self.assertEqual(bad_confirm.status_code, 422)
+            wrong_origin = await self.client.post(
+                "/api/flip-cards/send",
+                json=self._send_payload(),
+                headers={**self.auth_headers, "Origin": "https://evil.example"},
+            )
+            self.assertEqual(wrong_origin.status_code, 403)
+            unlisted = await self.client.post(
+                "/api/flip-cards/send",
+                json=self._send_payload(account_id="999999"),
+                headers=same_origin,
+            )
+            self.assertEqual(unlisted.status_code, 404)
+
+            with mock.patch(
+                "website.flip_cards_api._run_account_admin_raw",
+                return_value={
+                    "ok": True,
+                    "outcome": "sent",
+                    "operation_id": "a" * 32,
+                    "question_id": "900001",
+                    "cost": 500,
+                    "balance_after": 1500,
+                    "refresh_job_id": "b" * 32,
+                    "member_name": "陈嘉仪",
+                },
+            ) as run_raw:
+                sent = await self.client.post(
+                    "/api/flip-cards/send",
+                    json=self._send_payload(),
+                    headers={**same_origin, "User-Agent": "test-browser"},
+                )
+            self.assertEqual(sent.status_code, 200)
+            self.assertTrue(sent.json()["success"])
+            self.assertEqual(sent.json()["question_id"], "900001")
+            command, bridge_payload = run_raw.call_args.args
+            self.assertEqual(command, "flip-send")
+            self.assertEqual(bridge_payload["account_id"], "172884074")
+            self.assertEqual(bridge_payload["confirm"], "确认发送")
+            self.assertEqual(bridge_payload["operator"]["ip"], "127.0.0.1")
+            self.assertIn("127.0.0.1", bridge_payload["operator"]["ip"])
+            self.assertEqual(bridge_payload["operator"]["user_agent"], "test-browser")
+            self.assertEqual(bridge_payload["operator"]["client_id"], "user_test123")
+
+            for result, expected_status, expected_text in (
+                ({"ok": True, "outcome": "rejected", "error": "鸡腿余额不足"}, 400, "余额不足"),
+                ({"ok": True, "outcome": "unknown", "error": "发送结果未知"}, 504, "不要重复提交"),
+                ({"ok": True, "outcome": "duplicate", "error": "重复"}, 409, "请勿重复提交"),
+            ):
+                with mock.patch("website.flip_cards_api._run_account_admin_raw", return_value=result):
+                    response = await self.client.post(
+                        "/api/flip-cards/send",
+                        json=self._send_payload(operation_id="c" * 32),
+                        headers=same_origin,
+                    )
+                self.assertEqual(response.status_code, expected_status)
+                self.assertIn(expected_text, response.json()["detail"])
+
+            with mock.patch(
+                "website.flip_cards_api._run_account_admin_raw",
+                side_effect=HTTPException(status_code=503, detail="账号管理服务暂时不可用"),
+            ):
+                unavailable = await self.client.post(
+                    "/api/flip-cards/send",
+                    json=self._send_payload(operation_id="d" * 32),
+                    headers=same_origin,
+                )
+            self.assertEqual(unavailable.status_code, 504)
+            self.assertIn("发送结果未知", unavailable.json()["detail"])
+
 
 class FlipCardsTemplateTests(unittest.TestCase):
     def test_progressive_render_frontend_behavior(self) -> None:
@@ -318,6 +538,21 @@ class FlipCardsTemplateTests(unittest.TestCase):
         self.assertIn('id="updateModalMinimize"', template)
         self.assertIn('aria-label="收起更新状态"', template)
         self.assertIn('id="updatePill"', template)
+        self.assertIn('id="sendFlipBtn"', template)
+        self.assertIn('id="sendModal"', template)
+        self.assertIn('id="sendConfirmModal"', template)
+        self.assertIn('id="sendMemberSearch"', template)
+        self.assertIn('id="sendConfirmInput"', template)
+        self.assertIn('id="sendHistoryList"', template)
+        self.assertIn('const SEND_CONFIRM_WORD = "确认发送"', template)
+        self.assertIn('apiJson("/send", {', template)
+        self.assertIn('"/send/members?q="', template)
+        self.assertIn('"/send/quote?account_id="', template)
+        self.assertIn('"/send/history?account_id="', template)
+        self.assertIn('"/send/account?account_id="', template)
+        self.assertIn('track("flip_send", Object.assign({', template)
+        self.assertIn('function newSendOperationId()', template)
+        self.assertIn('function renderSendHistory(operations)', template)
         self.assertNotIn('id="latestBtn"', template)
         self.assertIn('apiJson("/account-management/status")', template)
         self.assertIn('"/account-management/latest-job?account_id="', template)

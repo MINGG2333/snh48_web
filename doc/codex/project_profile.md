@@ -230,8 +230,9 @@ node script/obfuscate_js.cjs
 入口和文档：
 
 - 页面入口：`/flip-cards`，短入口：`/flip`
-- API：`/api/flip-cards/login`、`/status`、`/accounts`、`/data?account_id=...`、`/accounts/{account_id}/flip_data/{kind}/{filename}`、`/account-management/*`
-- 数据源：`FLIP_CARDS_ACCOUNTS_PATH` 默认 `/home/snh48-fan-hub/flip_data/web/accounts.json`；账号 JSON 位于 `web/accounts/`；`FLIP_CARDS_DATASET_PATH` 保留旧默认账号兼容；`FLIP_CARDS_DATA_DIR` 为媒体根目录。每条媒体的 `official_url`（仅允许 HTTPS 的 `*.48.cn`）优先生效，本地 `audio|video` 文件作为 `fallback_url` 兜底；官方源不可用时前端自动切回本地签名 URL。
+- API：`/api/flip-cards/login`、`/status`、`/accounts`、`/data?account_id=...`、`/accounts/{account_id}/flip_data/{kind}/{filename}`、`/account-management/*`、`/send/account`、`/send/members`、`/send/quote`、`/send`、`/send/history`
+- 数据源：`FLIP_CARDS_ACCOUNTS_PATH` 默认 `/home/snh48-fan-hub/flip_data/web/accounts.json`；账号 JSON 位于 `web/accounts/`；`FLIP_CARDS_DATASET_PATH` 保留旧默认账号兼容；`FLIP_CARDS_DATA_DIR` 为媒体根目录。每条媒体的 `official_url`（仅允许 HTTPS 的 `*.48.cn`）优先生效，本地 `audio|video` 文件作为 `fallback_url` 兜底；官方源不可用时前端自动切回本地签名 URL。成员搜索默认读取 fan-hub `room_record/陈嘉仪_161808449/cross_room/metadata/member_catalog.json`、`room_record/all_members/official_member_teams.json` 和 `scripts/live_monitor/members_id.csv`（可分别用 `FLIP_CARDS_MEMBER_CATALOG_PATH`、`FLIP_CARDS_MEMBER_TEAMS_PATH`、`FLIP_CARDS_MEMBERS_CSV_PATH` 覆盖）。
+- 发送翻牌（2026-12-19 新增，仅腾讯云）：`/send/account`、`/send/members`、`/send/quote`、`/send/history`（GET）和 `/send`（POST）全部要求现有 `X-Flip-Cards-Password`，POST 另要求同源且 `FLIP_CARDS_ACCOUNT_ADMIN_ENABLED=true`；账号必须是 `flip_data/web/accounts.json` 当前查看账号清单内的账号，并由本机 `snh48-privileged-bridge-flip.service` 的 `flip-send-account/quote/send/history` 命令处理。Token 只在腾讯云 root 账号库；发送前需输入确认词“确认发送”，桥再次校验底价/余额并写完整审计到 `notifications/flip_web_admin/send_audit/`（root 0700/0600，不同步阿里云）；`operation_id`+桥锁防重复，失败/超时不自动重试，结果未知时提示核对；成功后自动创建现有账号级刷新任务。页面使用 `flip_send` tracker 事件，网页写操作中间件继续记录 `/send` 请求；真实发送由 owner 手动测试，自动测试只使用 mock。
 - 鉴权：`FLIP_CARDS_PASSWORD`，默认复用 `OB_PASSWORD`；登录成功后使用仅限 API 路径的 HttpOnly Cookie，也可用 `X-Flip-Cards-Password`
 - 产物说明：`/home/snh48-fan-hub/doc/flip_artifacts.md`
 

@@ -40,6 +40,7 @@ EVENT_TYPES = {
     "admin_export": "📤 管理页导出",
     "admin_update": "🛠️ 管理页更新",
     "admin_modal": "🪟 管理页弹窗",
+    "flip_send": "🪙 翻牌发送操作",
     "session_verified": "🔐 行程台会话验证",
     "page_open": "📄 行程台进入",
     "draft_loaded": "📝 行程台文案读取",

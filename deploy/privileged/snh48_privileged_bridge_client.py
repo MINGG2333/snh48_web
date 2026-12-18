@@ -19,6 +19,7 @@ COMMANDS = {
         "send-sms", "security-answer", "verify-code", "job-status", "latest-job",
         "messenger-status", "messenger-probe", "messenger-history", "messenger-send",
         "messenger-delete", "messenger-delete-batch", "messenger-switch",
+        "flip-send-account", "flip-send-quote", "flip-send", "flip-send-history",
     }),
     "social": frozenset({"status", "update", "set-primary"}),
 }
@@ -31,6 +32,10 @@ COMMAND_TIMEOUTS = {
     ("flip", "messenger-delete"): 60,
     ("flip", "messenger-delete-batch"): 80,
     ("flip", "messenger-switch"): 60,
+    ("flip", "flip-send"): 75,
+    ("flip", "flip-send-quote"): 45,
+    ("flip", "flip-send-account"): 35,
+    ("flip", "flip-send-history"): 30,
 }
 
 

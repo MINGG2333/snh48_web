@@ -7,6 +7,15 @@ const vm = require("node:vm");
 
 const templatePath = path.join(__dirname, "..", "website", "templates", "flip_cards.html");
 const template = fs.readFileSync(templatePath, "utf8");
+
+// The whole inline page script must parse; partial VM slices cannot catch
+// stray braces left by template merges.
+const inlineScriptStart = template.lastIndexOf("<script>");
+const inlineScriptEnd = template.lastIndexOf("</script>");
+assert.ok(inlineScriptStart >= 0 && inlineScriptEnd > inlineScriptStart, "inline page script should exist");
+new vm.Script(template.slice(inlineScriptStart + "<script>".length, inlineScriptEnd), {
+  filename: "flip_cards_inline.js"
+});
 const start = template.indexOf("    function recordMatches(record) {");
 const end = template.indexOf("    function filterTrackPayload(action) {");
 assert.ok(start >= 0 && end > start, "progressive render helper block should exist");

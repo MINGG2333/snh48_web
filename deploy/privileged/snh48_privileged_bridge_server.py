@@ -27,6 +27,7 @@ SERVICE_SETTINGS = {
             "send-sms", "security-answer", "verify-code", "job-status", "latest-job",
             "messenger-status", "messenger-probe", "messenger-history", "messenger-send",
             "messenger-delete", "messenger-delete-batch", "messenger-switch",
+            "flip-send-account", "flip-send-quote", "flip-send", "flip-send-history",
         }),
         "script": Path("scripts/web/flip_account_admin.py"),
         "timeout": 40,
@@ -38,6 +39,10 @@ SERVICE_SETTINGS = {
             "messenger-delete": 45,
             "messenger-delete-batch": 60,
             "messenger-switch": 45,
+            "flip-send": 70,
+            "flip-send-quote": 35,
+            "flip-send-account": 25,
+            "flip-send-history": 20,
         },
     },
     "social": {

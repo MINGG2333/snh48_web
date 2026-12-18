@@ -137,6 +137,10 @@ class PrivilegedBridgeTests(unittest.TestCase):
             "messenger-send",
             "messenger-delete",
             "messenger-switch",
+            "flip-send-account",
+            "flip-send-quote",
+            "flip-send",
+            "flip-send-history",
         ):
             self.assertIn(command, commands)
         self.assertEqual(bridge_server.SERVICE_SETTINGS["flip"]["timeout"], 40)
@@ -144,7 +148,12 @@ class PrivilegedBridgeTests(unittest.TestCase):
             bridge_server.SERVICE_SETTINGS["flip"]["command_timeouts"]["messenger-send"],
             380,
         )
+        self.assertEqual(
+            bridge_server.SERVICE_SETTINGS["flip"]["command_timeouts"]["flip-send"],
+            70,
+        )
         self.assertNotIn("messenger-shell", commands)
+        self.assertNotIn("flip-send-shell", commands)
 
     def test_client_and_server_exchange_json_over_unix_socket(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

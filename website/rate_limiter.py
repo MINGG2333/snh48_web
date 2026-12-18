@@ -167,6 +167,12 @@ flip_login_limiter = SlidingWindowLimiter(
     window_seconds=cfg.FLIP_LOGIN_WINDOW_SECONDS,
 )
 
+# 翻牌发送接口限速（防误操作/脚本连发；真正的防重花由 operation_id 与桥锁保证）
+flip_send_limiter = SlidingWindowLimiter(
+    max_requests=cfg.FLIP_SEND_MAX_PER_WINDOW,
+    window_seconds=cfg.FLIP_SEND_WINDOW_SECONDS,
+)
+
 # 各密码组独立预算：一个页面被暴力尝试不影响其他页面
 room_voice_replays_login_limiter = SlidingWindowLimiter(
     max_requests=cfg.PASSWORD_LOGIN_MAX_PER_WINDOW,
@@ -641,6 +647,16 @@ def check_flip_login_limit(ip: str, detail: str) -> None:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=detail,
+        )
+
+
+def check_flip_send_limit(ip: str) -> None:
+    """Rate-limit flip-card send API calls per IP."""
+    allowed, count = flip_send_limiter.check(ip)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="翻牌发送请求过于频繁，请稍后再试",
         )
 
 

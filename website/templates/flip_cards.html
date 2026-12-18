@@ -638,6 +638,219 @@
 
     .account-submit:disabled { cursor: wait; opacity: .65; }
 
+    .send-dialog { width: min(620px, 100%); }
+    .send-account-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 16px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-2);
+      font-size: 13px;
+    }
+    .send-label { color: var(--muted); margin-right: 4px; }
+    .send-hint { color: var(--muted); font-size: 12px; }
+    .send-field {
+      display: grid;
+      gap: 6px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .send-field input,
+    .send-field select,
+    .send-field textarea,
+    .send-confirm-dialog input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--text);
+      padding: 0 10px;
+      outline: none;
+    }
+    .send-field input,
+    .send-field select,
+    .send-confirm-dialog input { min-height: 40px; }
+    .send-field textarea {
+      min-height: 120px;
+      padding: 10px;
+      resize: vertical;
+      line-height: 1.5;
+      font: inherit;
+      color: var(--text);
+    }
+    .send-field input:focus,
+    .send-field select:focus,
+    .send-field textarea:focus,
+    .send-confirm-dialog input:focus { border-color: var(--teal); }
+    .send-results {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: var(--panel);
+    }
+    .send-result-item {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      font-size: 13px;
+    }
+    .send-result-item:last-child { border-bottom: 0; }
+    .send-result-item:hover { background: var(--panel-2); }
+    .send-result-main { font-weight: 700; }
+    .send-result-meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .send-selected {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1px solid #b9e4c9;
+      border-radius: 8px;
+      background: #f0faf4;
+      font-size: 13px;
+    }
+    .send-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .send-grid label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .send-grid select {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--text);
+      padding: 0 10px;
+      outline: none;
+    }
+    .send-grid select:focus { border-color: var(--teal); }
+    .send-cost-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    .send-cost-row input {
+      width: 110px;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--text);
+      padding: 0 10px;
+      text-align: right;
+      font-weight: 700;
+      outline: none;
+    }
+    .send-cost-row input:focus { border-color: var(--teal); }
+    .send-count { margin-top: 2px; text-align: right; color: var(--muted); font-size: 12px; }
+    .send-count.over { color: var(--red); }
+    .send-warning { margin-top: 10px; color: var(--red); font-size: 13px; }
+    .send-history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 20px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+    .send-history-head h3 { font-size: 14px; }
+    .mini-btn {
+      min-height: 28px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 0 9px;
+      font-size: 12px;
+    }
+    .mini-btn:hover { border-color: var(--teal); }
+    .send-history-list { display: grid; gap: 8px; margin-top: 10px; }
+    .send-history-empty { color: var(--muted); font-size: 13px; }
+    .send-history-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: var(--panel);
+      font-size: 12px;
+    }
+    .send-history-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .send-history-time { color: var(--muted); }
+    .send-history-cost { color: var(--gold); font-weight: 700; }
+    .send-history-status {
+      border-radius: 999px;
+      padding: 2px 7px;
+      background: var(--panel-3);
+      color: var(--muted);
+    }
+    .send-history-status.sent { background: #e5f6f0; color: #167c69; }
+    .send-history-status.rejected { background: #ffebed; color: #b42318; }
+    .send-history-status.unknown,
+    .send-history-status.sending { background: #fff3cf; color: #8a5a00; }
+    .send-history-content {
+      margin-top: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+    .send-history-details { margin-top: 6px; color: var(--muted); cursor: pointer; }
+    .send-history-details pre {
+      margin-top: 6px;
+      padding: 8px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      overflow: auto;
+      max-height: 220px;
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+    .send-confirm-modal { z-index: 26; }
+    .send-confirm-dialog { width: min(460px, 100%); }
+    .send-confirm-summary {
+      display: grid;
+      grid-template-columns: 86px minmax(0, 1fr);
+      gap: 7px 10px;
+      margin: 14px 0;
+      font-size: 13px;
+    }
+    .send-confirm-summary dt { color: var(--muted); }
+    .send-confirm-summary dd { white-space: pre-wrap; word-break: break-word; }
+    .send-confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .send-confirm-dialog .account-submit {
+      min-height: 38px;
+      padding: 0 14px;
+      background: var(--red);
+    }
+    .send-confirm-dialog label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+
     .highlight .bubble {
       outline: 3px solid #ffd666;
       box-shadow: 0 0 0 7px rgba(255, 214, 102, .35), 0 0 26px rgba(255, 173, 51, .62);
@@ -679,6 +892,9 @@
       .bubble { max-width: 84%; padding: 9px 11px; }
       .media audio { width: 230px; }
       .account-dialog { padding: 20px 16px; }
+      .send-grid { grid-template-columns: 1fr; }
+      .send-account-row { flex-direction: column; }
+      .send-confirm-summary { grid-template-columns: 72px minmax(0, 1fr); }
     }
   </style>
 </head>
@@ -704,6 +920,7 @@
         </div>
         <div class="actions">
           <select id="accountSelect" class="account-select" aria-label="翻牌账号"></select>
+          <button id="sendFlipBtn" class="action-btn" type="button">发送翻牌</button>
           <button id="refreshDataBtn" class="action-btn" type="button">刷新数据</button>
           <button id="manageAccountBtn" class="action-btn" type="button">账号管理</button>
           <button id="updateStatusBtn" class="action-btn" type="button" hidden>更新状态</button>
@@ -809,6 +1026,80 @@
     </div>
   </section>
 
+  <section id="sendModal" class="account-modal" hidden aria-modal="true" role="dialog" aria-labelledby="sendModalTitle">
+    <div class="account-dialog send-dialog">
+      <button id="sendModalClose" class="modal-close" type="button" aria-label="关闭">&times;</button>
+      <h2 id="sendModalTitle">发送翻牌</h2>
+      <div id="sendState" class="account-state" role="status"></div>
+      <div id="sendDisabledNote" class="send-warning" hidden></div>
+      <div id="sendFormArea">
+        <div class="send-account-row">
+          <div><span class="send-label">发送账号</span><strong id="sendAccountLabel">-</strong> <span class="send-hint">当前查看账号</span></div>
+          <div><span class="send-label">鸡腿余额</span><strong id="sendBalance">-</strong> <button id="sendBalanceRefresh" class="mini-btn" type="button">刷新余额</button></div>
+        </div>
+        <div id="sendAccountHint" class="send-warning" hidden></div>
+        <div class="send-field">
+          <label for="sendMemberSearch">选择目标成员</label>
+          <input id="sendMemberSearch" type="search" autocomplete="off" placeholder="搜索成员姓名、拼音、昵称或口袋号" maxlength="60">
+          <div id="sendMemberResults" class="send-results" hidden></div>
+          <div id="sendSelectedMember" class="send-selected" hidden></div>
+        </div>
+        <div id="sendQuoteArea" hidden>
+          <div id="sendQuoteState" class="account-state" role="status"></div>
+          <div id="sendQuoteForm" hidden>
+            <div class="send-grid">
+              <label>回复类型
+                <select id="sendAnswerType"></select>
+              </label>
+              <label>公开设置
+                <select id="sendPrivacyType">
+                  <option value="1">公开（所有人可见）</option>
+                  <option value="2">私密（仅自己和成员可见）</option>
+                  <option value="3">匿名（所有人可见，隐藏ID）</option>
+                </select>
+              </label>
+            </div>
+            <div class="send-cost-row">
+              <span>消耗鸡腿</span>
+              <input id="sendCost" type="number" inputmode="numeric" min="1" step="1" value="">
+              <span id="sendMinCost" class="send-hint"></span>
+            </div>
+            <div class="send-field">
+              <label for="sendContent">提问内容（最多 200 字）</label>
+              <textarea id="sendContent" maxlength="200" placeholder="在这里写下你想对成员说的话..."></textarea>
+              <div id="sendContentCount" class="send-count">0/200</div>
+            </div>
+            <button id="sendPreviewBtn" class="account-submit" type="button">预览并确认发送</button>
+          </div>
+        </div>
+        <div id="sendHistoryArea">
+          <div class="send-history-head">
+            <h3>最近发送记录</h3>
+            <button id="sendHistoryRefresh" class="mini-btn" type="button">刷新记录</button>
+          </div>
+          <div id="sendHistoryList" class="send-history-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sendConfirmModal" class="account-modal send-confirm-modal" hidden aria-modal="true" role="dialog" aria-labelledby="sendConfirmTitle">
+    <div class="account-dialog send-confirm-dialog">
+      <button id="sendConfirmClose" class="modal-close" type="button" aria-label="关闭">&times;</button>
+      <h2 id="sendConfirmTitle">确认发送翻牌</h2>
+      <dl id="sendConfirmSummary" class="send-confirm-summary"></dl>
+      <p class="login-error show" style="color: var(--red); margin-top: 0;">发送后会立即扣除鸡腿，官方接口不接受重复提交；本次操作会写入完整审计日志。</p>
+      <label for="sendConfirmInput">请输入确认词“确认发送”
+        <input id="sendConfirmInput" type="text" autocomplete="off" placeholder="确认发送">
+      </label>
+      <div class="send-confirm-actions">
+        <button id="sendConfirmCancel" class="action-btn" type="button">返回修改</button>
+        <button id="sendConfirmSubmit" class="account-submit" type="button" disabled>确认发送</button>
+      </div>
+      <div id="sendConfirmState" class="account-state" role="status"></div>
+    </div>
+  </section>
+
   <script src="/static/js/tracker.js?v={{ static_version('js/tracker.js') }}"></script>
   <script>
     "use strict";
@@ -851,8 +1142,42 @@
     const updateModalMinimize = document.getElementById("updateModalMinimize");
     const updateState = document.getElementById("updateState");
     const updateSummary = document.getElementById("updateSummary");
+    const sendFlipBtn = document.getElementById("sendFlipBtn");
+    const sendModal = document.getElementById("sendModal");
+    const sendModalClose = document.getElementById("sendModalClose");
+    const sendState = document.getElementById("sendState");
+    const sendDisabledNote = document.getElementById("sendDisabledNote");
+    const sendFormArea = document.getElementById("sendFormArea");
+    const sendAccountLabel = document.getElementById("sendAccountLabel");
+    const sendBalance = document.getElementById("sendBalance");
+    const sendBalanceRefresh = document.getElementById("sendBalanceRefresh");
+    const sendAccountHint = document.getElementById("sendAccountHint");
+    const sendMemberSearch = document.getElementById("sendMemberSearch");
+    const sendMemberResults = document.getElementById("sendMemberResults");
+    const sendSelectedMemberBox = document.getElementById("sendSelectedMember");
+    const sendQuoteArea = document.getElementById("sendQuoteArea");
+    const sendQuoteState = document.getElementById("sendQuoteState");
+    const sendQuoteForm = document.getElementById("sendQuoteForm");
+    const sendAnswerType = document.getElementById("sendAnswerType");
+    const sendPrivacyType = document.getElementById("sendPrivacyType");
+    const sendCost = document.getElementById("sendCost");
+    const sendMinCost = document.getElementById("sendMinCost");
+    const sendContent = document.getElementById("sendContent");
+    const sendContentCount = document.getElementById("sendContentCount");
+    const sendPreviewBtn = document.getElementById("sendPreviewBtn");
+    const sendHistoryList = document.getElementById("sendHistoryList");
+    const sendHistoryRefresh = document.getElementById("sendHistoryRefresh");
+    const sendConfirmModal = document.getElementById("sendConfirmModal");
+    const sendConfirmClose = document.getElementById("sendConfirmClose");
+    const sendConfirmSummary = document.getElementById("sendConfirmSummary");
+    const sendConfirmInput = document.getElementById("sendConfirmInput");
+    const sendConfirmCancel = document.getElementById("sendConfirmCancel");
+    const sendConfirmSubmit = document.getElementById("sendConfirmSubmit");
+    const sendConfirmState = document.getElementById("sendConfirmState");
     const INITIAL_RENDER_RECORDS = 50;
     const RENDER_RECORD_BATCH = 50;
+    const SEND_CONFIRM_WORD = "确认发送";
+    const SEND_PRIVACY_LABELS = { 1: "公开", 2: "私密", 3: "匿名" };
 
     let dataset = null;
     let records = [];
@@ -873,6 +1198,16 @@
     let pollingJobId = "";
     let renderedRecordLimit = INITIAL_RENDER_RECORDS;
     let loadingOlderRecords = false;
+    let sendSessionSeq = 0;
+    let sendMemberSearchTimer = null;
+    let sendSearchSeq = 0;
+    let sendAccountStatus = null;
+    let sendSelectedMember = null;
+    let sendQuote = null;
+    let sendSubmitting = false;
+    let sendOperationId = "";
+    let sendConfirmPayload = null;
+    let sendQuoteSeq = 0;
 
     function track(eventType, data) {
       if (!window._trackEvent) return;
@@ -888,6 +1223,8 @@
       stopDatasetUpdateTimer();
       accountModal.hidden = true;
       updateModal.hidden = true;
+      sendModal.hidden = true;
+      sendConfirmModal.hidden = true;
       updatePill.classList.remove("show");
       passwordInput.disabled = false;
       passwordInput.value = "";
@@ -1366,8 +1703,6 @@
           appendText(box, "text", "官方源不可用，已请求从 NAS 补充兜底媒体；稍后刷新页面重试。");
           requestMediaRestore(record, media);
         }
-      });
-    }
       });
     }
 
@@ -1894,6 +2229,811 @@
       }
     }
 
+    function newSendOperationId() {
+      const bytes = new Uint8Array(16);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < bytes.length; i += 1) {
+          bytes[i] = Math.floor(Math.random() * 256);
+        }
+      }
+      return Array.from(bytes, function (value) {
+        return value.toString(16).padStart(2, "0");
+      }).join("");
+    }
+
+    function flipSendClientId() {
+      try {
+        return window.sessionStorage.getItem("client_id") || "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function flipSendTrack(action, data) {
+      track("flip_send", Object.assign({
+        action: action,
+        account_id: selectedAccountId
+      }, data || {}));
+    }
+
+    function setSendState(message, kind) {
+      sendState.textContent = message || "";
+      sendState.classList.toggle("error", kind === "error");
+      sendState.classList.toggle("success", kind === "success");
+    }
+
+    function setSendQuoteState(message, kind) {
+      sendQuoteState.textContent = message || "";
+      sendQuoteState.classList.toggle("error", kind === "error");
+      sendQuoteState.classList.toggle("success", kind === "success");
+    }
+
+    function setSendConfirmState(message, kind) {
+      sendConfirmState.textContent = message || "";
+      sendConfirmState.classList.toggle("error", kind === "error");
+      sendConfirmState.classList.toggle("success", kind === "success");
+    }
+
+    function selectedViewAccount() {
+      const accounts = Array.isArray(accountsManifest.accounts) ? accountsManifest.accounts : [];
+      return accounts.find(function (account) {
+        return String(account.id) === String(selectedAccountId);
+      }) || { id: selectedAccountId, nickname: "" };
+    }
+
+    function resetSendPanel() {
+      sendSessionSeq += 1;
+      sendSearchSeq += 1;
+      sendQuoteSeq += 1;
+      if (sendMemberSearchTimer) {
+        window.clearTimeout(sendMemberSearchTimer);
+        sendMemberSearchTimer = null;
+      }
+      sendAccountStatus = null;
+      sendSelectedMember = null;
+      sendQuote = null;
+      sendSubmitting = false;
+      sendOperationId = "";
+      sendConfirmPayload = null;
+      sendAccountLabel.textContent = "-";
+      sendBalance.textContent = "-";
+      sendAccountHint.hidden = true;
+      sendAccountHint.textContent = "";
+      sendMemberSearch.value = "";
+      sendMemberSearch.disabled = false;
+      sendMemberSearch.placeholder = "搜索成员姓名、拼音、昵称或口袋号";
+      sendMemberResults.hidden = true;
+      sendMemberResults.textContent = "";
+      sendSelectedMemberBox.hidden = true;
+      sendSelectedMemberBox.textContent = "";
+      sendQuoteArea.hidden = true;
+      sendQuoteState.textContent = "";
+      sendQuoteState.classList.remove("error", "success");
+      sendQuoteForm.hidden = true;
+      sendAnswerType.textContent = "";
+      sendPrivacyType.value = "1";
+      sendCost.value = "";
+      sendCost.min = "1";
+      sendMinCost.textContent = "";
+      sendContent.value = "";
+      sendContentCount.textContent = "0/200";
+      sendContentCount.classList.remove("over");
+      sendPreviewBtn.disabled = false;
+      sendHistoryList.textContent = "";
+      sendConfirmModal.hidden = true;
+      sendConfirmInput.value = "";
+      sendConfirmInput.disabled = false;
+      sendConfirmCancel.disabled = false;
+      sendConfirmClose.disabled = false;
+      sendConfirmSubmit.disabled = true;
+      sendConfirmSubmit.textContent = "确认发送";
+      setSendState("");
+      setSendQuoteState("");
+      setSendConfirmState("");
+    }
+
+    function showSendDisabled(message) {
+      sendFormArea.hidden = true;
+      sendDisabledNote.hidden = false;
+      sendDisabledNote.textContent = message || "当前节点不开放发送翻牌";
+      setSendState("");
+    }
+
+    function closeSendModal() {
+      if (sendSubmitting) return;
+      sendSessionSeq += 1;
+      sendModal.hidden = true;
+      sendConfirmModal.hidden = true;
+    }
+
+    async function openSendModal() {
+      resetSendPanel();
+      sendFormArea.hidden = true;
+      sendDisabledNote.hidden = true;
+      sendModal.hidden = false;
+      flipSendTrack("open", {});
+      await initializeSendPanel();
+    }
+
+    async function initializeSendPanel() {
+      const seq = sendSessionSeq;
+      sendFormArea.hidden = true;
+      sendDisabledNote.hidden = true;
+      setSendState("正在检查发送功能…");
+      try {
+        const capability = await apiJson("/account-management/status");
+        if (seq !== sendSessionSeq) return;
+        accountAdminEnabled = Boolean(capability.enabled);
+        updateStatusBtn.hidden = !accountAdminEnabled;
+        if (!capability.enabled) {
+          showSendDisabled(capability.message || "当前节点不开放发送翻牌");
+          return;
+        }
+        if (!selectedAccountId) {
+          showSendDisabled("没有可用的翻牌查看账号");
+          return;
+        }
+        sendFormArea.hidden = false;
+        sendDisabledNote.hidden = true;
+        setSendState("");
+        const account = selectedViewAccount();
+        sendAccountLabel.textContent = accountLabel({ id: selectedAccountId, nickname: account.nickname || "" });
+        void loadSendAccountStatus(false, seq);
+        void loadSendHistory(false, seq);
+      } catch (error) {
+        if (seq !== sendSessionSeq) return;
+        showSendDisabled(error.message || "无法读取发送功能状态");
+      }
+    }
+
+    async function loadSendAccountStatus(showTrack, seq) {
+      const activeSeq = seq || sendSessionSeq;
+      const accountId = selectedAccountId;
+      if (!accountId) return;
+      try {
+        const data = await apiJson("/send/account?account_id=" + encodeURIComponent(accountId));
+        if (activeSeq !== sendSessionSeq) return;
+        sendAccountStatus = data || {};
+        const account = data.account || {};
+        sendAccountLabel.textContent = accountLabel({
+          id: account.id || accountId,
+          nickname: account.nickname || ""
+        });
+        if (typeof data.balance === "number") {
+          sendBalance.textContent = formatNumber(data.balance) + " 鸡腿";
+        } else {
+          sendBalance.textContent = account.has_token ? "查询失败" : "未登录";
+        }
+        if (!account.has_token) {
+          sendAccountHint.hidden = false;
+          sendAccountHint.textContent = "当前查看账号未登录或 Token 缺失，请先在“账号管理”中登录后再发送。";
+          sendMemberSearch.disabled = true;
+        } else {
+          sendMemberSearch.disabled = false;
+          if (data.balance_error) {
+            sendAccountHint.hidden = false;
+            sendAccountHint.textContent = data.balance_error;
+          } else {
+            sendAccountHint.hidden = true;
+            sendAccountHint.textContent = "";
+          }
+        }
+        if (showTrack) {
+          flipSendTrack("balance_refresh", {
+            result: account.has_token && typeof data.balance === "number" ? "success" : "failed",
+            has_token: Boolean(account.has_token)
+          });
+        }
+      } catch (error) {
+        if (activeSeq !== sendSessionSeq) return;
+        sendBalance.textContent = "-";
+        sendAccountHint.hidden = false;
+        sendAccountHint.textContent = error.message || "读取账号状态失败";
+        if (showTrack) flipSendTrack("balance_refresh", { result: "failed", status: error.status || 0 });
+      }
+    }
+
+    function renderSendMemberResults(members, message) {
+      sendMemberResults.textContent = "";
+      sendMemberResults.hidden = false;
+      if (!members.length) {
+        const empty = document.createElement("div");
+        empty.className = "send-history-empty";
+        empty.style.padding = "10px";
+        empty.textContent = message || "没有找到匹配成员";
+        sendMemberResults.appendChild(empty);
+        return;
+      }
+      members.forEach(function (member) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "send-result-item";
+        const main = document.createElement("span");
+        main.className = "send-result-main";
+        main.textContent = member.name || member.id;
+        const meta = document.createElement("span");
+        meta.className = "send-result-meta";
+        meta.textContent = [member.group, member.team].filter(Boolean).join(" ") + " · " + member.id;
+        button.append(main, meta);
+        button.addEventListener("click", function () {
+          selectSendMember(member);
+        });
+        sendMemberResults.appendChild(button);
+      });
+    }
+
+    async function performMemberSearch() {
+      const query = sendMemberSearch.value.trim();
+      const seq = ++sendSearchSeq;
+      if (!query) {
+        sendMemberResults.hidden = true;
+        sendMemberResults.textContent = "";
+        return;
+      }
+      try {
+        const data = await apiJson(
+          "/send/members?q=" + encodeURIComponent(query) + "&limit=20"
+        );
+        if (seq !== sendSearchSeq) return;
+        const members = Array.isArray(data.members) ? data.members : [];
+        renderSendMemberResults(members);
+        flipSendTrack("member_search", {
+          query_length: query.length,
+          result_count: members.length,
+          total: data.total || 0
+        });
+      } catch (error) {
+        if (seq !== sendSearchSeq) return;
+        renderSendMemberResults([], error.message || "成员搜索失败");
+        flipSendTrack("member_search", {
+          query_length: query.length,
+          result_count: 0,
+          result: "failed",
+          status: error.status || 0
+        });
+      }
+    }
+
+    function clearSendMemberSelection() {
+      if (!sendSelectedMember) return;
+      sendSelectedMember = null;
+      sendQuote = null;
+      sendQuoteSeq += 1;
+      sendSelectedMemberBox.hidden = true;
+      sendSelectedMemberBox.textContent = "";
+      sendQuoteArea.hidden = true;
+      sendQuoteForm.hidden = true;
+      setSendQuoteState("");
+    }
+
+    function selectSendMember(member) {
+      sendSelectedMember = member;
+      sendQuoteSeq += 1;
+      sendQuote = null;
+      sendMemberSearch.value = member.name || "";
+      sendMemberResults.hidden = true;
+      sendMemberResults.textContent = "";
+      sendSelectedMemberBox.hidden = false;
+      sendSelectedMemberBox.textContent = "已选择：" + (member.name || member.id)
+        + (member.group ? " · " + member.group : "")
+        + (member.team ? " · " + member.team : "")
+        + " · ID " + member.id;
+      sendQuoteArea.hidden = false;
+      sendQuoteForm.hidden = true;
+      setSendQuoteState("正在获取官方翻牌配置…");
+      flipSendTrack("member_select", {
+        member_id: member.id,
+        member_name: member.name || "",
+        group: member.group || "",
+        team: member.team || ""
+      });
+      void loadSendQuote(member);
+    }
+
+    async function loadSendQuote(member) {
+      const seq = ++sendQuoteSeq;
+      const sessionSeq = sendSessionSeq;
+      const accountId = selectedAccountId;
+      try {
+        const data = await apiJson(
+          "/send/quote?account_id=" + encodeURIComponent(accountId)
+          + "&member_id=" + encodeURIComponent(member.id)
+        );
+        if (
+          seq !== sendQuoteSeq
+          || sessionSeq !== sendSessionSeq
+          || !sendSelectedMember
+          || String(sendSelectedMember.id) !== String(member.id)
+        ) return;
+        if (typeof data.balance === "number") {
+          if (sendAccountStatus) sendAccountStatus.balance = data.balance;
+          sendBalance.textContent = formatNumber(data.balance) + " 鸡腿";
+        }
+        const customs = Array.isArray(data.customs) ? data.customs.filter(function (item) {
+          const value = Number(item && item.answer_type);
+          return value >= 1 && value <= 3;
+        }) : [];
+        if (!customs.length) {
+          sendQuote = null;
+          sendQuoteForm.hidden = true;
+          setSendQuoteState("该成员暂未开通翻牌", "error");
+          flipSendTrack("quote", { result: "not_opened", member_id: member.id });
+          return;
+        }
+        sendQuote = {
+          member: member,
+          customs: customs,
+          balance: typeof data.balance === "number" ? data.balance : null,
+          fetched_at: data.fetched_at || ""
+        };
+        renderSendAnswerTypes(customs);
+        sendQuoteForm.hidden = false;
+        setSendQuoteState("");
+        flipSendTrack("quote", {
+          result: "success",
+          member_id: member.id,
+          answer_types: customs.map(function (item) { return Number(item.answer_type); }),
+          balance: typeof data.balance === "number" ? data.balance : null
+        });
+      } catch (error) {
+        if (seq !== sendQuoteSeq || sessionSeq !== sendSessionSeq) return;
+        sendQuote = null;
+        sendQuoteForm.hidden = true;
+        setSendQuoteState("获取翻牌配置失败：" + (error.message || "请稍后重试"), "error");
+        flipSendTrack("quote", {
+          result: "failed",
+          member_id: member.id,
+          status: error.status || 0
+        });
+      }
+    }
+
+    function renderSendAnswerTypes(customs) {
+      sendAnswerType.textContent = "";
+      customs.forEach(function (custom) {
+        const option = document.createElement("option");
+        option.value = String(custom.answer_type);
+        option.textContent = custom.answer_type_label || ("类型 " + custom.answer_type);
+        sendAnswerType.appendChild(option);
+      });
+      if (customs.length) sendAnswerType.value = String(customs[0].answer_type);
+      sendPrivacyType.value = "1";
+      updateSendCostFloor(true);
+    }
+
+    function currentSendCustom() {
+      if (!sendQuote) return null;
+      const selected = Number(sendAnswerType.value);
+      return sendQuote.customs.find(function (item) {
+        return Number(item.answer_type) === selected;
+      }) || null;
+    }
+
+    function sendCostForPrivacy(custom, privacy) {
+      if (!custom) return 0;
+      if (privacy === 1) return Math.max(0, Number(custom.normal_cost || 0));
+      if (privacy === 2) return Math.max(0, Number(custom.private_cost || 0));
+      if (privacy === 3) return Math.max(0, Number(custom.anonymity_cost || 0));
+      return 0;
+    }
+
+    function updateSendCostFloor(prefill) {
+      const custom = currentSendCustom();
+      if (!custom) {
+        sendMinCost.textContent = "";
+        return;
+      }
+      const floor = sendCostForPrivacy(custom, Number(sendPrivacyType.value));
+      sendCost.min = String(Math.max(1, floor));
+      sendMinCost.textContent = floor > 0 ? "官方底价 " + formatNumber(floor) + " 鸡腿" : "";
+      if (prefill || !sendCost.value || Number(sendCost.value) < floor) {
+        sendCost.value = floor > 0 ? String(floor) : "";
+      }
+    }
+
+    function enforceSendMinCost() {
+      const custom = currentSendCustom();
+      if (!custom) return;
+      const floor = sendCostForPrivacy(custom, Number(sendPrivacyType.value));
+      const raw = String(sendCost.value || "").trim();
+      if (!/^\d+$/.test(raw) || Number(raw) < floor) {
+        sendCost.value = floor > 0 ? String(floor) : "";
+        if (Number(raw) > 0 && Number(raw) < floor) {
+          setSendState("鸡腿数不能低于官方底价 " + formatNumber(floor), "error");
+        }
+      }
+    }
+
+    function updateSendContentCount() {
+      const length = String(sendContent.value || "").length;
+      sendContentCount.textContent = length + "/200";
+      sendContentCount.classList.toggle("over", length > 200);
+    }
+
+    function buildSendPayload() {
+      if (!sendSelectedMember) return { error: "请先搜索并选择目标成员" };
+      if (!sendQuote) return { error: "请先获取成员翻牌配置" };
+      if (!sendAccountStatus || !sendAccountStatus.account || !sendAccountStatus.account.has_token) {
+        return { error: "当前查看账号未登录，请先在账号管理中登录" };
+      }
+      const custom = currentSendCustom();
+      if (!custom) return { error: "请选择回复类型" };
+      const answerType = Number(sendAnswerType.value);
+      const privacyType = Number(sendPrivacyType.value);
+      if (!SEND_PRIVACY_LABELS[privacyType]) return { error: "请选择公开设置" };
+      const floor = sendCostForPrivacy(custom, privacyType);
+      const rawCost = String(sendCost.value || "").trim();
+      if (!/^\d+$/.test(rawCost)) return { error: "请输入有效的鸡腿数" };
+      const cost = Number(rawCost);
+      if (cost <= 0) return { error: "鸡腿数必须大于 0" };
+      if (cost < floor) return { error: "鸡腿数不能低于官方底价 " + formatNumber(floor) };
+      const content = String(sendContent.value || "").trim();
+      if (!content) return { error: "请输入提问内容" };
+      if (content.length > 200) return { error: "翻牌内容不能超过 200 字" };
+      if (typeof sendAccountStatus.balance === "number" && cost > sendAccountStatus.balance) {
+        return { error: "鸡腿余额不足（当前 " + formatNumber(sendAccountStatus.balance) + "）" };
+      }
+      return {
+        meta: { custom: custom, floor: floor },
+        payload: {
+          account_id: selectedAccountId,
+          member_id: String(sendSelectedMember.id),
+          member_name: sendSelectedMember.name || "",
+          member_group: [sendSelectedMember.group, sendSelectedMember.team].filter(Boolean).join(" "),
+          content: content,
+          type: privacyType,
+          cost: cost,
+          answer_type: answerType,
+          client_id: flipSendClientId()
+        }
+      };
+    }
+
+    function appendConfirmRow(term, description) {
+      const dt = document.createElement("dt");
+      dt.textContent = term;
+      const dd = document.createElement("dd");
+      dd.textContent = description;
+      sendConfirmSummary.append(dt, dd);
+    }
+
+    function renderSendConfirmSummary(payload, custom) {
+      sendConfirmSummary.textContent = "";
+      const account = selectedViewAccount();
+      appendConfirmRow("发送账号", accountLabel({ id: selectedAccountId, nickname: account.nickname || "" }));
+      appendConfirmRow(
+        "目标成员",
+        payload.member_name + (payload.member_group ? " · " + payload.member_group : "") + " · ID " + payload.member_id
+      );
+      appendConfirmRow("回复类型", custom.answer_type_label || ("类型 " + payload.answer_type));
+      appendConfirmRow("公开设置", SEND_PRIVACY_LABELS[payload.type] || String(payload.type));
+      appendConfirmRow("消耗鸡腿", formatNumber(payload.cost) + " 鸡腿");
+      appendConfirmRow(
+        "当前余额",
+        sendAccountStatus && typeof sendAccountStatus.balance === "number"
+          ? formatNumber(sendAccountStatus.balance) + " 鸡腿"
+          : "未知"
+      );
+      appendConfirmRow("提问内容", payload.content);
+    }
+
+    function syncSendConfirmButton() {
+      sendConfirmSubmit.disabled = sendSubmitting || sendConfirmInput.value.trim() !== SEND_CONFIRM_WORD;
+    }
+
+    function openSendConfirm() {
+      const built = buildSendPayload();
+      if (built.error) {
+        setSendState(built.error, "error");
+        flipSendTrack("preview_blocked", { reason: String(built.error).slice(0, 100) });
+        return;
+      }
+      sendConfirmPayload = built.payload;
+      sendOperationId = newSendOperationId();
+      sendSubmitting = false;
+      renderSendConfirmSummary(built.payload, built.meta.custom);
+      sendConfirmInput.value = "";
+      sendConfirmInput.disabled = false;
+      sendConfirmCancel.disabled = false;
+      sendConfirmClose.disabled = false;
+      sendConfirmSubmit.textContent = "确认发送";
+      sendConfirmSubmit.disabled = true;
+      setSendConfirmState("");
+      sendConfirmModal.hidden = false;
+      sendConfirmInput.focus();
+      flipSendTrack("confirm_open", {
+        operation_id: sendOperationId,
+        member_id: built.payload.member_id,
+        member_name: built.payload.member_name,
+        cost: built.payload.cost,
+        type: built.payload.type,
+        answer_type: built.payload.answer_type,
+        content_length: built.payload.content.length
+      });
+    }
+
+    function closeSendConfirm() {
+      if (sendSubmitting) return;
+      sendConfirmModal.hidden = true;
+      sendConfirmPayload = null;
+      setSendConfirmState("");
+    }
+
+    async function submitSendConfirm() {
+      if (sendSubmitting || !sendConfirmPayload) return;
+      if (sendConfirmInput.value.trim() !== SEND_CONFIRM_WORD) {
+        setSendConfirmState("请输入确认词“" + SEND_CONFIRM_WORD + "”", "error");
+        return;
+      }
+      const currentOperationId = sendOperationId;
+      const payload = Object.assign({}, sendConfirmPayload, {
+        operation_id: currentOperationId,
+        confirm: SEND_CONFIRM_WORD
+      });
+      sendSubmitting = true;
+      sendConfirmSubmit.disabled = true;
+      sendConfirmCancel.disabled = true;
+      sendConfirmClose.disabled = true;
+      sendConfirmInput.disabled = true;
+      setSendConfirmState("正在提交发送请求，请稍候…");
+      flipSendTrack("submit", {
+        operation_id: currentOperationId,
+        member_id: payload.member_id,
+        member_name: payload.member_name,
+        cost: payload.cost,
+        type: payload.type,
+        answer_type: payload.answer_type,
+        content_length: payload.content.length
+      });
+      try {
+        const data = await apiJson("/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        sendSubmitting = false;
+        sendConfirmModal.hidden = true;
+        sendConfirmPayload = null;
+        sendConfirmInput.disabled = false;
+        sendConfirmCancel.disabled = false;
+        sendConfirmClose.disabled = false;
+        if (typeof data.balance_after === "number") {
+          if (sendAccountStatus) sendAccountStatus.balance = data.balance_after;
+          sendBalance.textContent = formatNumber(data.balance_after) + " 鸡腿";
+        }
+        sendContent.value = "";
+        updateSendContentCount();
+        setSendState("发送成功", "success");
+        const detailParts = [];
+        if (data.question_id) detailParts.push("翻牌编号 " + data.question_id);
+        if (typeof data.balance_after === "number") {
+          detailParts.push("发送后余额 " + formatNumber(data.balance_after) + " 鸡腿");
+        }
+        if (data.refresh_job_id) detailParts.push("已开始刷新翻牌记录");
+        if (detailParts.length) setSendState("发送成功：" + detailParts.join("，"), "success");
+        flipSendTrack("result", {
+          result: "success",
+          operation_id: currentOperationId,
+          question_id: data.question_id || "",
+          cost: data.cost,
+          balance_after: typeof data.balance_after === "number" ? data.balance_after : null,
+          refresh_job_id: data.refresh_job_id || ""
+        });
+        if (data.refresh_job_id) {
+          const job = {
+            job_id: data.refresh_job_id,
+            account_id: selectedAccountId,
+            state: "queued",
+            stage: "等待刷新"
+          };
+          renderActiveJob(job);
+          pollRefreshJob(data.refresh_job_id, selectedAccountId);
+        }
+        await loadSendHistory(false);
+      } catch (error) {
+        sendSubmitting = false;
+        sendConfirmCancel.disabled = false;
+        sendConfirmInput.disabled = false;
+        sendConfirmClose.disabled = false;
+        const status = Number(error.status || 0);
+        const unknown = status === 504 || status === 0;
+        if (unknown) {
+          sendConfirmModal.hidden = true;
+          sendConfirmPayload = null;
+          setSendState(
+            "发送结果未知：" + (error.message || "网络异常")
+            + "。请先刷新翻牌记录核对，确认没有发出前不要重复提交。",
+            "error"
+          );
+          flipSendTrack("result", {
+            result: "unknown",
+            operation_id: currentOperationId,
+            status: status,
+            error: String(error.message || "").slice(0, 120)
+          });
+          await loadSendHistory(false);
+        } else {
+          setSendConfirmState(error.message || "发送失败", "error");
+          sendOperationId = newSendOperationId();
+          sendConfirmSubmit.textContent = "重新确认发送";
+          sendConfirmSubmit.disabled = sendConfirmInput.value.trim() !== SEND_CONFIRM_WORD;
+          flipSendTrack("result", {
+            result: "failure",
+            operation_id: currentOperationId,
+            status: status,
+            error: String(error.message || "").slice(0, 120)
+          });
+          await loadSendHistory(false);
+        }
+      }
+    }
+
+    function formatSendTime(value) {
+      const text = String(value || "");
+      if (!text) return "";
+      return text.replace("T", " ").replace(/\+08:00$/, "").slice(0, 19);
+    }
+
+    function sendOutcomeClass(operation) {
+      const outcome = String(operation.outcome || "");
+      if (outcome === "sent") return "sent";
+      if (outcome === "rejected" || outcome === "duplicate") return "rejected";
+      if (outcome === "unknown") return "unknown";
+      if (!outcome || outcome === "sending" || operation.state === "sending") return "sending";
+      return "";
+    }
+
+    function sendOutcomeLabel(operation) {
+      const outcome = String(operation.outcome || "");
+      if (outcome === "sent") return "已发送";
+      if (outcome === "rejected") return "已拒绝";
+      if (outcome === "unknown") return "结果未知";
+      if (outcome === "duplicate") return "重复请求";
+      if (operation.state === "sending" || !outcome) return "结果未知/处理中";
+      return outcome;
+    }
+
+    function renderSendHistory(operations) {
+      sendHistoryList.textContent = "";
+      if (!operations.length) {
+        const empty = document.createElement("div");
+        empty.className = "send-history-empty";
+        empty.textContent = "暂无发送记录";
+        sendHistoryList.appendChild(empty);
+        return;
+      }
+      operations.forEach(function (operation) {
+        const item = document.createElement("div");
+        item.className = "send-history-item";
+        const top = document.createElement("div");
+        top.className = "send-history-top";
+        const time = document.createElement("span");
+        time.className = "send-history-time";
+        time.textContent = formatSendTime(operation.finished_at || operation.started_at || operation.created_at);
+        const member = document.createElement("strong");
+        member.textContent = operation.member_name || operation.member_id || "未知成员";
+        const kind = document.createElement("span");
+        kind.className = "send-hint";
+        kind.textContent = [operation.answer_type_label || "", operation.privacy_label || ""].filter(Boolean).join(" · ");
+        const cost = document.createElement("span");
+        cost.className = "send-history-cost";
+        cost.textContent = formatNumber(operation.cost) + " 鸡腿";
+        const outcome = document.createElement("span");
+        outcome.className = "send-history-status " + sendOutcomeClass(operation);
+        outcome.textContent = sendOutcomeLabel(operation);
+        top.append(time, member, kind, cost, outcome);
+        item.appendChild(top);
+        const content = document.createElement("div");
+        content.className = "send-history-content";
+        content.textContent = operation.content || "";
+        item.appendChild(content);
+        if (operation.question_id) {
+          const question = document.createElement("div");
+          question.className = "send-hint";
+          question.style.marginTop = "5px";
+          question.textContent = "翻牌编号：" + operation.question_id;
+          item.appendChild(question);
+        }
+        if (operation.error) {
+          const errorLine = document.createElement("div");
+          errorLine.className = "send-warning";
+          errorLine.textContent = operation.error;
+          item.appendChild(errorLine);
+        }
+        const details = document.createElement("details");
+        details.className = "send-history-details";
+        const summary = document.createElement("summary");
+        summary.textContent = "完整记录";
+        const pre = document.createElement("pre");
+        pre.textContent = JSON.stringify(operation, null, 2);
+        details.append(summary, pre);
+        item.appendChild(details);
+        sendHistoryList.appendChild(item);
+      });
+    }
+
+    async function loadSendHistory(showTrack, seq) {
+      const activeSeq = seq || sendSessionSeq;
+      const accountId = selectedAccountId;
+      if (!accountId) return;
+      try {
+        const data = await apiJson(
+          "/send/history?account_id=" + encodeURIComponent(accountId) + "&limit=20"
+        );
+        if (activeSeq !== sendSessionSeq) return;
+        const operations = Array.isArray(data.operations) ? data.operations : [];
+        renderSendHistory(operations);
+        if (showTrack) {
+          flipSendTrack("history_refresh", {
+            result: "success",
+            count: operations.length
+          });
+        }
+      } catch (error) {
+        if (activeSeq !== sendSessionSeq) return;
+        sendHistoryList.textContent = "";
+        const empty = document.createElement("div");
+        empty.className = "send-history-empty";
+        empty.textContent = "发送记录读取失败：" + (error.message || "请稍后重试");
+        sendHistoryList.appendChild(empty);
+        if (showTrack) {
+          flipSendTrack("history_refresh", {
+            result: "failed",
+            status: error.status || 0
+          });
+        }
+      }
+    }
+
+    sendFlipBtn.addEventListener("click", openSendModal);
+    sendModalClose.addEventListener("click", closeSendModal);
+    sendModal.addEventListener("click", function (event) {
+      if (event.target === sendModal) closeSendModal();
+    });
+    sendBalanceRefresh.addEventListener("click", function () {
+      void loadSendAccountStatus(true);
+    });
+    sendHistoryRefresh.addEventListener("click", function () {
+      flipSendTrack("history_refresh_click", {});
+      void loadSendHistory(true);
+    });
+    sendMemberSearch.addEventListener("input", function () {
+      if (sendSelectedMember && sendMemberSearch.value.trim() !== sendSelectedMember.name) {
+        clearSendMemberSelection();
+      }
+      if (sendMemberSearchTimer) window.clearTimeout(sendMemberSearchTimer);
+      sendMemberSearchTimer = window.setTimeout(function () {
+        sendMemberSearchTimer = null;
+        void performMemberSearch();
+      }, 220);
+    });
+    sendAnswerType.addEventListener("change", function () {
+      updateSendCostFloor(true);
+      flipSendTrack("option_change", {
+        answer_type: Number(sendAnswerType.value),
+        privacy_type: Number(sendPrivacyType.value)
+      });
+    });
+    sendPrivacyType.addEventListener("change", function () {
+      updateSendCostFloor(true);
+      flipSendTrack("option_change", {
+        answer_type: Number(sendAnswerType.value),
+        privacy_type: Number(sendPrivacyType.value)
+      });
+    });
+    sendCost.addEventListener("blur", enforceSendMinCost);
+    sendContent.addEventListener("input", updateSendContentCount);
+    sendPreviewBtn.addEventListener("click", openSendConfirm);
+    sendConfirmInput.addEventListener("input", syncSendConfirmButton);
+    sendConfirmSubmit.addEventListener("click", submitSendConfirm);
+    sendConfirmCancel.addEventListener("click", closeSendConfirm);
+    sendConfirmClose.addEventListener("click", closeSendConfirm);
+    sendConfirmModal.addEventListener("click", function (event) {
+      if (event.target === sendConfirmModal) closeSendConfirm();
+    });
+
     loginForm.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (loginBusy) return;
@@ -1953,6 +3093,10 @@
           renderActiveJob(await fetchLatestJob(selectedAccountId));
         }
         track("admin_filter", { action: "switch_flip_account", account_id: selectedAccountId });
+        if (!sendModal.hidden) {
+          resetSendPanel();
+          void initializeSendPanel();
+        }
       } catch (error) {
         messageList.textContent = error.message || "账号翻牌记录加载失败";
       } finally {

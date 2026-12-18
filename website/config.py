@@ -201,6 +201,10 @@ OB_LOGIN_WINDOW_SECONDS = int(os.getenv("OB_LOGIN_WINDOW_SECONDS", "300"))
 FLIP_LOGIN_MAX_PER_WINDOW = int(os.getenv("FLIP_LOGIN_MAX_PER_WINDOW", "10"))
 FLIP_LOGIN_WINDOW_SECONDS = int(os.getenv("FLIP_LOGIN_WINDOW_SECONDS", "300"))
 
+# 翻牌发送 API 限速（每个 IP；金额与重复保护在特权桥与确认流程中）
+FLIP_SEND_MAX_PER_WINDOW = int(os.getenv("FLIP_SEND_MAX_PER_WINDOW", "20"))
+FLIP_SEND_WINDOW_SECONDS = int(os.getenv("FLIP_SEND_WINDOW_SECONDS", "300"))
+
 # 密码页 Cookie 统一有效期（默认 60 分钟）。签名密钥只在进程内存中，重启即失效。
 PASSWORD_SESSION_MAX_AGE_SECONDS = int(os.getenv("PASSWORD_SESSION_MAX_AGE_SECONDS", "3600"))
 
@@ -404,6 +408,29 @@ FLIP_CARDS_ACCOUNT_ADMIN_PYTHON = os.getenv("FLIP_CARDS_ACCOUNT_ADMIN_PYTHON") o
 )
 FLIP_CARDS_ACCOUNT_ADMIN_SCRIPT = os.getenv("FLIP_CARDS_ACCOUNT_ADMIN_SCRIPT") or str(
     PROJECT_ROOT.parent / "snh48-fan-hub" / "scripts" / "web" / "flip_account_admin.py"
+)
+FLIP_CARDS_MEMBER_CATALOG_PATH = os.getenv("FLIP_CARDS_MEMBER_CATALOG_PATH") or str(
+    PROJECT_ROOT.parent
+    / "snh48-fan-hub"
+    / "room_record"
+    / "陈嘉仪_161808449"
+    / "cross_room"
+    / "metadata"
+    / "member_catalog.json"
+)
+FLIP_CARDS_MEMBER_TEAMS_PATH = os.getenv("FLIP_CARDS_MEMBER_TEAMS_PATH") or str(
+    PROJECT_ROOT.parent
+    / "snh48-fan-hub"
+    / "room_record"
+    / "all_members"
+    / "official_member_teams.json"
+)
+FLIP_CARDS_MEMBERS_CSV_PATH = os.getenv("FLIP_CARDS_MEMBERS_CSV_PATH") or str(
+    PROJECT_ROOT.parent
+    / "snh48-fan-hub"
+    / "scripts"
+    / "live_monitor"
+    / "members_id.csv"
 )
 SOCIAL_CREDENTIALS_ADMIN_PYTHON = os.getenv("SOCIAL_CREDENTIALS_ADMIN_PYTHON") or str(
     PROJECT_ROOT.parent / "snh48-fan-hub" / "venv" / "bin" / "python3"

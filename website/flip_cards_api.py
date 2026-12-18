@@ -21,7 +21,8 @@ from pydantic import BaseModel
 
 from website import asr_corrections_store
 from website import config as cfg
-from website.rate_limiter import check_flip_login_limit, get_client_ip
+from website import flip_members
+from website.rate_limiter import check_flip_login_limit, check_flip_send_limit, get_client_ip
 
 
 router = APIRouter(prefix="/api/flip-cards", tags=["翻牌记录页"])
@@ -69,6 +70,28 @@ class SecurityAnswerRequest(BaseModel):
 class VerifyCodeRequest(BaseModel):
     session_id: str
     code: str
+
+
+class SendFlipRequest(BaseModel):
+    operation_id: str
+    account_id: str
+    member_id: str
+    member_name: str = ""
+    member_group: str = ""
+    content: str
+    type: int
+    cost: int
+    answer_type: int
+    confirm: str
+    client_id: str = ""
+
+
+ACCOUNT_ADMIN_TIMEOUTS = {
+    "flip-send": 80,
+    "flip-send-quote": 50,
+    "flip-send-account": 40,
+    "flip-send-history": 35,
+}
 
 
 def _expected_password() -> str:
@@ -242,13 +265,26 @@ def _require_same_origin(request: Request) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="请求来源无效")
 
 
+def _require_account_admin_enabled(detail: str = "当前节点不开放发送翻牌") -> None:
+    if not cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
+
+
 def _require_account_admin(request: Request) -> None:
     if not cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="当前节点不开放账号操作")
     _require_same_origin(request)
 
 
-def _run_account_admin(command: str, payload: dict) -> dict:
+def _require_view_account(account_id: str) -> str:
+    safe_account_id = _safe_account_id(account_id)
+    manifest = _load_accounts_manifest()
+    if safe_account_id not in _account_ids(manifest):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="翻牌账号不存在")
+    return safe_account_id
+
+
+def _run_account_admin_raw(command: str, payload: dict) -> dict:
     script_path = Path(cfg.FLIP_CARDS_ACCOUNT_ADMIN_SCRIPT)
     if not script_path.is_file():
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="账号管理服务未就绪")
@@ -263,7 +299,7 @@ def _run_account_admin(command: str, payload: dict) -> dict:
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            timeout=45,
+            timeout=ACCOUNT_ADMIN_TIMEOUTS.get(command, 45),
             check=False,
             cwd=script_path.parents[2],
         )
@@ -272,9 +308,23 @@ def _run_account_admin(command: str, payload: dict) -> dict:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="账号管理服务暂时不可用")
     if not isinstance(result, dict):
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="账号管理服务返回异常")
+    return result
+
+
+def _run_account_admin(command: str, payload: dict) -> dict:
+    result = _run_account_admin_raw(command, payload)
     if not result.get("ok"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(result.get("error") or "账号操作失败"))
     return result
+
+
+def _request_visitor_id(request: Request) -> str:
+    try:
+        from website.visitor_observation import read_device_cookie
+
+        return read_device_cookie(request.cookies.get("ob_device_profile")) or ""
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 async def verify_flip_cards_auth(
@@ -410,6 +460,161 @@ async def account_management_job(job_id: str, request: Request, response: Respon
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="当前节点不开放账号操作")
     response.headers["Cache-Control"] = "no-store"
     return await asyncio.to_thread(_run_account_admin, "job-status", {"job_id": job_id})
+
+
+@router.get("/send/account")
+async def flip_send_account(response: Response, account_id: str = "", _=Depends(verify_flip_cards_auth)):
+    _require_account_admin_enabled()
+    safe_account_id = _require_view_account(account_id)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await asyncio.to_thread(
+        _run_account_admin, "flip-send-account", {"account_id": safe_account_id}
+    )
+
+
+@router.get("/send/members")
+async def flip_send_members(
+    response: Response,
+    q: str = "",
+    limit: int = 20,
+    _=Depends(verify_flip_cards_auth),
+):
+    _require_account_admin_enabled()
+    total, members = flip_members.search_members(q[:60], limit=limit)
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"success": True, "total": total, "limit": max(1, min(100, int(limit))), "members": members}
+
+
+@router.get("/send/quote")
+async def flip_send_quote(
+    response: Response,
+    account_id: str = "",
+    member_id: str = "",
+    _=Depends(verify_flip_cards_auth),
+):
+    _require_account_admin_enabled()
+    safe_account_id = _require_view_account(account_id)
+    member = str(member_id or "").strip()
+    if not re.fullmatch(r"\d{1,20}", member):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="成员 ID 无效")
+    response.headers["Cache-Control"] = "private, no-store"
+    return await asyncio.to_thread(
+        _run_account_admin,
+        "flip-send-quote",
+        {"account_id": safe_account_id, "member_id": member},
+    )
+
+
+@router.post("/send")
+async def flip_send_submit(
+    payload: SendFlipRequest,
+    request: Request,
+    response: Response,
+    _=Depends(verify_flip_cards_auth),
+):
+    _require_account_admin(request)
+    response.headers["Cache-Control"] = "no-store"
+    if payload.confirm != "确认发送":
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="请输入确认词“确认发送”")
+    operation_id = payload.operation_id.strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{32}", operation_id):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="操作编号无效")
+    safe_account_id = _require_view_account(payload.account_id)
+    member_id = str(payload.member_id or "").strip()
+    if not re.fullmatch(r"\d{1,20}", member_id):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="成员 ID 无效")
+    if payload.type not in (1, 2, 3):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="公开设置无效")
+    if payload.answer_type not in (1, 2, 3):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="翻牌类型无效")
+    if payload.cost <= 0 or payload.cost > 10_000_000:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="鸡腿数无效")
+    content = payload.content.strip()
+    if not content or len(content.encode("utf-16-le")) // 2 > 200:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="翻牌内容必须为 1-200 字")
+    if payload.member_name and len(payload.member_name) > 120:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="成员名称过长")
+    if payload.member_group and len(payload.member_group) > 40:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="成员团体过长")
+    client_id = payload.client_id.strip()[:80]
+    if client_id and not re.fullmatch(r"[0-9A-Za-z_-]{4,80}", client_id):
+        client_id = ""
+    check_flip_send_limit(get_client_ip(request))
+    bridge_payload = {
+        "operation_id": operation_id,
+        "account_id": safe_account_id,
+        "member_id": member_id,
+        "member_name": payload.member_name.strip(),
+        "member_group": payload.member_group.strip(),
+        "content": content,
+        "type": payload.type,
+        "cost": payload.cost,
+        "answer_type": payload.answer_type,
+        "confirm": payload.confirm,
+        "client_id": client_id,
+        "operator": {
+            "ip": get_client_ip(request),
+            "user_agent": request.headers.get("user-agent", "")[:300],
+            "visitor_id": _request_visitor_id(request),
+            "client_id": client_id,
+            "page": "/flip-cards",
+        },
+    }
+    try:
+        result = await asyncio.to_thread(_run_account_admin_raw, "flip-send", bridge_payload)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_503_SERVICE_UNAVAILABLE:
+            raise HTTPException(
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                detail="发送桥超时或暂时不可用，发送结果未知；请先刷新翻牌记录核对，不要重复提交",
+            )
+        raise
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(result.get("error") or "发送失败"),
+        )
+    outcome = str(result.get("outcome") or "")
+    if outcome == "duplicate":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="该发送请求已处理，请勿重复提交",
+        )
+    if outcome == "rejected":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(result.get("error") or "发送未成功"),
+        )
+    if outcome == "unknown":
+        error = str(result.get("error") or "发送结果未知")
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail=f"{error}；请先刷新翻牌记录核对，不要重复提交",
+        )
+    if outcome != "sent":
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="发送结果异常，请先刷新翻牌记录核对",
+        )
+    result["success"] = True
+    return result
+
+
+@router.get("/send/history")
+async def flip_send_history(
+    response: Response,
+    account_id: str = "",
+    limit: int = 20,
+    _=Depends(verify_flip_cards_auth),
+):
+    _require_account_admin_enabled()
+    safe_account_id = _require_view_account(account_id)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await asyncio.to_thread(
+        _run_account_admin,
+        "flip-send-history",
+        {"account_id": safe_account_id, "limit": max(1, min(100, int(limit)))},
+    )
 
 
 @router.get("/data")
