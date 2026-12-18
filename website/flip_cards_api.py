@@ -72,6 +72,11 @@ class VerifyCodeRequest(BaseModel):
     code: str
 
 
+class SwitchAccountRequest(BaseModel):
+    account_id: str
+    target_user_id: str
+
+
 class SendFlipRequest(BaseModel):
     operation_id: str
     account_id: str
@@ -91,6 +96,10 @@ ACCOUNT_ADMIN_TIMEOUTS = {
     "flip-send-quote": 50,
     "flip-send-account": 40,
     "flip-send-history": 35,
+    "flip-start-job": 30,
+    "messenger-status": 55,
+    "messenger-probe": 55,
+    "messenger-switch": 60,
 }
 
 
@@ -438,11 +447,196 @@ async def account_management_security_answer(payload: SecurityAnswerRequest, req
     return await asyncio.to_thread(_run_account_admin, "security-answer", {"session_id": payload.session_id, "option": payload.option})
 
 
+def _account_role(rows: object, account_id: str) -> str:
+    if not isinstance(rows, list) or not account_id:
+        return ""
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("user_id") or "") != str(account_id):
+            continue
+        return "small" if row.get("role") == "small" else "big"
+    return ""
+
+
+def _auto_switch_flip_small(account_id: str) -> dict:
+    """After a flip-page personal login, follow Messenger behaviour and prefer
+    the same-phone small account.  Switch failures never roll back the login.
+    """
+    result: dict = {
+        "attempted": False,
+        "switched": False,
+        "from_user_id": account_id,
+        "to_user_id": "",
+        "nickname": "",
+        "skipped": "",
+        "error": "",
+    }
+    try:
+        probe = _run_account_admin_raw("messenger-probe", {"account_id": account_id})
+    except HTTPException as exc:
+        result["error"] = str(exc.detail or "读取大小号失败")
+        return result
+    if not probe.get("ok"):
+        result["error"] = str(probe.get("error") or "读取大小号失败")
+        return result
+    rows = probe.get("big_small") if isinstance(probe.get("big_small"), list) else []
+    current_id = str(probe.get("userId") or account_id)
+    current_role = _account_role(rows, current_id) or _account_role(rows, account_id)
+    smalls = [
+        row
+        for row in rows
+        if isinstance(row, dict) and row.get("role") == "small" and str(row.get("user_id") or "")
+    ]
+    if current_role == "small":
+        result["skipped"] = "already_small"
+        return result
+    if not smalls:
+        result["skipped"] = "no_small"
+        return result
+    if current_role != "big":
+        result["skipped"] = "unknown_role"
+        return result
+    target = smalls[0]
+    result["attempted"] = True
+    try:
+        data = _run_account_admin_raw(
+            "messenger-switch",
+            {"account_id": account_id, "target_user_id": str(target.get("user_id"))},
+        )
+    except HTTPException as exc:
+        result["error"] = str(exc.detail or "自动切换到小号失败")
+        return result
+    if not data.get("ok"):
+        result["error"] = str(data.get("error") or "自动切换到小号失败")
+        return result
+    account = data.get("account") if isinstance(data.get("account"), dict) else {}
+    new_id = str(account.get("id") or target.get("user_id") or "")
+    if not new_id:
+        result["error"] = "切换小号未返回账号"
+        return result
+    result.update(
+        {
+            "switched": True,
+            "from_user_id": current_id,
+            "to_user_id": new_id,
+            "nickname": str(account.get("nickname") or target.get("nickname") or ""),
+        }
+    )
+    return result
+
+
+def _start_flip_refresh_job(account_id: str) -> dict:
+    try:
+        data = _run_account_admin_raw("flip-start-job", {"account_id": account_id})
+    except HTTPException as exc:
+        return {
+            "ok": False,
+            "error": str(exc.detail or "启动翻牌刷新任务失败"),
+            "job_id": "",
+            "job": None,
+        }
+    if not data.get("ok"):
+        return {
+            "ok": False,
+            "error": str(data.get("error") or "启动翻牌刷新任务失败"),
+            "job_id": "",
+            "job": None,
+        }
+    return data
+
+
 @router.post("/account-management/verify-code")
 async def account_management_verify_code(payload: VerifyCodeRequest, request: Request, response: Response, _=Depends(verify_flip_cards_auth)):
     _require_account_admin(request)
     response.headers["Cache-Control"] = "no-store"
-    return await asyncio.to_thread(_run_account_admin, "verify-code", {"session_id": payload.session_id, "code": payload.code})
+    result = await asyncio.to_thread(
+        _run_account_admin_raw,
+        "verify-code",
+        {"session_id": payload.session_id, "code": payload.code, "personal_only": True},
+    )
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(result.get("error") or "登录失败"),
+        )
+    account = result.get("account") if isinstance(result.get("account"), dict) else {}
+    account_id = str(account.get("id") or "")
+    nickname = str(account.get("nickname") or "")
+    if not account_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="登录响应缺少账号信息")
+    login_account = {"id": account_id, "nickname": nickname}
+    auto_switch = await asyncio.to_thread(_auto_switch_flip_small, account_id)
+    final_id = str(auto_switch.get("to_user_id") or "") if auto_switch.get("switched") else account_id
+    final_nickname = str(auto_switch.get("nickname") or nickname) if auto_switch.get("switched") else nickname
+    job_result = await asyncio.to_thread(_start_flip_refresh_job, final_id)
+    job_id = str(job_result.get("job_id") or "") if job_result.get("ok") else ""
+    job = job_result.get("job") if isinstance(job_result.get("job"), dict) else None
+    return {
+        "ok": True,
+        "account": {"id": final_id, "nickname": final_nickname},
+        "login_account": login_account,
+        "auto_switch": auto_switch,
+        "job_id": job_id,
+        "job": job,
+        "job_error": "" if job_result.get("ok") else str(job_result.get("error") or "启动翻牌刷新任务失败"),
+    }
+
+
+@router.get("/account-management/probe")
+async def account_management_probe(response: Response, account_id: str = "", _=Depends(verify_flip_cards_auth)):
+    _require_account_admin_enabled("当前节点不开放账号操作")
+    safe_account_id = _require_view_account(account_id)
+    response.headers["Cache-Control"] = "no-store"
+    data = await asyncio.to_thread(
+        _run_account_admin, "messenger-probe", {"account_id": safe_account_id}
+    )
+    if isinstance(data, dict):
+        rows = data.get("big_small") if isinstance(data.get("big_small"), list) else []
+        current_id = str(data.get("userId") or safe_account_id)
+        role = _account_role(rows, current_id) or _account_role(rows, safe_account_id)
+        if role:
+            data["role"] = role
+    return data
+
+
+@router.post("/account-management/switch")
+async def account_management_switch(
+    payload: SwitchAccountRequest,
+    request: Request,
+    response: Response,
+    _=Depends(verify_flip_cards_auth),
+):
+    _require_account_admin(request)
+    response.headers["Cache-Control"] = "no-store"
+    safe_account_id = _require_view_account(payload.account_id)
+    target_user_id = str(payload.target_user_id or "").strip()
+    if not re.fullmatch(r"\d{1,20}", target_user_id):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="目标账号无效")
+    switch_result = await asyncio.to_thread(
+        _run_account_admin_raw,
+        "messenger-switch",
+        {"account_id": safe_account_id, "target_user_id": target_user_id},
+    )
+    if not switch_result.get("ok"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(switch_result.get("error") or "切换账号失败"),
+        )
+    account = switch_result.get("account") if isinstance(switch_result.get("account"), dict) else {}
+    new_id = str(account.get("id") or target_user_id)
+    nickname = str(account.get("nickname") or "")
+    job_result = await asyncio.to_thread(_start_flip_refresh_job, new_id)
+    job_id = str(job_result.get("job_id") or "") if job_result.get("ok") else ""
+    job = job_result.get("job") if isinstance(job_result.get("job"), dict) else None
+    return {
+        "ok": True,
+        "switched": bool(switch_result.get("switched")),
+        "account": {"id": new_id, "nickname": nickname},
+        "job_id": job_id,
+        "job": job,
+        "job_error": "" if job_result.get("ok") else str(job_result.get("error") or "启动翻牌刷新任务失败"),
+    }
 
 
 @router.get("/account-management/latest-job")

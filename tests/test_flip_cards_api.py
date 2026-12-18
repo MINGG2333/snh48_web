@@ -321,6 +321,135 @@ class FlipCardsApiTests(unittest.IsolatedAsyncioTestCase):
         payload.update(overrides)
         return payload
 
+    async def test_verify_code_logs_in_personal_only_switches_to_small_and_starts_job(self) -> None:
+        self._write_manifest()
+        same_origin = {**self.auth_headers, "Origin": "http://testserver"}
+        calls: list[tuple[str, dict]] = []
+
+        def fake_raw(command: str, payload: dict) -> dict:
+            calls.append((command, payload))
+            if command == "verify-code":
+                return {"ok": True, "state": "personal_bound", "account": {"id": "172884074", "nickname": "xxgg2333"}}
+            if command == "messenger-probe":
+                return {
+                    "ok": True,
+                    "valid": True,
+                    "userId": "172884074",
+                    "big_small": [
+                        {"user_id": "172884074", "nickname": "xxgg2333", "role": "big", "current": True},
+                        {"user_id": "147062891", "nickname": "dady", "role": "small", "current": False},
+                    ],
+                }
+            if command == "messenger-switch":
+                return {"ok": True, "switched": True, "account": {"id": "147062891", "nickname": "dady"}}
+            if command == "flip-start-job":
+                return {
+                    "ok": True,
+                    "account": {"id": payload.get("account_id"), "nickname": "dady"},
+                    "job_id": "b" * 32,
+                    "job": {"job_id": "b" * 32, "account_id": payload.get("account_id"), "state": "queued"},
+                }
+            raise AssertionError(command)
+
+        with (
+            mock.patch("website.flip_cards_api.cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED", True),
+            mock.patch("website.flip_cards_api._run_account_admin_raw", side_effect=fake_raw),
+        ):
+            response = await self.client.post(
+                "/api/flip-cards/account-management/verify-code",
+                json={"session_id": "a" * 32, "code": "123456"},
+                headers=same_origin,
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["login_account"], {"id": "172884074", "nickname": "xxgg2333"})
+        self.assertEqual(body["account"], {"id": "147062891", "nickname": "dady"})
+        self.assertTrue(body["auto_switch"]["switched"])
+        self.assertEqual(body["auto_switch"]["to_user_id"], "147062891")
+        self.assertEqual(body["job_id"], "b" * 32)
+        self.assertEqual(calls[0], ("verify-code", {"session_id": "a" * 32, "code": "123456", "personal_only": True}))
+        self.assertEqual(calls[1], ("messenger-probe", {"account_id": "172884074"}))
+        self.assertEqual(calls[2], ("messenger-switch", {"account_id": "172884074", "target_user_id": "147062891"}))
+        self.assertEqual(calls[3], ("flip-start-job", {"account_id": "147062891"}))
+
+    async def test_verify_code_rejects_account_already_in_pool(self) -> None:
+        self._write_manifest()
+        same_origin = {**self.auth_headers, "Origin": "http://testserver"}
+        with (
+            mock.patch("website.flip_cards_api.cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED", True),
+            mock.patch(
+                "website.flip_cards_api._run_account_admin_raw",
+                return_value={"ok": False, "error": "该账号已在自动化账号池中，不能作为个人账号"},
+            ),
+        ):
+            response = await self.client.post(
+                "/api/flip-cards/account-management/verify-code",
+                json={"session_id": "a" * 32, "code": "123456"},
+                headers=same_origin,
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("账号池", response.json()["detail"])
+
+    async def test_account_management_probe_and_big_small_switch(self) -> None:
+        self._write_manifest()
+        same_origin = {**self.auth_headers, "Origin": "http://testserver"}
+        probe_row = {
+            "ok": True,
+            "valid": True,
+            "account_id": "172884074",
+            "userId": "172884074",
+            "nickname": "xxgg2333",
+            "big_small": [
+                {"user_id": "172884074", "nickname": "xxgg2333", "role": "big", "current": True},
+                {"user_id": "147062891", "nickname": "dady", "role": "small", "current": False},
+            ],
+        }
+        calls: list[tuple[str, dict]] = []
+
+        def fake_raw(command: str, payload: dict) -> dict:
+            calls.append((command, payload))
+            if command == "messenger-switch":
+                return {"ok": True, "switched": True, "account": {"id": "147062891", "nickname": "dady"}}
+            if command == "flip-start-job":
+                return {"ok": True, "job_id": "c" * 32, "job": {"job_id": "c" * 32, "account_id": "147062891"}}
+            raise AssertionError(command)
+
+        with (
+            mock.patch("website.flip_cards_api.cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED", True),
+            mock.patch("website.flip_cards_api._run_account_admin", return_value=dict(probe_row) | {"role": "big"}) as probe,
+            mock.patch("website.flip_cards_api._run_account_admin_raw", side_effect=fake_raw),
+        ):
+            probe_response = await self.client.get(
+                "/api/flip-cards/account-management/probe?account_id=172884074",
+                headers=self.auth_headers,
+            )
+            switch_response = await self.client.post(
+                "/api/flip-cards/account-management/switch",
+                json={"account_id": "172884074", "target_user_id": "147062891"},
+                headers=same_origin,
+            )
+            bad_target = await self.client.post(
+                "/api/flip-cards/account-management/switch",
+                json={"account_id": "172884074", "target_user_id": "abc"},
+                headers=same_origin,
+            )
+        self.assertEqual(probe_response.status_code, 200)
+        self.assertEqual(probe_response.json()["role"], "big")
+        probe.assert_called_once_with("messenger-probe", {"account_id": "172884074"})
+        self.assertEqual(switch_response.status_code, 200, switch_response.text)
+        self.assertTrue(switch_response.json()["switched"])
+        self.assertEqual(switch_response.json()["account"]["id"], "147062891")
+        self.assertEqual(switch_response.json()["job_id"], "c" * 32)
+        self.assertEqual(calls[0], ("messenger-switch", {"account_id": "172884074", "target_user_id": "147062891"}))
+        self.assertEqual(calls[1], ("flip-start-job", {"account_id": "147062891"}))
+        self.assertEqual(bad_target.status_code, 422)
+
+        # Compute role through the endpoint helper when the bridge itself only
+        # returns raw big_small rows.
+        from website.flip_cards_api import _account_role
+        self.assertEqual(_account_role(probe_row["big_small"], "172884074"), "big")
+        self.assertEqual(_account_role(probe_row["big_small"], "147062891"), "small")
+
     async def test_send_endpoints_require_password_and_primary_node(self) -> None:
         response = await self.client.get("/api/flip-cards/send/account?account_id=172884074")
         self.assertEqual(response.status_code, 401)
@@ -544,6 +673,14 @@ class FlipCardsTemplateTests(unittest.TestCase):
         self.assertIn('id="sendMemberSearch"', template)
         self.assertIn('id="sendConfirmInput"', template)
         self.assertIn('id="sendHistoryList"', template)
+        self.assertIn('id="accountCurrentCard"', template)
+        self.assertIn('id="accountProbeBtn"', template)
+        self.assertIn('id="switchAccountWrap"', template)
+        self.assertIn('id="switchAccountList"', template)
+        self.assertIn('翻牌页仅管理个人号', template)
+        self.assertIn('"/account-management/probe?account_id="', template)
+        self.assertIn('"/account-management/switch"', template)
+        self.assertIn('function renderSwitchAccountList(rows, currentId)', template)
         self.assertIn('const SEND_CONFIRM_WORD = "确认发送"', template)
         self.assertIn('apiJson("/send", {', template)
         self.assertIn('"/send/members?q="', template)

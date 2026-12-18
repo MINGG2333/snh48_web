@@ -141,6 +141,7 @@ class PrivilegedBridgeTests(unittest.TestCase):
             "flip-send-quote",
             "flip-send",
             "flip-send-history",
+            "flip-start-job",
         ):
             self.assertIn(command, commands)
         self.assertEqual(bridge_server.SERVICE_SETTINGS["flip"]["timeout"], 40)

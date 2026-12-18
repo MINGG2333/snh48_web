@@ -627,6 +627,48 @@
     .account-form input:focus,
     .account-form select:focus { border-color: var(--teal); }
 
+    .account-policy-note {
+      margin: 10px 0 12px;
+      padding: 9px 10px;
+      border: 1px solid #f0d58c;
+      border-radius: 8px;
+      background: #fff8e6;
+      color: #7a5a00;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .account-current-card {
+      margin: 10px 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-2);
+    }
+    .account-current-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .account-role-tag {
+      display: inline-block;
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--panel-3);
+      color: var(--muted);
+    }
+    .account-role-tag.small { background: #eaf4ff; color: #2368a2; }
+    .account-role-tag.big { background: #fff3cf; color: #8a5a00; }
+    .account-current-actions {
+      margin-top: 8px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .account-switch-wrap { margin: 10px 0 4px; display: grid; gap: 6px; }
+
     .account-submit {
       min-height: 42px;
       border: 0;
@@ -973,7 +1015,22 @@
   <section id="accountModal" class="account-modal" hidden aria-modal="true" role="dialog" aria-labelledby="accountModalTitle">
     <div class="account-dialog">
       <button id="accountModalClose" class="modal-close" type="button" aria-label="关闭">&times;</button>
-      <h2 id="accountModalTitle">登录口袋48账号</h2>
+      <h2 id="accountModalTitle">账号管理</h2>
+      <div class="account-policy-note">翻牌页仅管理个人号：登录后会自动标记为个人号，不会进入自动化账号池；已在账号池中的账号不会出现在翻牌页。登录大号时会自动切换到同手机号的小号，也可以在下方手动切换。</div>
+      <div id="accountCurrentCard" class="account-current-card" hidden>
+        <div class="account-current-head">
+          <strong id="accountCurrentName">当前查看账号</strong>
+          <span id="accountCurrentRole" class="account-role-tag" hidden></span>
+        </div>
+        <div id="accountCurrentMeta" class="send-hint"></div>
+        <div class="account-current-actions">
+          <button id="accountProbeBtn" class="mini-btn" type="button">检查账号状态</button>
+        </div>
+      </div>
+      <div id="switchAccountWrap" class="account-switch-wrap" hidden>
+        <div class="send-label">同一手机号的账号</div>
+        <div id="switchAccountList" class="send-results"></div>
+      </div>
       <div id="accountState" class="account-state" role="status"></div>
       <form id="phoneForm" class="account-form" hidden>
         <div class="account-form-row">
@@ -1021,6 +1078,7 @@
     <div class="account-dialog">
       <button id="updateModalMinimize" class="modal-close" type="button" aria-label="收起更新状态" title="收起">&minus;</button>
       <h2 id="updateModalTitle">翻牌更新状态</h2>
+      <div id="updateNotice" class="account-state success" role="status" hidden></div>
       <div id="updateState" class="account-state" role="status">暂无刷新任务</div>
       <div id="updateSummary" class="update-summary" hidden></div>
     </div>
@@ -1130,6 +1188,13 @@
     const accountModal = document.getElementById("accountModal");
     const accountModalClose = document.getElementById("accountModalClose");
     const accountState = document.getElementById("accountState");
+    const accountCurrentCard = document.getElementById("accountCurrentCard");
+    const accountCurrentName = document.getElementById("accountCurrentName");
+    const accountCurrentRole = document.getElementById("accountCurrentRole");
+    const accountCurrentMeta = document.getElementById("accountCurrentMeta");
+    const accountProbeBtn = document.getElementById("accountProbeBtn");
+    const switchAccountWrap = document.getElementById("switchAccountWrap");
+    const switchAccountList = document.getElementById("switchAccountList");
     const phoneForm = document.getElementById("phoneForm");
     const phoneArea = document.getElementById("phoneArea");
     const phoneInput = document.getElementById("phoneInput");
@@ -1140,6 +1205,7 @@
     const codeInput = document.getElementById("codeInput");
     const updateModal = document.getElementById("updateModal");
     const updateModalMinimize = document.getElementById("updateModalMinimize");
+    const updateNotice = document.getElementById("updateNotice");
     const updateState = document.getElementById("updateState");
     const updateSummary = document.getElementById("updateSummary");
     const sendFlipBtn = document.getElementById("sendFlipBtn");
@@ -1189,6 +1255,9 @@
     let accountSessionId = "";
     let accountBusy = false;
     let accountAdminEnabled = false;
+    let accountProfile = null;
+    let accountProfileSeq = 0;
+    let pendingActivateAccountId = "";
     let loadedDatasetVersion = "";
     let datasetUpdateAvailable = false;
     let updateAvailableAccountId = "";
@@ -1264,6 +1333,13 @@
       accountState.textContent = message || "";
       accountState.classList.toggle("error", kind === "error");
       accountState.classList.toggle("success", kind === "success");
+    }
+
+    function setUpdateNotice(message, kind) {
+      updateNotice.textContent = message || "";
+      updateNotice.hidden = !message;
+      updateNotice.classList.toggle("error", kind === "error");
+      updateNotice.classList.toggle("success", kind !== "error");
     }
 
     function setUpdateState(message, kind) {
@@ -2087,11 +2163,159 @@
       track("admin_modal", { action: "view_flip_cards_app", record_count: records.length });
     }
 
+    function renderSwitchAccountList(rows, currentId) {
+      const list = Array.isArray(rows) ? rows : [];
+      if (!currentId || list.length < 2) {
+        switchAccountWrap.hidden = true;
+        switchAccountList.textContent = "";
+        return;
+      }
+      switchAccountWrap.hidden = false;
+      switchAccountList.textContent = "";
+      list.forEach(function (item) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "send-result-item";
+        const userId = String(item.user_id || "");
+        const main = document.createElement("span");
+        main.className = "send-result-main";
+        main.textContent = (item.nickname || userId) + (userId === String(currentId) ? " ✓" : "");
+        const meta = document.createElement("span");
+        meta.className = "send-result-meta";
+        meta.textContent = (item.role === "small" ? "小号" : "大号") + " · " + userId;
+        button.append(main, meta);
+        button.disabled = userId === String(currentId);
+        button.addEventListener("click", function () {
+          void switchFlipAccount(userId);
+        });
+        switchAccountList.appendChild(button);
+      });
+    }
+
+    async function loadAccountProfile(showTrack) {
+      const accountId = selectedAccountId;
+      const seq = ++accountProfileSeq;
+      if (!accountId) {
+        accountCurrentCard.hidden = true;
+        switchAccountWrap.hidden = true;
+        return;
+      }
+      accountCurrentCard.hidden = false;
+      const viewAccount = selectedViewAccount();
+      accountCurrentName.textContent = accountLabel({
+        id: accountId,
+        nickname: viewAccount.nickname || ""
+      });
+      accountCurrentRole.hidden = true;
+      accountCurrentRole.className = "account-role-tag";
+      accountCurrentMeta.textContent = "正在检查账号状态…";
+      try {
+        const data = await apiJson("/account-management/probe?account_id=" + encodeURIComponent(accountId));
+        if (seq !== accountProfileSeq || selectedAccountId !== accountId) return;
+        accountProfile = data || {};
+        const role = data.role === "small" ? "small" : (data.role === "big" ? "big" : "");
+        if (role) {
+          accountCurrentRole.hidden = false;
+          accountCurrentRole.textContent = role === "small" ? "小号" : "大号";
+          accountCurrentRole.className = "account-role-tag " + role;
+        }
+        if (data.nickname) {
+          accountCurrentName.textContent = accountLabel({ id: accountId, nickname: data.nickname });
+        }
+        if (data.valid) {
+          accountCurrentMeta.textContent = "Token 有效" + (role ? " · 当前为" + (role === "small" ? "小号" : "大号") : "");
+        } else {
+          accountCurrentMeta.textContent = "Token 无效：" + (data.message || "请重新登录");
+        }
+        renderSwitchAccountList(data.big_small, accountId);
+        if (showTrack) {
+          track("admin_modal", {
+            action: "probe_flip_account",
+            account_id: accountId,
+            result: data.valid ? "valid" : "invalid",
+            role: role
+          });
+        }
+      } catch (error) {
+        if (seq !== accountProfileSeq || selectedAccountId !== accountId) return;
+        accountProfile = null;
+        renderSwitchAccountList([], accountId);
+        accountCurrentMeta.textContent = "账号检查失败：" + (error.message || "请稍后重试");
+        if (showTrack) {
+          track("admin_modal", {
+            action: "probe_flip_account",
+            account_id: accountId,
+            result: "failed",
+            status: error.status || 0
+          });
+        }
+      }
+    }
+
+    async function switchFlipAccount(targetUserId) {
+      if (accountBusy) return;
+      const fromId = selectedAccountId;
+      setAccountBusy(true);
+      setAccountState("正在切换到同一手机号的其他账号…");
+      try {
+        const result = await apiJson("/account-management/switch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            account_id: fromId,
+            target_user_id: String(targetUserId)
+          })
+        });
+        const account = result.account || {};
+        const targetId = String(account.id || targetUserId);
+        pendingActivateAccountId = targetId;
+        setAccountForms("");
+        setAccountBusy(false);
+        accountModal.hidden = true;
+        track("admin_modal", {
+          action: "switch_flip_account",
+          account_id: fromId,
+          target_account_id: targetId
+        });
+        if (!result.job_id) {
+          pendingActivateAccountId = "";
+          updateModal.hidden = false;
+          setUpdateNotice(
+            "已切换到 " + (account.nickname || targetId) + "，但启动刷新任务失败："
+            + (result.job_error || "请手动刷新"),
+            "error"
+          );
+          setUpdateState("等待手动刷新");
+          renderUpdateSummary(null);
+          return;
+        }
+        setUpdateNotice("已切换到 " + (account.nickname || targetId) + "（" + targetId + "），正在刷新翻牌记录");
+        const job = {
+          job_id: result.job_id,
+          account_id: targetId,
+          nickname: account.nickname || "",
+          state: "queued",
+          stage: "等待刷新"
+        };
+        renderActiveJob(job);
+        updateModal.hidden = false;
+        pollRefreshJob(result.job_id, targetId);
+      } catch (error) {
+        setAccountState(error.message || "切换账号失败", "error");
+        setAccountBusy(false);
+      }
+    }
+
     async function openAccountModal() {
       accountModal.hidden = false;
       accountSessionId = "";
+      accountProfile = null;
+      accountProfileSeq += 1;
       setAccountForms("");
       setAccountState("正在检查账号管理状态");
+      accountCurrentCard.hidden = true;
+      switchAccountWrap.hidden = true;
+      switchAccountList.textContent = "";
       setAccountBusy(true);
       try {
         const capability = await apiJson("/account-management/status");
@@ -2103,6 +2327,7 @@
         }
         setAccountForms("phone");
         setAccountState("");
+        await loadAccountProfile(false);
         phoneInput.focus();
       } catch (error) {
         setAccountState(error.message || "无法读取账号管理状态", "error");
@@ -2166,9 +2391,21 @@
               datasetUpdateAvailable = true;
               updateAvailableAccountId = accountId || job.account_id || "";
               syncUpdatePill();
+              const activatedId = String(updateAvailableAccountId || "");
+              if (pendingActivateAccountId && String(pendingActivateAccountId) === activatedId) {
+                pendingActivateAccountId = "";
+                window.localStorage.setItem("flip_cards_account_id", activatedId);
+                selectedAccountId = activatedId;
+                void loadLatestRecords();
+              }
               return;
             }
-            if (job.state === "failed") return;
+            if (job.state === "failed") {
+              if (pendingActivateAccountId && String(pendingActivateAccountId) === String(accountId || job.account_id || "")) {
+                pendingActivateAccountId = "";
+              }
+              return;
+            }
             await new Promise(function (resolve) { window.setTimeout(resolve, 2000); });
           }
           setUpdateState("刷新任务仍在运行，请稍后再查看", "error");
@@ -2209,6 +2446,7 @@
 
     async function openUpdateModal() {
       updateModal.hidden = false;
+      setUpdateNotice("");
       track("admin_modal", { action: "open_flip_update_status" });
       if (activeJob) {
         renderActiveJob(activeJob);
@@ -3097,6 +3335,9 @@
           resetSendPanel();
           void initializeSendPanel();
         }
+        if (!accountModal.hidden) {
+          void loadAccountProfile(false);
+        }
       } catch (error) {
         messageList.textContent = error.message || "账号翻牌记录加载失败";
       } finally {
@@ -3106,6 +3347,9 @@
 
     manageAccountBtn.addEventListener("click", openAccountModal);
     updateStatusBtn.addEventListener("click", openUpdateModal);
+    accountProbeBtn.addEventListener("click", function () {
+      void loadAccountProfile(true);
+    });
     accountModalClose.addEventListener("click", function () { accountModal.hidden = true; });
     accountModal.addEventListener("click", function (event) {
       if (event.target === accountModal && !accountBusy) accountModal.hidden = true;
@@ -3182,20 +3426,51 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ session_id: accountSessionId, code: codeInput.value })
         });
+        const account = result.account || {};
+        const accountId = String(account.id || "");
+        const auto = result.auto_switch || {};
+        if (!result.job_id) {
+          setAccountState(
+            "账号已登录，但启动翻牌刷新失败：" + (result.job_error || "请稍后重试"),
+            "error"
+          );
+          setAccountBusy(false);
+          track("admin_modal", {
+            action: "login_flip_account_failed_job",
+            account_id: accountId,
+            auto_switch: Boolean(auto.switched)
+          });
+          return;
+        }
+        let notice = "";
+        if (auto.switched) {
+          notice = "已自动切换到小号：" + (account.nickname || auto.nickname || accountId || auto.to_user_id || "");
+        } else if (auto.skipped === "already_small") {
+          notice = "当前登录的已是小号：" + (account.nickname || accountId);
+        } else if (auto.error) {
+          notice = "未能自动切换到小号：" + auto.error;
+        }
         codeInput.value = "";
         setAccountForms("");
         setAccountBusy(false);
         accountModal.hidden = true;
+        pendingActivateAccountId = accountId;
+        setUpdateNotice(notice);
+        track("admin_modal", {
+          action: "login_flip_account_success",
+          account_id: accountId,
+          auto_switch: Boolean(auto.switched)
+        });
         const job = {
           job_id: result.job_id,
-          account_id: result.account.id,
-          nickname: result.account.nickname,
+          account_id: accountId,
+          nickname: account.nickname || "",
           state: "queued",
           stage: "等待刷新"
         };
         renderActiveJob(job);
         updateModal.hidden = false;
-        pollRefreshJob(result.job_id, result.account.id);
+        pollRefreshJob(result.job_id, accountId);
       } catch (error) {
         setAccountState(error.message || "登录失败", "error");
         setAccountBusy(false);
