@@ -1,5 +1,15 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-19 翻牌页内新增“发送翻牌”（仅腾讯云，完整审计）
+
+- 需求与决策：用户要求在现有 `/flip-cards` 页内实现发送翻牌（向口袋48成员发起付费翻牌提问），先在腾讯云实现；账号范围限定为当前查看翻牌的账号（`flip_data/web/accounts.json`）；支持搜索任意成员；同一页面不新增网页密码；涉及金额必须完整留痕、可复现历史操作，真实发送由用户手动测试。
+- 实现（网站提交 `49c388d`）：`website/flip_cards_api.py` 新增 `GET /send/account|members|quote|history` 和 `POST /send`，统一复用现有 `X-Flip-Cards-Password` 鉴权与 `FLIP_CARDS_ACCOUNT_ADMIN_ENABLED`（仅腾讯云）；`POST /send` 校验同源、确认词“确认发送”、当前查看账号清单、内容 1–200 字、类型/公开设置、32 位 `operation_id` 和按 IP 限速（新增 `FLIP_SEND_MAX_PER_WINDOW`/`FLIP_SEND_WINDOW_SECONDS`，默认 20/300s）；新增 `website/flip_members.py` 合并 member_catalog、official_member_teams 和 members_id.csv，支持姓名/昵称/拼音/首字母/口袋号搜索；`website/templates/flip_cards.html` 新增顶部“发送翻牌”按钮与弹窗（当前账号余额、成员搜索、官方类型/底价/隐私设置/鸡腿数、确认词弹窗、最近发送记录可展开完整 JSON），并补 `flip_send` tracker 事件与 `user_events.py` 标签；移除自 11-17 合并遗留的多余 `}); }`，恢复整段内联脚本语法（新增 node `vm.Script` 全脚本解析回归测试）。
+- 桥与安全（fan-hub 提交 `6ea2a0efc`）：`scripts/web/flip_send_ops.py` 新增并接入 `flip_account_admin.py` 的 `flip-send-account/quote/send/history` 命令；特权桥白名单/超时同步更新。Token 只在腾讯云 root 账号库，网页进程不接触；桥内重新校验官方底价/余额、操作编号去重、`.send.lock` 串行、写接口不自动重试，网络超时/异常标记结果未知并返回 504 提示先核对不要重复提交；成功后自动创建现有账号级刷新任务。完整审计只写腾讯云 `notifications/flip_web_admin/send_audit/`（root 0700/0600，每操作 JSON + 月度 JSONL，含完整正文/类型/公开设置/鸡腿数/价格快照/发送前后余额/官方请求与响应/question_id/outcome/错误/时间/IP/UA/client_id/visitor_id，不含 Token），不进 Git 不同步阿里云。
+- 验证：fan-hub `test_flip_send_ops`、`test_flip_account_admin`、`test_room_messenger_ops` 37 项通过；网站 `test_flip_cards_api`、`test_privileged_bridge` 20 项通过，`test_password_login_feedback`、`test_password_page_security` 等 31 项通过；本地 Playwright mock 端到端走通登录→打开发送弹窗→搜索陈嘉仪→报价→切换语音/私密→确认词→发送成功→历史记录，并记录 `flip_send` 各动作；无真实发送调用。
+- 部署（仅腾讯云，按用户“先腾讯云”和敏感功能分阶段策略未同步阿里云）：fan-hub `6ea2a0efc`、web `49c388d` 已推送并从 GitHub 快进；安装新版 `/usr/local/libexec/snh48-privileged-bridge-server`、`/usr/local/bin/snh48-privileged-bridge-client`；因 `cjy-project git pull` 使 `scripts/web/flip_account_admin.py`、`flip_send_ops.py` 归属变为 codex-feishu，按既有桥规则 `chown root:root` 恢复（首轮 503 根因，`cjy-project permissions` 修复 ACL 后再 chown）；重启 `snh48-web.service`（PID `773723`，2026-12-19 01:21:06 CST 起，enabled/active，`NRestarts=0`）与 `snh48-privileged-bridge-flip.service`（PID `773716`，01:21:06 CST 起，enabled/active，`NRestarts=0`）；`notifications/flip_web_admin/send_audit` 由桥创建为 root 0700。
+- 腾讯云只读烟测：`https://cjy.plus/flip` 200 且含发送按钮/确认弹窗，整段内联脚本 `node --check` 通过；未登录 `GET /send/account` 401；登录后 `send/members?q=陈嘉仪` 返回 `161808449/陈嘉仪/SNH48/HII队`；`send/history` 200（0 条）；账号 `187629760` 余额查询成功且 `send/quote?member_id=161808449` 返回文字/语音/视频三类官方翻牌配置与余额；`POST /send` 错误确认词 422、缺同源 403。未调用真实发送接口、未写任何真实发送审计；真实发送验收等待 owner 手动完成。
+- 文档影响检查：已更新 `doc/website_pages.md`、`doc/security/security_baseline.md`、`doc/security/external_resources.md`、`doc/codex/project_profile.md`、`docs/user_activity_logging.md`、fan-hub `doc/flip_artifacts.md`、`doc/codex/project_profile.md`、`doc/codex/pocket48_account_usage.md` 和本快照；未新增/删除常驻服务、socket、timer 或健康检查范围（桥白名单扩展复用现有 `snh48-privileged-bridge-flip.service`），稳定拓扑不变。
+
 ## 2026-12-15 口袋48榜单页 `/pocket48-ranks` 上线（双端）
 
 - 需求：新增口袋48榜单页，包含全员鸡腿周/月榜、成员房间粉丝周榜、公演MVP月榜；未单独配置密码时默认使用 score 页密码。
