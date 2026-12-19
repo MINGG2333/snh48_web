@@ -47,6 +47,7 @@ from pydantic import BaseModel
 
 from website import config as cfg
 from website import password_session
+from website.action_inbox import record_observability_alert
 from website.rate_limiter import (
     check_admin_login_limit,
     check_schedule_feedback_limit,
@@ -1371,16 +1372,16 @@ def start_scheduler() -> bool:
     return True
 
 
-# ── Public API ────────────────────────────────────────────────────────────
+# ── Internal admin alerts ─────────────────────────────────────────────────
 
 
-@router.get("/draft")
-def draft(response: Response, _=Depends(require_auth)):
-    _no_store(response)
-    draft_data = _load_draft()
-    rows = _future_rows()
-    evidence = _build_evidence(rows, draft_data["text"])
-    latest_updated_at = max((str(row.get("updated_at") or "") for row in rows), default="")
+def _draft_internal_warnings(
+    draft_data: dict[str, Any],
+    rows: list[dict[str, Any]],
+    evidence: list[dict[str, Any]],
+    latest_updated_at: str,
+) -> list[str]:
+    """Internal pipeline warnings. Never returned to the fan-club page."""
     warnings: list[str] = []
     if latest_updated_at and draft_data["generated_at"] and latest_updated_at > draft_data["generated_at"]:
         warnings.append("行程 CSV 比发布稿更新，发布前请刷新确认。")
@@ -1391,11 +1392,110 @@ def draft(response: Response, _=Depends(require_auth)):
     stale_ids = [item for item in evidence if item["missing_message_ids"]]
     if stale_ids:
         warnings.append(f"{len(stale_ids)} 条行程有房间消息 ID 未在本地归档中找到，已保留其余证据。")
+    return warnings
+
+
+def _draft_alert_key() -> str:
+    return f"schedule-publish-draft-{cfg.SHARED_STATE_NODE_ID}"[:80]
+
+
+def _report_draft_internal_warnings(warnings: list[str]) -> None:
+    """Send page-side drift warnings to admins (OB action inbox -> website Bot).
+
+    The state transition is persisted locally so repeated page loads do not
+    spam Feishu and recovery closes the same incident.
+    """
+    signature = _sha256("\n".join(warnings)) if warnings else ""
+    state_path = _state_path("internal_draft_alert.json")
+    with _state_lock:
+        state = _read_json(state_path, {})
+        active = bool(state.get("active"))
+        if warnings and active and str(state.get("signature") or "") == signature:
+            return
+        if not warnings and not active:
+            return
+        incident_id = str(state.get("incident_id") or "") if active else ""
+        if warnings and not incident_id:
+            incident_id = uuid.uuid4().hex
+        if not warnings and not incident_id:
+            incident_id = uuid.uuid4().hex
+        try:
+            record_observability_alert(
+                _draft_alert_key(),
+                incident_id=incident_id,
+                state="active" if warnings else "resolved",
+                severity="warning" if warnings else "info",
+                reason=(warnings[0] if warnings else "行程发布稿与当前未来行程已一致")[:300],
+                details=("\n".join(warnings) if warnings else "")[:1000],
+            )
+        except Exception:  # noqa: BLE001 - alerting must not break the page
+            logger.exception("schedule publish admin alert write failed")
+            return
+        if warnings:
+            _write_json(
+                state_path,
+                {
+                    "active": True,
+                    "signature": signature,
+                    "incident_id": incident_id,
+                    "updated_at": _now_iso(),
+                },
+            )
+            logger.warning("schedule publish internal warnings: %s", " | ".join(warnings))
+        else:
+            _write_json(
+                state_path,
+                {
+                    "active": False,
+                    "signature": "",
+                    "incident_id": "",
+                    "resolved_at": _now_iso(),
+                },
+            )
+
+
+def _public_draft_payload(draft_data: dict[str, Any]) -> dict[str, Any]:
+    """Only fields needed by the publisher page; hide internal file paths."""
+    keys = (
+        "text",
+        "chars",
+        "over_limit",
+        "over_soft_limit",
+        "over_hard_limit",
+        "recommended_chars",
+        "max_chars",
+        "count",
+        "generated_at",
+        "sha256",
+    )
+    return {key: draft_data.get(key) for key in keys}
+
+
+def _public_evidence(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {key: value for key, value in item.items() if key != "missing_message_ids"}
+        for item in evidence
+    ]
+
+
+# ── Public API ────────────────────────────────────────────────────────────
+
+
+@router.get("/draft")
+def draft(response: Response, _=Depends(require_auth)):
+    _no_store(response)
+    draft_data = _load_draft()
+    rows = _future_rows()
+    evidence = _build_evidence(rows, draft_data["text"])
+    latest_updated_at = max((str(row.get("updated_at") or "") for row in rows), default="")
+    internal_warnings = _draft_internal_warnings(
+        draft_data, rows, evidence, latest_updated_at
+    )
+    _report_draft_internal_warnings(internal_warnings)
     return {
-        "node": cfg.SHARED_STATE_NODE_ID,
         "target": _target(),
-        "draft": draft_data,
-        "entries": evidence,
+        "draft": _public_draft_payload(draft_data),
+        "entries": _public_evidence(evidence),
         "counts": {
             "future_rows": len(rows),
             "draft_count": draft_data["count"],
@@ -1413,7 +1513,6 @@ def draft(response: Response, _=Depends(require_auth)):
             "confirm_word": SEND_CONFIRM_WORD,
         },
         "last_sent": _public_last_sent(draft_data["text"]),
-        "warnings": warnings,
     }
 
 

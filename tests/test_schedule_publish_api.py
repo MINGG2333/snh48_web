@@ -174,8 +174,43 @@ class SchedulePublishApiTests(unittest.TestCase):
         self.assertIn({"label": "SNH48官博", "url": "https://weibo.com/2689280541/5368416094915150"}, entry["links"])
         self.assertIn("/image-proxy/large/demo.jpg", entry["images"])
         self.assertEqual(entry["room_messages"][0]["text"], "12月5日北京站见")
-        self.assertEqual(entry["missing_message_ids"], [])
+        self.assertNotIn("missing_message_ids", entry)
         self.assertEqual(entry["badges"], ["官方链接", "口袋消息", "图片"])
+        self.assertNotIn("warnings", data)
+        self.assertNotIn("json_path", data["draft"])
+        self.assertEqual(data["draft"]["generated_at"], "2026-12-04 10:00:00")
+
+    def test_internal_warnings_go_to_admin_alert_not_fanclub_response(self) -> None:
+        original = self.draft.read_text(encoding="utf-8")
+        mismatch = json.loads(original)
+        mismatch["pocket"]["count"] = 2
+        mismatch["future_rows"] = 2
+        self.draft.write_text(json.dumps(mismatch, ensure_ascii=False), encoding="utf-8")
+
+        self._login()
+        with mock.patch.object(api, "record_observability_alert", return_value={}) as alert:
+            first = self.client.get("/api/yyh/schedule-publish/draft")
+            second = self.client.get("/api/yyh/schedule-publish/draft")
+            payload = first.json()
+            self.assertEqual(first.status_code, 200, first.text)
+            self.assertNotIn("warnings", payload)
+            serialized = json.dumps(payload, ensure_ascii=False)
+            self.assertNotIn("发布稿包含", serialized)
+            self.assertNotIn("当前 CSV", serialized)
+            self.assertNotIn("本地归档", serialized)
+            self.assertEqual(alert.call_count, 1)
+            kwargs = alert.call_args.kwargs
+            self.assertEqual(kwargs["state"], "active")
+            self.assertEqual(kwargs["severity"], "warning")
+            self.assertEqual(kwargs["reason"], "发布稿包含 2 条行程，当前 CSV 有 1 条未来行程。")
+            self.assertEqual(alert.call_args.args[0], "schedule-publish-draft-tencent")
+            self.assertEqual(second.status_code, 200)
+
+            self.draft.write_text(original, encoding="utf-8")
+            recovered = self.client.get("/api/yyh/schedule-publish/draft")
+            self.assertEqual(recovered.status_code, 200, recovered.text)
+            self.assertEqual(alert.call_count, 2)
+            self.assertEqual(alert.call_args.kwargs["state"], "resolved")
 
     def test_review_rejection_blocks_send(self) -> None:
         self._login()

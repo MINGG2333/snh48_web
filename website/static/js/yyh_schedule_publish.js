@@ -246,7 +246,6 @@
             renderDraft(data);
             renderEvidence();
             renderLastSent(data.last_sent || {});
-            renderBanner(data.warnings || []);
             updateCharCount();
             updateSendButtons();
             if (S.lastDraftSha && S.draft.sha256 && S.lastDraftSha !== S.draft.sha256 &&
@@ -279,20 +278,6 @@
             (draft.over_limit ? '<span class="sp-meta-warn">超过建议 ' + escapeHtml(softLimit) + " 字</span>" : "");
         S.lastSent = data.last_sent || S.lastSent || {};
         updateDraftBadge();
-    }
-
-    function renderBanner(warnings) {
-        var list = Array.isArray(warnings) ? warnings.filter(Boolean) : [];
-        var el = $("banner");
-        if (!list.length) {
-            el.hidden = true;
-            el.textContent = "";
-            return;
-        }
-        el.innerHTML = list.map(function (item) {
-            return "<div>• " + escapeHtml(item) + "</div>";
-        }).join("");
-        el.hidden = false;
     }
 
     function showBanner(message) {
@@ -731,18 +716,13 @@
                 referenceRows.join("") + "</div></div>"
             : "";
 
-        var missing = (item.missing_message_ids || []).length
-            ? '<div class="sp-missing">部分口袋消息 ID 未在本地归档中找到：' +
-                escapeHtml((item.missing_message_ids || []).join("、")) + "</div>"
-            : "";
         return '<div class="sp-detail-head"><div class="sp-date-pill">' + escapeHtml(item.date || "") + "</div>" +
             "<h3>" + escapeHtml(title) + "</h3><p>" + escapeHtml(subParts.join(" · ")) + "</p></div>" +
             (messageQuotes ? '<div class="sp-evidence-block"><h4>口袋消息</h4>' + messageQuotes + "</div>" : "") +
             (images ? '<div class="sp-evidence-block"><h4>图片</h4><div class="sp-image-grid">' + images + "</div></div>" : "") +
             (item.remark ? citationNote(item.remark) : "") +
             (item.description ? '<div class="sp-evidence-block"><h4>补充说明</h4><div class="sp-detail-text">' + escapeHtml(item.description) + "</div></div>" : "") +
-            references +
-            missing;
+            references;
     }
 
     function openEvidence(index) {
