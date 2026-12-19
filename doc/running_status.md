@@ -1,5 +1,14 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-20 01:14 CST 行程发布台隐藏内部告警并修复跨零点发布稿过期（双端）
+
+- 现象：`/yyh/schedule` 顶部显示“发布稿包含 7 条行程，当前 CSV 有 6 条未来行程。”，把网站内部数据管线状态暴露给应援会页面。
+- 根因：`assistant_schedule_draft.py` 于 12-18 23:13 生成 7 条未来行程（含 12/19 云见面会）；12-19 23:15 每日维护时“今天”仍是 12/19，指纹不变未重写；跨到 12/20 零点后网站 `_future_rows()` 按 `date >= today` 过滤出 6 条，而发布稿 JSON 仍是 7 条，直到当晚 23:11 维护才会刷新。
+- 修复：fan-hub `codex_automation_watch.run_assistant_draft_phase` 改为每轮（10 分钟）都调用幂等的 `assistant_schedule_draft.py`，跨零点后自动剔除昨天行程并刷新发布稿；12-20 01:13:47 阿里云实跑生成 6 条（341 字，超 300 提示阈值），通知中心 `assistant_schedule_draft_updated` 已更新并经陈嘉仪网站 Bot PATCH 投递，腾讯云约 1 分钟内通过 derived 同步同一 JSON。
+- 网站（提交 `8f05e55`）：`website/schedule_publish_api.py` 的 `/draft` 不再返回 `warnings`、`node`、`json_path` 或 `missing_message_ids`；内部 CSV/发布稿不一致、CSV 较新、缺失消息 ID 改为服务端日志 + `action_inbox` 观测告警（`schedule-publish-draft-<节点>`，持久化去重，恢复自动结清，经陈嘉仪网站 Bot 通知管理组）；`yyh_schedule_publish.js` 移除 warning 横幅与缺失消息 ID 展示。fan-hub 提交 `6de3f8136` 同时让非日志归档的网站观测告警使用通用“网站告警”飞书卡片标题。
+- 部署：双端 `snh48_web` 快进到 `8f05e55`、`snh48-fan-hub` 到 `6de3f8136`（阿里云 web 因此同步到含 12-19 翻牌页提交的最新 main）；腾讯云 `snh48-web.service` PID `2752958`（01:13:49 CST 启动）、`feishu-feedback-chat-forwarder.service` PID `2752943`（01:13:48 启动）；阿里云 `snh48-aliyun.service` PID `1199369`（01:13:48 启动）；均 active。`codex-automation-watch.timer` 为 oneshot，下次触发自动使用新代码；未新增/删除常驻服务、timer 或健康检查项。
+- 验证：网站相关单测 40 项、fan-hub 相关单测 47 项通过，`node --check`/`py_compile` 通过；两端 `/yyh/schedule` 200，登录后 `/draft` 无 `warnings`/`json_path`/`missing_message_ids` 字段，`future_rows=6`、`draft_count=6`、`entries=6`、首条 `2026-12-20`；阿里云发布会话告警状态未写入真实告警文件，未发送/删除任何口袋消息。文档同步 `doc/website_pages.md`、`doc/security/security_baseline.md` 和本快照。
+
 ## 2026-12-19 02:00 CST 翻牌页账号系统对齐房间信使（个人号/大小号/排除账号池，仅腾讯云）
 
 - 反馈：翻牌页账号系统不如 Messenger 页：忽略大小号，并把账号池账号也列进翻牌页。
