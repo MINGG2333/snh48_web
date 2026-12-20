@@ -1,5 +1,15 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-20 23:49 CST 翻牌登录短信改走 v2 接口、账号弹窗统一全局个人号
+
+- 反馈：账号管理里的“翻牌页仅管理个人号”提醒不需要；登录提示“请升级到最新版本”；Messenger/行程发布台使用的个人号 Token 有效而翻牌页显示无效。
+- 原因：口袋48 已停用旧短信接口 `/user/api/v1/sms/send2`（统一返回“请升级到最新版本”），新版 App 使用 `/user/api/v2/sms/send_sms` 并需要 `businessCode`；账号库本身是全局统一的（`config/accounts.json`），`174063630 嘉仪行程小助理` 是 `147062891` 的同手机号小号且 Token 有效，但此前未被任何翻牌刷新任务写入 `flip_data/web/accounts.json`，翻牌页清单只展示有翻牌数据集的账号，且 `147062891` 大号 Token 已过期导致 probe 无法发现小号。
+- 实现：fan-hub `7bcafa3dc` 将 `scripts/auth/pocket48_token_feedback.py`、`scripts/auth/get_koudai_token.py` 的短信发送改到 `/user/api/v2/sms/send_sms` 并携带 `businessCode="1"`（翻牌页、房间信使和管理员反馈链路共用）；website `b51c701` 删除账号弹窗黄底提醒；新增 `/account-management/personal-accounts`（复用桥 `messenger-status` 返回全局个人号列表并标注是否已在翻牌清单）与 `/start-job`（对未加载个人号调用 `flip-start-job` 刷新并自动切换）；账号弹窗新增“账号库中的个人号”列表，`/probe` 与 `/switch` 允许全局个人号 ID（仍由桥校验个人号且非池账号）。
+- 数据补齐：腾讯云执行 `flip-start-job` 为有效小号 `174063630` 生成数据集（任务 `47cc310b9b553c3aff06dfbb42ac7d3f` completed，0 条翻牌）；`flip_data/web/accounts.json` 现为 3 个个人号 `172884074`、`147062891`、`174063630`，并自动补 `snh48-web` 读 ACL；`probe 174063630` 返回 `valid=true, role=small`，大号 `147062891` 同级；`send/account 174063630` 余额查询成功（只读）。旧个人号 `172884074`/`147062891` Token 仍失效，等待用户重新短信登录；`187629760` 等池账号仍不在清单，`/send/account` 404。
+- 部署：腾讯云快进 fan-hub `7bcafa3dc`、web `b51c701`；`cjy-project permissions` 修复 ACL，对 `pocket48_token_feedback.py`、`get_koudai_token.py`、`flip_account_admin.py`、`flip_send_ops.py`、`render_flip_chat.py` `chown root:root`；安装 bridge 服务端/客户端并重启 `snh48-web.service`（PID `446497`，2026-12-20 23:49:21 CST 启动，active，`NRestarts=0`）；`snh48-privileged-bridge-flip.service` PID `827001` 保持 active。仅腾讯云；阿里云代码未同步。
+- 验证：fan-hub 75 项相关单测、网站 36 项相关单测通过；本地 Playwright 验证账号弹窗全局个人号列表、点击未加载账号 `174063630` 启动任务并自动切换大/小号、登录自动切小号，并确认页面无“翻牌页仅管理个人号”提醒；腾讯云只读页面/接口烟测通过；未向用户真实手机号发送验证码、未触发真实切换或发送翻牌，登录短信与验证码流程等待用户手动验证。
+- 文档：同步 `doc/data_lineage.md`、`doc/flip-analysis-guide.md`、`doc/flip_artifacts.md`、`doc/codex/project_profile.md`、`doc/codex/pocket48_account_usage.md`、`doc/website_pages.md`、`doc/security/security_baseline.md` 与本快照。
+
 ## 2026-12-20 01:14 CST 行程发布台隐藏内部告警并修复跨零点发布稿过期（双端）
 
 - 现象：`/yyh/schedule` 顶部显示“发布稿包含 7 条行程，当前 CSV 有 6 条未来行程。”，把网站内部数据管线状态暴露给应援会页面。
