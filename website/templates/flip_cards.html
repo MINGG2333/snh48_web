@@ -627,16 +627,6 @@
     .account-form input:focus,
     .account-form select:focus { border-color: var(--teal); }
 
-    .account-policy-note {
-      margin: 10px 0 12px;
-      padding: 9px 10px;
-      border: 1px solid #f0d58c;
-      border-radius: 8px;
-      background: #fff8e6;
-      color: #7a5a00;
-      font-size: 12px;
-      line-height: 1.55;
-    }
     .account-current-card {
       margin: 10px 0;
       padding: 10px 12px;
@@ -1016,7 +1006,6 @@
     <div class="account-dialog">
       <button id="accountModalClose" class="modal-close" type="button" aria-label="关闭">&times;</button>
       <h2 id="accountModalTitle">账号管理</h2>
-      <div class="account-policy-note">翻牌页仅管理个人号：登录后会自动标记为个人号，不会进入自动化账号池；已在账号池中的账号不会出现在翻牌页。登录大号时会自动切换到同手机号的小号，也可以在下方手动切换。</div>
       <div id="accountCurrentCard" class="account-current-card" hidden>
         <div class="account-current-head">
           <strong id="accountCurrentName">当前查看账号</strong>
@@ -1030,6 +1019,10 @@
       <div id="switchAccountWrap" class="account-switch-wrap" hidden>
         <div class="send-label">同一手机号的账号</div>
         <div id="switchAccountList" class="send-results"></div>
+      </div>
+      <div id="personalAccountsWrap" class="account-switch-wrap" hidden>
+        <div class="send-label">账号库中的个人号</div>
+        <div id="personalAccountList" class="send-results"></div>
       </div>
       <div id="accountState" class="account-state" role="status"></div>
       <form id="phoneForm" class="account-form" hidden>
@@ -1195,6 +1188,8 @@
     const accountProbeBtn = document.getElementById("accountProbeBtn");
     const switchAccountWrap = document.getElementById("switchAccountWrap");
     const switchAccountList = document.getElementById("switchAccountList");
+    const personalAccountsWrap = document.getElementById("personalAccountsWrap");
+    const personalAccountList = document.getElementById("personalAccountList");
     const phoneForm = document.getElementById("phoneForm");
     const phoneArea = document.getElementById("phoneArea");
     const phoneInput = document.getElementById("phoneInput");
@@ -1257,6 +1252,7 @@
     let accountAdminEnabled = false;
     let accountProfile = null;
     let accountProfileSeq = 0;
+    let personalAccounts = [];
     let pendingActivateAccountId = "";
     let loadedDatasetVersion = "";
     let datasetUpdateAvailable = false;
@@ -2306,6 +2302,134 @@
       }
     }
 
+    function renderPersonalAccounts(accounts) {
+      const rows = Array.isArray(accounts) ? accounts : [];
+      if (!rows.length) {
+        personalAccountsWrap.hidden = true;
+        personalAccountList.textContent = "";
+        return;
+      }
+      personalAccountsWrap.hidden = false;
+      personalAccountList.textContent = "";
+      rows.forEach(function (account) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "send-result-item";
+        const accountId = String(account.id || "");
+        const isCurrent = accountId === String(selectedAccountId);
+        const canLoad = Boolean(account.has_token) || Boolean(account.in_manifest);
+        const main = document.createElement("span");
+        main.className = "send-result-main";
+        main.textContent = (account.nickname || accountId) + (isCurrent ? " ✓" : "");
+        const meta = document.createElement("span");
+        meta.className = "send-result-meta";
+        let detail = accountId;
+        if (!account.has_token) detail += " · Token 缺失";
+        else if (!account.in_manifest) detail += " · 点击加载";
+        meta.textContent = detail;
+        button.append(main, meta);
+        button.disabled = isCurrent || !canLoad;
+        button.addEventListener("click", function () {
+          void activatePersonalAccount(account);
+        });
+        personalAccountList.appendChild(button);
+      });
+    }
+
+    async function loadPersonalAccounts(showTrack) {
+      try {
+        const data = await apiJson("/account-management/personal-accounts");
+        personalAccounts = Array.isArray(data.accounts) ? data.accounts : [];
+        renderPersonalAccounts(personalAccounts);
+        if (showTrack) {
+          track("admin_modal", { action: "load_personal_accounts", count: personalAccounts.length });
+        }
+      } catch (error) {
+        personalAccounts = [];
+        personalAccountsWrap.hidden = true;
+        personalAccountList.textContent = "";
+        if (showTrack) {
+          track("admin_modal", { action: "load_personal_accounts", result: "failed", status: error.status || 0 });
+        }
+      }
+    }
+
+    async function applyViewingAccount(accountId) {
+      if (!accountId) return;
+      selectedAccountId = accountId;
+      window.localStorage.setItem("flip_cards_account_id", accountId);
+      accountSelect.value = accountId;
+      accountSelect.disabled = true;
+      try {
+        await loadSelectedAccount(true, false);
+        if (accountAdminEnabled && (!activeJob || activeJob.state === "completed" || activeJob.state === "failed")) {
+          renderActiveJob(await fetchLatestJob(selectedAccountId));
+        }
+        track("admin_filter", { action: "switch_flip_account", account_id: selectedAccountId });
+        if (!sendModal.hidden) {
+          resetSendPanel();
+          void initializeSendPanel();
+        }
+        if (!accountModal.hidden) {
+          void loadAccountProfile(false);
+        }
+      } catch (error) {
+        messageList.textContent = error.message || "账号翻牌记录加载失败";
+      } finally {
+        accountSelect.disabled = false;
+      }
+    }
+
+    async function activatePersonalAccount(account) {
+      if (accountBusy) return;
+      const accountId = String(account.id || "");
+      if (!accountId) return;
+      if (account.in_manifest) {
+        accountModal.hidden = true;
+        await applyViewingAccount(accountId);
+        track("admin_modal", { action: "switch_personal_account", account_id: accountId });
+        return;
+      }
+      if (!account.has_token) {
+        setAccountState("该账号 Token 缺失，请先登录更新", "error");
+        return;
+      }
+      setAccountBusy(true);
+      setAccountState("正在加载该账号的翻牌记录…");
+      try {
+        const result = await apiJson("/account-management/start-job", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ account_id: accountId })
+        });
+        const jobId = String(result.job_id || "");
+        if (!jobId) {
+          setAccountState("启动翻牌刷新失败：" + (result.job_error || result.error || "请稍后重试"), "error");
+          setAccountBusy(false);
+          return;
+        }
+        setAccountForms("");
+        setAccountBusy(false);
+        accountModal.hidden = true;
+        pendingActivateAccountId = accountId;
+        setUpdateNotice("正在加载 " + (account.nickname || accountId) + "（" + accountId + "）的翻牌记录");
+        const job = {
+          job_id: jobId,
+          account_id: accountId,
+          nickname: account.nickname || "",
+          state: "queued",
+          stage: "等待刷新"
+        };
+        renderActiveJob(job);
+        updateModal.hidden = false;
+        pollRefreshJob(jobId, accountId);
+        track("admin_modal", { action: "load_personal_account", account_id: accountId });
+      } catch (error) {
+        setAccountState(error.message || "启动翻牌刷新失败", "error");
+        setAccountBusy(false);
+      }
+    }
+
     async function openAccountModal() {
       accountModal.hidden = false;
       accountSessionId = "";
@@ -2316,6 +2440,8 @@
       accountCurrentCard.hidden = true;
       switchAccountWrap.hidden = true;
       switchAccountList.textContent = "";
+      personalAccountsWrap.hidden = true;
+      personalAccountList.textContent = "";
       setAccountBusy(true);
       try {
         const capability = await apiJson("/account-management/status");
@@ -2328,6 +2454,7 @@
         setAccountForms("phone");
         setAccountState("");
         await loadAccountProfile(false);
+        await loadPersonalAccounts(false);
         phoneInput.focus();
       } catch (error) {
         setAccountState(error.message || "无法读取账号管理状态", "error");
@@ -3322,27 +3449,7 @@
     });
 
     accountSelect.addEventListener("change", async function () {
-      selectedAccountId = accountSelect.value;
-      window.localStorage.setItem("flip_cards_account_id", selectedAccountId);
-      accountSelect.disabled = true;
-      try {
-        await loadSelectedAccount(true, false);
-        if (accountAdminEnabled && (!activeJob || activeJob.state === "completed" || activeJob.state === "failed")) {
-          renderActiveJob(await fetchLatestJob(selectedAccountId));
-        }
-        track("admin_filter", { action: "switch_flip_account", account_id: selectedAccountId });
-        if (!sendModal.hidden) {
-          resetSendPanel();
-          void initializeSendPanel();
-        }
-        if (!accountModal.hidden) {
-          void loadAccountProfile(false);
-        }
-      } catch (error) {
-        messageList.textContent = error.message || "账号翻牌记录加载失败";
-      } finally {
-        accountSelect.disabled = false;
-      }
+      await applyViewingAccount(accountSelect.value);
     });
 
     manageAccountBtn.addEventListener("click", openAccountModal);

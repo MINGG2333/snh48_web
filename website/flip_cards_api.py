@@ -77,6 +77,10 @@ class SwitchAccountRequest(BaseModel):
     target_user_id: str
 
 
+class StartJobRequest(BaseModel):
+    account_id: str
+
+
 class SendFlipRequest(BaseModel):
     operation_id: str
     account_id: str
@@ -583,10 +587,56 @@ async def account_management_verify_code(payload: VerifyCodeRequest, request: Re
     }
 
 
+@router.get("/account-management/personal-accounts")
+async def account_management_personal_accounts(response: Response, _=Depends(verify_flip_cards_auth)):
+    _require_account_admin_enabled("当前节点不开放账号操作")
+    response.headers["Cache-Control"] = "private, no-store"
+    data = await asyncio.to_thread(_run_account_admin, "messenger-status", {})
+    accounts = data.get("accounts") if isinstance(data.get("accounts"), list) else []
+    manifest_ids = _account_ids(_load_accounts_manifest())
+    public = []
+    for item in accounts:
+        if not isinstance(item, dict):
+            continue
+        account_id = str(item.get("id") or "")
+        if not account_id.isdigit():
+            continue
+        public.append(
+            {
+                "id": account_id,
+                "nickname": str(item.get("nickname") or ""),
+                "has_token": bool(item.get("has_token")),
+                "in_manifest": account_id in manifest_ids,
+            }
+        )
+    return {"ok": True, "accounts": public}
+
+
+@router.post("/account-management/start-job")
+async def account_management_start_job(
+    payload: StartJobRequest,
+    request: Request,
+    response: Response,
+    _=Depends(verify_flip_cards_auth),
+):
+    _require_account_admin(request)
+    response.headers["Cache-Control"] = "no-store"
+    safe_account_id = _safe_account_id(payload.account_id)
+    result = await asyncio.to_thread(
+        _run_account_admin_raw, "flip-start-job", {"account_id": safe_account_id}
+    )
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(result.get("error") or "启动翻牌刷新任务失败"),
+        )
+    return result
+
+
 @router.get("/account-management/probe")
 async def account_management_probe(response: Response, account_id: str = "", _=Depends(verify_flip_cards_auth)):
     _require_account_admin_enabled("当前节点不开放账号操作")
-    safe_account_id = _require_view_account(account_id)
+    safe_account_id = _safe_account_id(account_id)
     response.headers["Cache-Control"] = "no-store"
     data = await asyncio.to_thread(
         _run_account_admin, "messenger-probe", {"account_id": safe_account_id}
@@ -609,7 +659,7 @@ async def account_management_switch(
 ):
     _require_account_admin(request)
     response.headers["Cache-Control"] = "no-store"
-    safe_account_id = _require_view_account(payload.account_id)
+    safe_account_id = _safe_account_id(payload.account_id)
     target_user_id = str(payload.target_user_id or "").strip()
     if not re.fullmatch(r"\d{1,20}", target_user_id):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="目标账号无效")

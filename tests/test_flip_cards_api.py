@@ -450,6 +450,81 @@ class FlipCardsApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(_account_role(probe_row["big_small"], "172884074"), "big")
         self.assertEqual(_account_role(probe_row["big_small"], "147062891"), "small")
 
+    async def test_personal_accounts_list_and_start_job_for_global_accounts(self) -> None:
+        self._write_manifest()
+        same_origin = {**self.auth_headers, "Origin": "http://testserver"}
+        with (
+            mock.patch("website.flip_cards_api.cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED", True),
+            mock.patch(
+                "website.flip_cards_api._run_account_admin",
+                return_value={
+                    "ok": True,
+                    "accounts": [
+                        {"id": "172884074", "nickname": "xxgg2333", "has_token": True},
+                        {"id": "147062891", "nickname": "dady", "has_token": True},
+                        {"id": "174063630", "nickname": "嘉仪行程小助理", "has_token": True},
+                    ],
+                },
+            ) as status,
+            mock.patch(
+                "website.flip_cards_api._run_account_admin_raw",
+                return_value={
+                    "ok": True,
+                    "account": {"id": "174063630", "nickname": "嘉仪行程小助理"},
+                    "job_id": "d" * 32,
+                    "job": {"job_id": "d" * 32, "account_id": "174063630", "state": "queued"},
+                },
+            ) as raw,
+        ):
+            listing = await self.client.get(
+                "/api/flip-cards/account-management/personal-accounts",
+                headers=self.auth_headers,
+            )
+            started = await self.client.post(
+                "/api/flip-cards/account-management/start-job",
+                json={"account_id": "174063630"},
+                headers=same_origin,
+            )
+        self.assertEqual(listing.status_code, 200)
+        accounts = {item["id"]: item for item in listing.json()["accounts"]}
+        self.assertIn("174063630", accounts)
+        self.assertTrue(accounts["172884074"]["in_manifest"])
+        self.assertFalse(accounts["174063630"]["in_manifest"])
+        status.assert_called_once_with("messenger-status", {})
+        self.assertEqual(started.status_code, 200)
+        self.assertEqual(started.json()["job_id"], "d" * 32)
+        raw.assert_called_once_with("flip-start-job", {"account_id": "174063630"})
+
+        with (
+            mock.patch("website.flip_cards_api.cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED", True),
+            mock.patch(
+                "website.flip_cards_api._run_account_admin_raw",
+                return_value={"ok": False, "error": "翻牌页仅支持个人账号"},
+            ),
+        ):
+            rejected = await self.client.post(
+                "/api/flip-cards/account-management/start-job",
+                json={"account_id": "187629760"},
+                headers=same_origin,
+            )
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn("个人账号", rejected.json()["detail"])
+
+    async def test_probe_and_switch_allow_non_manifest_personal_account_ids(self) -> None:
+        with (
+            mock.patch("website.flip_cards_api.cfg.FLIP_CARDS_ACCOUNT_ADMIN_ENABLED", True),
+            mock.patch(
+                "website.flip_cards_api._run_account_admin",
+                return_value={"ok": True, "valid": True, "account_id": "174063630", "userId": "174063630"},
+            ) as probe,
+        ):
+            response = await self.client.get(
+                "/api/flip-cards/account-management/probe?account_id=174063630",
+                headers=self.auth_headers,
+            )
+        self.assertEqual(response.status_code, 200)
+        probe.assert_called_once_with("messenger-probe", {"account_id": "174063630"})
+
     async def test_send_endpoints_require_password_and_primary_node(self) -> None:
         response = await self.client.get("/api/flip-cards/send/account?account_id=172884074")
         self.assertEqual(response.status_code, 401)
@@ -677,10 +752,15 @@ class FlipCardsTemplateTests(unittest.TestCase):
         self.assertIn('id="accountProbeBtn"', template)
         self.assertIn('id="switchAccountWrap"', template)
         self.assertIn('id="switchAccountList"', template)
-        self.assertIn('翻牌页仅管理个人号', template)
+        self.assertIn('id="personalAccountsWrap"', template)
+        self.assertIn('id="personalAccountList"', template)
+        self.assertNotIn('翻牌页仅管理个人号', template)
         self.assertIn('"/account-management/probe?account_id="', template)
         self.assertIn('"/account-management/switch"', template)
+        self.assertIn('"/account-management/personal-accounts"', template)
+        self.assertIn('"/account-management/start-job"', template)
         self.assertIn('function renderSwitchAccountList(rows, currentId)', template)
+        self.assertIn('function activatePersonalAccount(account)', template)
         self.assertIn('const SEND_CONFIRM_WORD = "确认发送"', template)
         self.assertIn('apiJson("/send", {', template)
         self.assertIn('"/send/members?q="', template)
