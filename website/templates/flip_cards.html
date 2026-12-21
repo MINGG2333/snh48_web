@@ -1423,8 +1423,12 @@
     let sendQuoteSeq = 0;
 
     function track(eventType, data) {
-      if (!window._trackEvent) return;
-      window._trackEvent(eventType, Object.assign({ area: "flip_cards" }, data || {}));
+      try {
+        if (!window._trackEvent) return;
+        window._trackEvent(eventType, Object.assign({ area: "flip_cards" }, data || {}));
+      } catch (_) {
+        // 统计失败不能影响登录和其他业务操作
+      }
     }
 
     function showLogin(message) {
@@ -3808,20 +3812,30 @@
       loginBusy = true;
       if (!loginVerified) {
         setLoginFeedback("verifying", "正在验证密码…");
-        try {
-          await apiJson("/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ password })
-          });
-          accessPassword = password;
-          loginVerified = true;
-          track("login_attempt", { action: "submit", result: "success" });
-        } catch (error) {
-          track("login_attempt", { action: "submit", result: "failure", status: error.status || 0 });
-          showLogin(error.message || "密码错误");
+        let loginFailure = null;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            await apiJson("/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ password })
+            });
+            loginFailure = null;
+            break;
+          } catch (error) {
+            loginFailure = error;
+            if (error.status || attempt > 0) break;
+            await new Promise(function (resolve) { window.setTimeout(resolve, 250); });
+          }
+        }
+        if (loginFailure) {
+          track("login_attempt", { action: "submit", result: "failure", status: loginFailure.status || 0 });
+          showLogin(loginFailure.status ? (loginFailure.message || "密码错误") : "网络连接中断，请检查网络后重试");
           return;
         }
+        accessPassword = password;
+        loginVerified = true;
+        track("login_attempt", { action: "submit", result: "success" });
         passwordInput.value = "";
       }
       setLoginFeedback("loading", "密码正确，正在加载翻牌记录…");
@@ -3829,6 +3843,7 @@
         await loadApp();
       } catch (error) {
         if (error.status === 401 || error.status === 403) showLogin("登录已失效，请重新输入密码");
+        else if (!error.status) showLoginLoadRetry("网络连接中断，密码已验证通过，请点击重试加载");
         else showLoginLoadRetry("密码正确，但翻牌记录加载失败：" + (error.message || "请稍后重试"));
       }
     });

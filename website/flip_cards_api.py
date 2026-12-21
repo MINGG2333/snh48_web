@@ -10,6 +10,7 @@ import os
 import re
 import socket
 import subprocess
+import threading
 import time
 from pathlib import Path
 from typing import AsyncIterator
@@ -890,9 +891,28 @@ async def flip_send_history(
     )
 
 
-@router.get("/data")
-async def flip_cards_data(response: Response, account_id: str = "", _=Depends(verify_flip_cards_auth)):
+_FLIP_DATA_CACHE: dict[tuple[str, int, int], tuple[float, bytes]] = {}
+_FLIP_DATA_CACHE_LOCK = threading.Lock()
+_FLIP_DATA_CACHE_TTL_SECONDS = 120
+_FLIP_DATA_CACHE_MAX_ENTRIES = 4
+
+
+def _build_flip_data_bytes(account_id: str) -> bytes:
     dataset_path, selected_account_id = _resolve_dataset(account_id)
+    try:
+        dataset_stat = dataset_path.stat()
+    except OSError:
+        dataset_stat = None
+    cache_key = (
+        str(dataset_path),
+        dataset_stat.st_mtime_ns if dataset_stat else 0,
+        dataset_stat.st_size if dataset_stat else 0,
+    )
+    now = time.time()
+    with _FLIP_DATA_CACHE_LOCK:
+        cached = _FLIP_DATA_CACHE.get(cache_key)
+        if cached and now - cached[0] < _FLIP_DATA_CACHE_TTL_SECONDS:
+            return cached[1]
     payload = _load_json_object(dataset_path, "翻牌应用数据尚未生成")
 
     records = payload.get("records")
@@ -922,9 +942,27 @@ async def flip_cards_data(response: Response, account_id: str = "", _=Depends(ve
             else:
                 media["url"] = ""
                 media["media_source"] = ""
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    with _FLIP_DATA_CACHE_LOCK:
+        _FLIP_DATA_CACHE[cache_key] = (time.time(), body)
+        if len(_FLIP_DATA_CACHE) > _FLIP_DATA_CACHE_MAX_ENTRIES:
+            oldest_key = min(_FLIP_DATA_CACHE, key=lambda key: _FLIP_DATA_CACHE[key][0])
+            _FLIP_DATA_CACHE.pop(oldest_key, None)
+    return body
 
+
+@router.get("/data")
+async def flip_cards_data(response: Response, account_id: str = "", _=Depends(verify_flip_cards_auth)):
+    # Return a pre-serialized response so FastAPI does not recursively encode
+    # multi-megabyte transcript payloads on the event loop (it made login feel
+    # stuck for several seconds for the 582-record account).
+    body = await asyncio.to_thread(_build_flip_data_bytes, account_id)
     response.headers["Cache-Control"] = "private, no-store"
-    return payload
+    return Response(
+        content=body,
+        media_type="application/json",
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 def _safe_media_filename(filename: str, kind: str) -> str:
