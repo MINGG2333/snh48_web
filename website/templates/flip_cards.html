@@ -141,18 +141,95 @@
       gap: 8px;
     }
 
-    .account-select {
-      width: min(290px, 38vw);
-      min-height: 34px;
+    .account-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      width: min(340px, 42vw);
+      min-height: 42px;
       border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--ink);
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ffffff, #f5f8fb);
       color: var(--text);
-      padding: 0 30px 0 10px;
+      padding: 5px 10px 5px 6px;
+      text-align: left;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      cursor: pointer;
+    }
+
+    .account-switcher:hover,
+    .account-switcher:focus-visible {
+      border-color: var(--teal);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
       outline: none;
     }
 
-    .account-select:focus { border-color: var(--teal); }
+    .account-switcher:disabled { cursor: wait; opacity: .65; }
+    .account-switcher-avatar {
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--teal), #6aa99f);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .account-switcher-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .account-switcher-name {
+      font-size: 13px;
+      font-weight: 750;
+      line-height: 1.35;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .account-switcher-meta {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .account-switcher-phone {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .account-pill-role,
+    .account-pill-status {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 0 6px;
+      font-size: 10px;
+      font-weight: 750;
+      line-height: 1.65;
+      white-space: nowrap;
+    }
+    .account-pill-role { background: #eef2f7; color: #526071; }
+    .account-pill-role.big { background: #f1eafe; color: #7c3aed; }
+    .account-pill-role.small { background: #e8f1ff; color: #2563eb; }
+    .account-pill-status.ok { background: #e5f6f0; color: #167c69; }
+    .account-pill-status.invalid { background: #ffebed; color: #b42318; }
+    .account-pill-status.unknown { background: #fff3cf; color: #8a5a00; }
+    .account-switcher-caret {
+      flex: 0 0 auto;
+      color: var(--muted);
+      font-size: 11px;
+      margin-left: 2px;
+    }
 
     .action-btn {
       min-height: 34px;
@@ -545,7 +622,7 @@
     .account-dialog {
       position: relative;
       width: min(430px, 100%);
-      max-height: min(640px, calc(100vh - 36px));
+      max-height: min(760px, calc(100vh - 36px));
       overflow-y: auto;
       border: 1px solid var(--line);
       border-radius: 8px;
@@ -658,6 +735,14 @@
       justify-content: flex-end;
     }
     .account-switch-wrap { margin: 10px 0 4px; display: grid; gap: 6px; }
+    #personalAccountList {
+      display: grid;
+      gap: 8px;
+      max-height: none;
+      overflow: visible;
+      border: 0;
+      background: transparent;
+    }
     .account-phone-group {
       border: 1px solid var(--line);
       border-radius: 8px;
@@ -956,11 +1041,12 @@
         align-items: flex-start;
       }
 
+      .topline { flex-wrap: wrap; }
       .title h1 { font-size: 17px; }
       .title p { font-size: 12px; }
-      .actions { flex-wrap: wrap; justify-content: flex-end; }
+      .actions { width: 100%; flex-wrap: wrap; justify-content: flex-start; }
       .action-btn { min-height: 32px; padding: 0 10px; }
-      .account-select { width: min(180px, 48vw); min-height: 32px; }
+      .account-switcher { width: 100%; order: -1; }
       .stats { padding: 0 12px 9px; }
       .stats span { font-size: 11px; padding: 3px 7px; }
       .filter-panel summary { padding: 8px 12px; }
@@ -1003,10 +1089,20 @@
           <p id="subtitle">正在载入</p>
         </div>
         <div class="actions">
-          <select id="accountSelect" class="account-select" aria-label="翻牌账号"></select>
+          <button id="accountSwitcherBtn" class="account-switcher" type="button" aria-haspopup="dialog" aria-controls="accountModal" title="切换或登录账号">
+            <span id="accountSwitcherAvatar" class="account-switcher-avatar" aria-hidden="true">号</span>
+            <span class="account-switcher-body">
+              <span id="accountSwitcherName" class="account-switcher-name">正在载入账号</span>
+              <span class="account-switcher-meta">
+                <span id="accountSwitcherRole" class="account-pill-role" hidden></span>
+                <span id="accountSwitcherPhone" class="account-switcher-phone"></span>
+                <span id="accountSwitcherStatus" class="account-pill-status" hidden></span>
+              </span>
+            </span>
+            <span class="account-switcher-caret" aria-hidden="true">▾</span>
+          </button>
           <button id="sendFlipBtn" class="action-btn" type="button">发送翻牌</button>
           <button id="refreshDataBtn" class="action-btn" type="button">刷新数据</button>
-          <button id="manageAccountBtn" class="action-btn" type="button">账号管理</button>
           <button id="updateStatusBtn" class="action-btn" type="button" hidden>更新状态</button>
           <button id="logoutBtn" class="action-btn" type="button">退出</button>
         </div>
@@ -1057,7 +1153,7 @@
   <section id="accountModal" class="account-modal" hidden aria-modal="true" role="dialog" aria-labelledby="accountModalTitle">
     <div class="account-dialog">
       <button id="accountModalClose" class="modal-close" type="button" aria-label="关闭">&times;</button>
-      <h2 id="accountModalTitle">账号管理</h2>
+      <h2 id="accountModalTitle">账号切换与登录</h2>
       <div id="accountCurrentCard" class="account-current-card" hidden>
         <div class="account-current-head">
           <strong id="accountCurrentName">当前查看账号</strong>
@@ -1222,9 +1318,13 @@
     const updatePill = document.getElementById("updatePill");
     const resetBtn = document.getElementById("resetBtn");
     const logoutBtn = document.getElementById("logoutBtn");
-    const accountSelect = document.getElementById("accountSelect");
+    const accountSwitcherBtn = document.getElementById("accountSwitcherBtn");
+    const accountSwitcherAvatar = document.getElementById("accountSwitcherAvatar");
+    const accountSwitcherName = document.getElementById("accountSwitcherName");
+    const accountSwitcherRole = document.getElementById("accountSwitcherRole");
+    const accountSwitcherPhone = document.getElementById("accountSwitcherPhone");
+    const accountSwitcherStatus = document.getElementById("accountSwitcherStatus");
     const refreshDataBtn = document.getElementById("refreshDataBtn");
-    const manageAccountBtn = document.getElementById("manageAccountBtn");
     const updateStatusBtn = document.getElementById("updateStatusBtn");
     const accountModal = document.getElementById("accountModal");
     const accountModalClose = document.getElementById("accountModalClose");
@@ -1462,46 +1562,79 @@
       return { label: "待检查", className: "unknown" };
     }
 
-    function accountSelectOptionText(account) {
-      const detail = overviewAccountDetail(account.id);
-      if (!detail) return accountLabel(account);
-      let text = accountLabel(account);
-      const meta = [];
-      if (detail.phone_masked) meta.push(detail.phone_masked);
-      const role = accountGroupRoleLabel(detail);
-      if (role) meta.push(role);
-      if (meta.length) text += "（" + meta.join(" · ") + "）";
-      if (detail.valid === true) text += " · 登录正常";
-      else if (detail.valid === false) text += " · 登录已失效";
-      else if (detail.valid === null || !detail.has_token) text += " · 未登录";
-      return text;
+    function ensureSelectedAccountId(accounts) {
+      const rows = Array.isArray(accounts) ? accounts : [];
+      if (!rows.length) {
+        selectedAccountId = "";
+        return "";
+      }
+      const stored = window.localStorage.getItem("flip_cards_account_id") || "";
+      const validIds = rows.map(function (account) { return String(account.id); });
+      selectedAccountId = validIds.includes(String(selectedAccountId))
+        ? selectedAccountId
+        : (validIds.includes(stored) ? stored : (accountsManifest.default_account_id || validIds[0]));
+      return selectedAccountId;
     }
 
-    function renderAccountSelect() {
+    function accountSwitcherRoleText(detail) {
+      if (!detail) return "";
+      const role = accountGroupRoleLabel(detail);
+      if (role) return role;
+      const group = accountOverview.groups.find(function (item) {
+        return String(item.phone_group || "") === String(detail.phone_group || "");
+      });
+      if (group && Array.isArray(group.accounts) && group.accounts.length > 1 && detail.role) {
+        return detail.role === "small" ? "小号" : "大号";
+      }
+      return "个人账号";
+    }
+
+    function renderAccountSwitcher() {
       const accounts = Array.isArray(accountsManifest.accounts) ? accountsManifest.accounts : [];
-      accountSelect.textContent = "";
       if (!accounts.length) {
-        const option = document.createElement("option");
-        option.value = "";
-        option.textContent = "默认账号";
-        accountSelect.appendChild(option);
-        accountSelect.disabled = true;
-        selectedAccountId = "";
+        accountSwitcherBtn.disabled = true;
+        accountSwitcherAvatar.textContent = "号";
+        accountSwitcherName.textContent = "暂无可用账号";
+        accountSwitcherRole.hidden = true;
+        accountSwitcherPhone.textContent = "";
+        accountSwitcherStatus.hidden = false;
+        accountSwitcherStatus.className = "account-pill-status unknown";
+        accountSwitcherStatus.textContent = "仅查看";
         return;
       }
-      accounts.forEach(function (account) {
-        const option = document.createElement("option");
-        option.value = account.id;
-        option.textContent = accountSelectOptionText(account);
-        accountSelect.appendChild(option);
-      });
-      const stored = window.localStorage.getItem("flip_cards_account_id") || "";
-      const validIds = accounts.map(function (account) { return account.id; });
-      selectedAccountId = validIds.includes(selectedAccountId)
-        ? selectedAccountId
-        : (validIds.includes(stored) ? stored : accountsManifest.default_account_id || validIds[0]);
-      accountSelect.value = selectedAccountId;
-      accountSelect.disabled = false;
+      accountSwitcherBtn.disabled = false;
+      ensureSelectedAccountId(accounts);
+      const account = selectedViewAccount();
+      const displayName = String(account.nickname || "").trim() || ("个人号 " + selectedAccountId);
+      accountSwitcherAvatar.textContent = Array.from(displayName)[0] || "号";
+      accountSwitcherName.textContent = displayName;
+      const detail = overviewAccountDetail(selectedAccountId);
+      if (detail) {
+        const roleText = accountSwitcherRoleText(detail);
+        if (roleText) {
+          accountSwitcherRole.hidden = false;
+          accountSwitcherRole.className = "account-pill-role" +
+            (detail.role === "small" ? " small" : (detail.role === "big" ? " big" : ""));
+          accountSwitcherRole.textContent = roleText;
+        } else {
+          accountSwitcherRole.hidden = true;
+        }
+        accountSwitcherPhone.textContent = detail.phone_masked || ("口袋号 " + selectedAccountId);
+        const status = accountLoginStatus(detail);
+        accountSwitcherStatus.hidden = false;
+        accountSwitcherStatus.className = "account-pill-status " + status.className;
+        accountSwitcherStatus.textContent = status.label;
+        accountSwitcherBtn.setAttribute(
+          "aria-label",
+          "当前账号 " + displayName + (roleText ? "，" + roleText : "") + "，" + status.label + "，点击切换或登录账号"
+        );
+      } else {
+        accountSwitcherRole.hidden = true;
+        accountSwitcherPhone.textContent = "口袋号 " + selectedAccountId;
+        accountSwitcherStatus.hidden = true;
+        accountSwitcherStatus.textContent = "";
+        accountSwitcherBtn.setAttribute("aria-label", "当前账号 " + displayName + "，点击切换或登录账号");
+      }
     }
 
     async function apiJson(path, options) {
@@ -2131,7 +2264,7 @@
 
     async function loadAccounts() {
       accountsManifest = await apiJson("/accounts");
-      renderAccountSelect();
+      renderAccountSwitcher();
     }
 
     function selectedAccountSuffix() {
@@ -2305,7 +2438,7 @@
           if (!personalAccountsWrap.hidden) {
             renderPersonalAccounts(accountOverview.accounts, accountOverview.groups);
           }
-          renderAccountSelect();
+          renderAccountSwitcher();
         }
         if (showTrack) {
           track("admin_modal", {
@@ -2514,7 +2647,7 @@
         personalAccounts = accountOverview.accounts;
         accountGroups = accountOverview.groups;
         renderPersonalAccounts(personalAccounts, accountGroups);
-        renderAccountSelect();
+        renderAccountSwitcher();
         if (showTrack) {
           track("admin_modal", { action: "load_personal_accounts", count: personalAccounts.length });
         }
@@ -2542,7 +2675,7 @@
         };
         personalAccounts = accountOverview.accounts;
         accountGroups = accountOverview.groups;
-        renderAccountSelect();
+        renderAccountSwitcher();
         if (!personalAccountsWrap.hidden) {
           renderPersonalAccounts(personalAccounts, accountGroups);
         }
@@ -2558,8 +2691,8 @@
       if (!accountId) return;
       selectedAccountId = accountId;
       window.localStorage.setItem("flip_cards_account_id", accountId);
-      accountSelect.value = accountId;
-      accountSelect.disabled = true;
+      renderAccountSwitcher();
+      accountSwitcherBtn.disabled = true;
       try {
         await loadSelectedAccount(true, false);
         if (accountAdminEnabled && (!activeJob || activeJob.state === "completed" || activeJob.state === "failed")) {
@@ -2576,7 +2709,8 @@
       } catch (error) {
         messageList.textContent = error.message || "账号翻牌记录加载失败";
       } finally {
-        accountSelect.disabled = false;
+        accountSwitcherBtn.disabled = false;
+        renderAccountSwitcher();
       }
     }
 
@@ -2630,13 +2764,74 @@
       }
     }
 
+    function renderManifestAccountFallback() {
+      const accounts = Array.isArray(accountsManifest.accounts) ? accountsManifest.accounts : [];
+      personalAccountsWrap.hidden = false;
+      personalAccountList.textContent = "";
+      if (!accounts.length) {
+        personalAccountList.innerHTML = '<div class="send-history-empty">暂无可查看账号</div>';
+        return;
+      }
+      const box = document.createElement("div");
+      box.className = "account-phone-group";
+      const title = document.createElement("div");
+      title.className = "account-phone-title";
+      title.textContent = "本页可查看账号";
+      box.appendChild(title);
+      accounts.forEach(function (account) {
+        const accountId = String(account.id || "");
+        const isCurrent = accountId === String(selectedAccountId);
+        const row = document.createElement("div");
+        row.className = "account-row";
+        const main = document.createElement("div");
+        main.className = "account-row-main";
+        const titleRow = document.createElement("div");
+        titleRow.className = "account-row-title";
+        const name = document.createElement("strong");
+        name.textContent = account.nickname || ("个人号 " + accountId);
+        titleRow.appendChild(name);
+        const detail = overviewAccountDetail(accountId);
+        if (detail && detail.phone_masked) {
+          const tag = document.createElement("span");
+          tag.className = "account-status-tag unknown";
+          tag.textContent = detail.phone_masked;
+          titleRow.appendChild(tag);
+        }
+        if (isCurrent) {
+          const currentTag = document.createElement("span");
+          currentTag.className = "account-status-tag ok";
+          currentTag.textContent = "当前查看";
+          titleRow.appendChild(currentTag);
+        }
+        main.appendChild(titleRow);
+        const meta = document.createElement("div");
+        meta.className = "account-row-meta";
+        meta.textContent = "口袋号 " + accountId;
+        main.appendChild(meta);
+        row.appendChild(main);
+        if (!isCurrent) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "account-row-action primary";
+          button.textContent = "切换到该账号";
+          button.addEventListener("click", function () {
+            accountModal.hidden = true;
+            void applyViewingAccount(accountId);
+          });
+          row.appendChild(button);
+        }
+        box.appendChild(row);
+      });
+      personalAccountList.appendChild(box);
+    }
+
     async function openAccountModal() {
       accountModal.hidden = false;
       accountSessionId = "";
       accountProfile = null;
       accountProfileSeq += 1;
       setAccountForms("");
-      setAccountState("正在检查账号管理状态");
+      setAccountState("正在检查账号状态");
       accountCurrentCard.hidden = true;
       personalAccountsWrap.hidden = true;
       personalAccountList.textContent = "";
@@ -2646,7 +2841,9 @@
         accountAdminEnabled = Boolean(capability.enabled);
         updateStatusBtn.hidden = !accountAdminEnabled;
         if (!capability.enabled) {
-          setAccountState(capability.message || "当前节点不开放账号操作");
+          setAccountForms("");
+          renderManifestAccountFallback();
+          setAccountState(capability.message || "当前节点仅支持查看与切换已有账号");
           return;
         }
         setAccountForms("phone");
@@ -2655,7 +2852,7 @@
         await loadAccountProfile(false);
         phoneInput.focus();
       } catch (error) {
-        setAccountState(error.message || "无法读取账号管理状态", "error");
+        setAccountState(error.message || "无法读取账号状态", "error");
       } finally {
         setAccountBusy(false);
       }
@@ -2973,7 +3170,7 @@
         }
         if (!account.has_token) {
           sendAccountHint.hidden = false;
-          sendAccountHint.textContent = "当前查看账号尚未登录或登录已失效，请先在“账号管理”中重新登录后再发送。";
+          sendAccountHint.textContent = "当前查看账号尚未登录或登录已失效，请先切换账号或重新登录后再发送。";
           sendMemberSearch.disabled = true;
         } else {
           sendMemberSearch.disabled = false;
@@ -3221,7 +3418,7 @@
       if (!sendSelectedMember) return { error: "请先搜索并选择目标成员" };
       if (!sendQuote) return { error: "请先获取成员翻牌配置" };
       if (!sendAccountStatus || !sendAccountStatus.account || !sendAccountStatus.account.has_token) {
-        return { error: "当前查看账号未登录，请先在账号管理中登录" };
+        return { error: "当前查看账号未登录，请先切换账号或重新登录" };
       }
       const custom = currentSendCustom();
       if (!custom) return { error: "请选择回复类型" };
@@ -3648,11 +3845,7 @@
       });
     });
 
-    accountSelect.addEventListener("change", async function () {
-      await applyViewingAccount(accountSelect.value);
-    });
-
-    manageAccountBtn.addEventListener("click", openAccountModal);
+    accountSwitcherBtn.addEventListener("click", openAccountModal);
     updateStatusBtn.addEventListener("click", openUpdateModal);
     accountProbeBtn.addEventListener("click", function () {
       void loadAccountProfile(true);
