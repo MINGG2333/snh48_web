@@ -2384,13 +2384,59 @@
       }, 1800);
     }
 
+    function renderDatasetLoadError(error) {
+      const message = error && error.status
+        ? "翻牌记录加载失败：" + (error.message || "请稍后重试")
+        : "网络连接中断，翻牌记录尚未加载，请检查网络后重试";
+      subtitle.textContent = "翻牌记录加载失败";
+      messageList.textContent = "";
+      const box = document.createElement("div");
+      box.className = "load-error";
+      const text = document.createElement("div");
+      text.textContent = message;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "action-btn";
+      button.style.marginTop = "12px";
+      button.textContent = "重新加载";
+      button.addEventListener("click", function () {
+        void (async function () {
+          button.disabled = true;
+          button.textContent = "正在加载…";
+          try {
+            await loadSelectedAccount(true, false);
+            resetDatasetUpdateTimer();
+          } catch (retryError) {
+            renderDatasetLoadError(retryError);
+          }
+        })();
+      });
+      box.append(text, button);
+      messageList.appendChild(box);
+      resetDatasetUpdateTimer();
+    }
+
     async function loadApp() {
       await loadAccounts();
-      await loadSelectedAccount(true, false);
       showPage();
       resetDatasetUpdateTimer();
       initializeAccountManagement();
       track("admin_modal", { action: "view_flip_cards_app", record_count: records.length });
+      subtitle.textContent = "正在加载翻牌记录…";
+      messageList.textContent = "";
+      const loading = document.createElement("div");
+      loading.className = "load-error";
+      loading.textContent = "正在加载翻牌记录，请稍候…";
+      messageList.appendChild(loading);
+      try {
+        await loadSelectedAccount(true, false);
+      } catch (error) {
+        if (error.status === 401 || error.status === 403) {
+          showLogin("登录已失效，请重新输入密码");
+          return;
+        }
+        renderDatasetLoadError(error);
+      }
     }
 
     async function loadAccountProfile(showTrack) {
