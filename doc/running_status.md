@@ -1,5 +1,13 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-22 `/pocket48-ranks` 新增官方成员周榜历史与陈嘉仪旧历史
+
+- 需求：官方历史成员周榜 Top7 补采并展示；陈嘉仪旧自动化快照导入成员房间周榜历史；密码仍默认复用 score 页密码。
+- 实现（网站提交 `156c2c2`）：`website/config.py`、`.env.example` 新增 `POCKET48_RANKS_OFFICIAL_WEEKLY_PATH`（默认 fan-hub `pocket48_ranks/official_weekly/board.json`）；`website/pocket48_ranks_api.py` 新增 `GET /api/pocket48-ranks/official-weekly?week_rank_id=`，`/overview` 增加 `official_weekly` 元数据（416 周、最新 434）；`/member-weekly` 返回 `legacy_import` 标记，历史周缺少成员时返回 404“该历史周由旧自动化记录导入，仅包含陈嘉仪的快照”。模板 `pocket48_ranks.html` 新增“官方成员周榜”标签（周选择器、官方 melee/鸡腿、Top 粉丝，注明官方只返回前 7 名与 melee 口径），保留其余三个标签。
+- 数据：腾讯云 `official_weekly/board.json` 已生成（416 周，2018-12-10 ~ 2026-12-13，最新 week 434 Top3 朱怡欣 762468 / 柏欣妤 688758 / 蒋舒婷 596208）；`members/weekly/` 新增 `2026-W41` ~ `2026-W50` 旧快照导入文件（`legacy_import=true`），W51/W52 为现有新采集归档；经 `dynamic` 组同步阿里云（owner root:snh48-web，0640/0750）。
+- 验证：本地与腾讯云 `test_pocket48_ranks_api`、`test_password_page_security` 通过；两端本地 `/api/pocket48-ranks/overview`、`/official-weekly`、`/official-weekly?week_rank_id=433`、`/member-weekly?member_id=161808449&week=2026-W42` 均 200，其他成员查 W42 返回预期 404；页面 `/pocket48-ranks` 200 且含新标签；公网两域名 200。
+- 部署：腾讯云 `snh48-web.service` PID `2972401`（2026-12-22 05:24:27 CST），阿里云 `snh48-aliyun.service` PID `2932267`（05:24:26 CST），均 active；上游 fan-hub 代码 `4c062231d`/`323db7b92` 双端已同步。文档更新 `doc/website_pages.md`、`doc/codex/project_profile.md`、`.env.example`。
+
 ## 2026-12-22 05:16 CST Flip 表头合并为单一账号切换入口
 
 - 反馈：表头同时存在账号下拉框和“账号管理”按钮，功能冗余；原生下拉框也无法直观显示分组账号与登录状态。
