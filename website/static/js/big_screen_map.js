@@ -158,7 +158,7 @@ function popupHtml(p){
     p.images.forEach((src,i)=>{
       h+=`<img class="pop-img" src="${esc(imgSrc(src))}" loading="lazy" onclick="openLightbox(this.src)"/>`;
     });
-    h+='</div><div class="pop-img-label">配图来自云文档，点击图片可放大</div>';
+    h+='</div><div class="pop-img-label">点击图片可放大</div>';
   }
   return h;
 }
@@ -224,8 +224,8 @@ function selectPoint(p){
   document.querySelectorAll('.item').forEach(e=>e.classList.toggle('active',e.dataset.key===key));
   lineLayer.clearLayers();
   selectedLayer.clearLayers();
-  L.polyline([MSL_G,[p._dlat,p._dlon]],{color:'#e11d48',weight:2,opacity:.75,dashArray:'5 5'}).addTo(lineLayer);
-  L.circleMarker([p._dlat,p._dlon],{renderer:canvasRenderer,radius:13,color:'#111827',weight:2,fill:false,opacity:.85}).addTo(selectedLayer);
+  L.polyline([MSL_G,[p._dlat,p._dlon]],{color:'#e11d48',weight:2,opacity:.75,dashArray:'5 5',interactive:false}).addTo(lineLayer);
+  L.circleMarker([p._dlat,p._dlon],{renderer:canvasRenderer,radius:13,color:'#111827',weight:2,fill:false,opacity:.85,interactive:false}).addTo(selectedLayer);
   const bar=document.getElementById('statusBar');
   const d=haversine(MSL.lat,MSL.lon,p.lat,p.lon).toFixed(2);
   bar.style.display='block';
