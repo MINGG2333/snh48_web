@@ -1,5 +1,12 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-22 07:56 CST 口袋48验证码登录适配 v2 接口（fan-hub 修复，网站无代码变更）
+
+- fan-hub `237b1abe1` 将口袋48验证码登录从旧 `/user/api/v1/login/app/mobile/code` 切到 `/user/api/v2/login/app/app_login`（`mobileCodeLogin` + `loginType=MOBILE_SMS_CODE`），短信请求 `businessCode` 改为整数 `1`；原因：短信已迁 v2 后旧登录接口不识别新验证码并消耗尝试次数。
+- fan-hub `898efdb37` 移除 Flip 刷新任务中过期的“本机语音转录环境不可用”提示；翻牌新语音实际由台式机 `transcription-worker.service` 异步转录并回写（当前 active，账号 `172884074` 语音 474/474 已转录）。
+- 腾讯云 `snh48-privileged-bridge-flip.service` PID `1670298`、`snh48-web.service` PID `3079644` 保持 active；阿里云网站代码未同步。
+
+
 ## 2026-12-22 05:47 CST 修复 Flip 登录卡顿：大账号数据加载提速并提前进入页面
 
 - 反馈：输入正确密码后迟迟进不去，页面长时间停在“密码正确，正在加载翻牌记录…”。
