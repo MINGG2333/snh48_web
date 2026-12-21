@@ -5500,5 +5500,24 @@
   "lon": 118.86861,
   "city": "衢州市",
   "approx": true
+ },
+ {
+  "name": "上海外滩豫园",
+  "point": "外屏",
+  "category": "室外",
+  "source": "临时标注",
+  "price_text": "2800元/天",
+  "price_daily": 2800,
+  "size": "",
+  "area": "",
+  "traffic": "",
+  "hours": "",
+  "address": "上海市黄浦区豫园商圈",
+  "note": "",
+  "images": [],
+  "lat": 31.22851,
+  "lon": 121.48678,
+  "city": "上海市",
+  "approx": false
  }
 ]
