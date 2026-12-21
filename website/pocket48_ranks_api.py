@@ -164,6 +164,32 @@ def _mvp_doc(allow_missing: bool = False) -> dict[str, Any] | None:
     )
 
 
+def _official_weekly_doc(allow_missing: bool = False) -> dict[str, Any] | None:
+    return _load_json_file(
+        Path(cfg.POCKET48_RANKS_OFFICIAL_WEEKLY_PATH),
+        label="官方成员周榜",
+        allow_missing=allow_missing,
+    )
+
+
+def _official_week_index(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    weeks = []
+    for item in doc.get("weeks") or []:
+        if not isinstance(item, dict) or not item.get("week_rank_id"):
+            continue
+        weeks.append(
+            {
+                "week_rank_id": int(item.get("week_rank_id") or 0),
+                "week_rank_name": str(item.get("week_rank_name") or ""),
+                "start": str(item.get("start") or ""),
+                "end": str(item.get("end") or ""),
+                "member_count": len(item.get("members") or []),
+            }
+        )
+    weeks.sort(key=lambda item: item["week_rank_id"], reverse=True)
+    return weeks
+
+
 def _member_weeks() -> list[str]:
     weeks: set[str] = set()
     current = _members_doc(allow_missing=True)
@@ -215,6 +241,7 @@ def get_overview(response: Response, _=Depends(verify_pocket48_ranks_password)):
     response.headers["Cache-Control"] = "no-store"
     members = _members_doc(allow_missing=True)
     chicken = _chicken_doc(allow_missing=True)
+    official = _official_weekly_doc(allow_missing=True)
     mvp = _mvp_doc(allow_missing=True)
     member_payload: dict[str, Any] = {"available": bool(members)}
     if members:
@@ -263,6 +290,21 @@ def get_overview(response: Response, _=Depends(verify_pocket48_ranks_password)):
                 "months": _period_index(periods, "months"),
             }
         )
+    official_payload: dict[str, Any] = {"available": bool(official)}
+    if official:
+        official_weeks = _official_week_index(official)
+        official_payload.update(
+            {
+                "generated_at": str(official.get("generated_at") or ""),
+                "unit": str(official.get("unit") or "melee"),
+                "note": str(official.get("note") or ""),
+                "latest_week_rank_id": int(
+                    official.get("latest_week_rank_id")
+                    or (official_weeks[0]["week_rank_id"] if official_weeks else 0)
+                ),
+                "weeks": official_weeks,
+            }
+        )
     mvp_payload: dict[str, Any] = {"available": bool(mvp)}
     if mvp:
         teams = []
@@ -300,6 +342,7 @@ def get_overview(response: Response, _=Depends(verify_pocket48_ranks_password)):
     return {
         "members": member_payload,
         "chicken": chicken_payload,
+        "official_weekly": official_payload,
         "mvp": mvp_payload,
     }
 
@@ -386,6 +429,11 @@ def get_member_weekly(
         week_key = week
     entry = (doc.get("members") or {}).get(member_id)
     if not isinstance(entry, dict):
+        if doc.get("legacy_import"):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="该历史周由旧自动化记录导入，仅包含陈嘉仪的快照",
+            )
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="未找到该成员周榜数据")
     fans = []
     for fan in entry.get("fans") or []:
@@ -405,6 +453,7 @@ def get_member_weekly(
         "week_start": str(doc.get("week_start") or ""),
         "week_end": str(doc.get("week_end") or ""),
         "archived": archived,
+        "legacy_import": bool(doc.get("legacy_import")),
         "member": {
             **_member_public({**entry, "member_id": member_id}),
             "ok": bool(entry.get("ok")),
@@ -415,6 +464,68 @@ def get_member_weekly(
         },
         "fans": fans,
         "weeks": _member_weeks(),
+    }
+
+
+@router.get("/official-weekly")
+def get_official_weekly(
+    response: Response,
+    week_rank_id: str = Query(""),
+    _=Depends(verify_pocket48_ranks_password),
+):
+    response.headers["Cache-Control"] = "no-store"
+    doc = _official_weekly_doc()
+    weeks_index = _official_week_index(doc)
+    if not weeks_index:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="暂无官方成员周榜数据")
+    selected_id = 0
+    if week_rank_id.strip():
+        try:
+            selected_id = int(week_rank_id.strip())
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="无效的周ID",
+            ) from exc
+    if selected_id <= 0:
+        selected_id = weeks_index[0]["week_rank_id"]
+    week = next(
+        (
+            item
+            for item in doc.get("weeks") or []
+            if isinstance(item, dict) and int(item.get("week_rank_id") or 0) == selected_id
+        ),
+        None,
+    )
+    if not isinstance(week, dict):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="该官方周榜不存在")
+    rows = []
+    for row in week.get("members") or []:
+        if not isinstance(row, dict):
+            continue
+        rows.append(
+            {
+                "rank": int(row.get("rank") or len(rows) + 1),
+                "member_id": str(row.get("member_id") or ""),
+                "name": str(row.get("name") or row.get("nickname") or ""),
+                "nickname": str(row.get("nickname") or ""),
+                "melee": row.get("melee", 0),
+                "top_fan_user_id": str(row.get("top_fan_user_id") or ""),
+                "top_fan_nickname": str(row.get("top_fan_nickname") or ""),
+            }
+        )
+    return {
+        "generated_at": str(doc.get("generated_at") or ""),
+        "unit": str(doc.get("unit") or "melee"),
+        "note": str(doc.get("note") or ""),
+        "week": {
+            "week_rank_id": int(week.get("week_rank_id") or 0),
+            "week_rank_name": str(week.get("week_rank_name") or ""),
+            "start": str(week.get("start") or ""),
+            "end": str(week.get("end") or ""),
+            "members": rows,
+        },
+        "weeks": weeks_index,
     }
 
 

@@ -54,6 +54,8 @@
     th { position: sticky; top: 0; background: var(--panel2); color: var(--muted); font-weight: 600; z-index: 1; }
     th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { text-align: left; }
     .member-table th:nth-child(2), .member-table td:nth-child(2) { text-align: left; }
+    .official-table th:nth-child(3), .official-table td:nth-child(3) { text-align: right; }
+    .official-table th:nth-child(4), .official-table td:nth-child(4) { text-align: left; }
     tr:hover td { background: rgba(255,255,255,.025); }
     .rank-1 { color: var(--gold); font-weight: 760; }
     .rank-2 { color: #c8d4e6; font-weight: 700; }
@@ -92,7 +94,7 @@
     <div class="topbar-inner">
       <div class="title">
         <h1>口袋48榜单</h1>
-        <p>全员鸡腿周榜 / 月榜 · 成员房间粉丝周榜 · 公演 MVP 月榜</p>
+        <p>全员鸡腿周榜 / 月榜 · 官方成员周榜历史 · 成员房间粉丝周榜 · 公演 MVP 月榜</p>
       </div>
       <div class="refresh">
         <div id="metaLine">加载中…</div>
@@ -103,6 +105,7 @@
   <main>
     <div class="tabs">
       <button class="tab active" data-tab="chicken">全员鸡腿榜</button>
+      <button class="tab" data-tab="official">官方成员周榜</button>
       <button class="tab" data-tab="member">成员房间周榜</button>
       <button class="tab" data-tab="mvp">公演MVP月榜</button>
     </div>
@@ -125,6 +128,20 @@
         </table>
       </div>
       <div class="note" id="chickenNote"></div>
+    </section>
+
+    <section id="tab-official" class="hidden">
+      <div class="toolbar">
+        <select id="officialWeek"></select>
+      </div>
+      <div class="meta" id="officialMeta">加载中…</div>
+      <div class="table-wrap">
+        <table class="official-table">
+          <thead><tr><th>#</th><th>成员</th><th>官方 melee（鸡腿）</th><th>Top 粉丝</th></tr></thead>
+          <tbody id="officialRows"><tr><td colspan="4" class="empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="note" id="officialNote"></div>
     </section>
 
     <section id="tab-member" class="hidden">
@@ -173,6 +190,7 @@
   const state = {
     overview: null,
     chicken: null,
+    officialWeekly: null,
     mvp: null,
     tab: "chicken",
     memberRoster: [],
@@ -185,6 +203,7 @@
     memberSearch: "",
     mvpTeam: "",
     mvpMonth: "",
+    officialWeek: "",
   };
 
   function track(eventType, data) {
@@ -263,8 +282,10 @@
     if (state.overview) {
       const c = state.overview.chicken || {};
       const m = state.overview.members || {};
+      const o = state.overview.official_weekly || {};
       const v = state.overview.mvp || {};
       if (c.available) parts.push("全员鸡腿榜 " + (c.generated_at || "-"));
+      if (o.available) parts.push("官方周榜 " + (o.generated_at || "-"));
       if (m.available) parts.push("成员周榜 " + (m.generated_at || "-"));
       if (v.available) parts.push("MVP月榜 " + (v.generated_at || "-"));
     }
@@ -407,9 +428,9 @@
     } catch (err) {
       if (err instanceof AuthError) { showLogin(err.message); return; }
       $("memberName").textContent = "加载失败";
-      $("memberTeam").textContent = "";
+      $("memberTeam").textContent = err.message || "";
       $("memberTotal").textContent = "-";
-      $("memberRows").innerHTML = '<tr><td colspan="4" class="empty">加载失败，请稍后重试</td></tr>';
+      $("memberRows").innerHTML = '<tr><td colspan="4" class="empty">' + escapeHtml(err.message || "加载失败，请稍后重试") + '</td></tr>';
     }
   }
 
@@ -420,7 +441,8 @@
     $("memberName").textContent = member.member_name || "-";
     $("memberTeam").textContent = [member.group, member.team_label, member.member_id].filter(Boolean).join(" · ");
     $("memberTotal").textContent = data.fans.length + " 人 / " + fmtNumber(member.total_charm);
-    $("memberWeekRange").textContent = data.week_key + " · " + data.week_start + " ~ " + data.week_end + (data.archived ? "（历史周终榜）" : "（当前周）");
+    $("memberWeekRange").textContent = data.week_key + " · " + data.week_start + " ~ " + data.week_end +
+      (data.archived ? (data.legacy_import ? "（旧自动化快照）" : "（历史周终榜）") : "（当前周）");
     $("memberObserved").textContent = member.observed_at || data.generated_at || "-";
     $("memberStatus").textContent = member.stale ? "本轮采集失败，显示上一次成功快照" : (member.ok ? "官方接口采集正常" : "该周未采集成功");
     $("memberStatus").className = member.stale || !member.ok ? "sub stale" : "sub";
@@ -432,6 +454,61 @@
     }).join("") : '<tr><td colspan="4" class="empty">该成员本周暂无在榜粉丝</td></tr>';
     $("memberNote").innerHTML =
       "<b>口径</b>：官方口袋48房间「贡献周榜」（getPersonMeleeRankPage，resId=成员ID），按该成员房间本周收到的粉丝贡献鸡腿排行；官方只提供当前周，历史周由每小时快照在跨周时归档。页面展示官方返回的榜单条目（通常约 16 条）。";
+  }
+
+  function populateOfficialWeeks(selected) {
+    const official = state.overview.official_weekly || {};
+    const select = $("officialWeek");
+    select.innerHTML = "";
+    (official.weeks || []).forEach((week) => {
+      const option = document.createElement("option");
+      option.value = String(week.week_rank_id);
+      const range = (week.start && week.end) ? (week.start + " ~ " + week.end) : week.week_rank_name;
+      option.textContent = range + "（#" + week.week_rank_id + "）";
+      select.appendChild(option);
+    });
+    const target = selected ? String(selected) : String(official.latest_week_rank_id || "");
+    if (target && Array.from(select.options).some((o) => o.value === target)) {
+      select.value = target;
+    } else if (select.options.length) {
+      select.value = select.options[0].value;
+    }
+    state.officialWeek = select.value;
+  }
+
+  async function loadOfficialWeekly(weekId) {
+    const params = new URLSearchParams();
+    if (weekId || state.officialWeek) params.set("week_rank_id", weekId || state.officialWeek);
+    try {
+      const data = await api("/api/pocket48-ranks/official-weekly?" + params.toString());
+      state.officialWeekly = data;
+      state.officialWeek = String(data.week.week_rank_id);
+      renderOfficialWeekly();
+    } catch (err) {
+      if (err instanceof AuthError) { showLogin(err.message); return; }
+      $("officialMeta").textContent = "加载失败：" + err.message;
+      $("officialRows").innerHTML = '<tr><td colspan="4" class="empty">加载失败，请稍后重试</td></tr>';
+    }
+  }
+
+  function renderOfficialWeekly() {
+    const data = state.officialWeekly;
+    if (!data || !data.week) return;
+    const week = data.week;
+    $("officialMeta").innerHTML =
+      "<b>" + escapeHtml(week.start || week.week_rank_name) + " ~ " + escapeHtml(week.end || "") + "</b>" +
+      " · 官方周榜 ID <b>" + escapeHtml(week.week_rank_id) + "</b>" +
+      " · 生成于 " + escapeHtml(data.generated_at || "-");
+    const rows = week.members || [];
+    $("officialRows").innerHTML = rows.length ? rows.map((row) => {
+      const rankClass = row.rank <= 3 ? "rank-" + row.rank : "";
+      const fanText = row.top_fan_nickname ? (row.top_fan_nickname + (row.top_fan_user_id ? "（" + row.top_fan_user_id + "）" : "")) : "-";
+      return '<tr><td class="' + rankClass + '">' + row.rank + '</td><td>' + escapeHtml(row.name) +
+        '</td><td><b>' + fmtNumber(row.melee) + '</b></td><td>' + escapeHtml(fanText) + '</td></tr>';
+    }).join("") : '<tr><td colspan="4" class="empty">该周暂无官方榜数据</td></tr>';
+    $("officialNote").innerHTML =
+      "<b>口径</b>：官方接口 getMeleeRankPage / getMeleeWeekRank，字段 melee 为官方周贡献（鸡腿）值；官方接口只返回每周 <b>前 7 名成员</b>。历史周覆盖多年（由 weekRankId 回溯补采），最近周名称来自官方 weekRankList；更早周日期由周序推算。" +
+      (data.note ? "<br>" + escapeHtml(data.note) : "");
   }
 
   async function loadMvp() {
@@ -528,7 +605,9 @@
       if (weekSelect.options.length) weekSelect.value = state.memberWeek;
       state.memberId = "161808449";
       renderMemberOptions(state.memberId);
+      if (data.official_weekly && data.official_weekly.available) populateOfficialWeeks("");
       if (state.tab === "member") await loadMemberWeekly();
+      if (state.tab === "official" && data.official_weekly && data.official_weekly.available) await loadOfficialWeekly(state.officialWeek);
       if (state.tab === "mvp" && !state.mvp) await loadMvp();
       if (state.tab === "chicken") {
         const weeks = (data.chicken && data.chicken.weeks) || [];
@@ -552,8 +631,18 @@
   function switchTab(tab) {
     state.tab = tab;
     document.querySelectorAll(".tab[data-tab]").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
-    ["chicken", "member", "mvp"].forEach((name) => $("tab-" + name).classList.toggle("hidden", name !== tab));
+    ["chicken", "member", "official", "mvp"].forEach((name) => $("tab-" + name).classList.toggle("hidden", name !== tab));
     if (tab === "chicken" && !state.chicken && state.overview) loadChicken();
+    if (tab === "official" && state.overview) {
+      const official = state.overview.official_weekly || {};
+      if (!official.available) {
+        $("officialMeta").textContent = "官方成员周榜数据尚未生成";
+        $("officialRows").innerHTML = '<tr><td colspan="4" class="empty">暂无数据</td></tr>';
+      } else {
+        populateOfficialWeeks(state.officialWeek);
+        loadOfficialWeekly(state.officialWeek);
+      }
+    }
     if (tab === "member" && state.overview) loadMemberWeekly();
     if (tab === "mvp") {
       if (!state.mvp) loadMvp().then(() => { fillMvpTeams(); renderMvp(); });
@@ -613,6 +702,11 @@
   $("chickenSearch").oninput = (e) => {
     state.chickenSearch = e.target.value;
     renderChicken();
+  };
+  $("officialWeek").onchange = (e) => {
+    state.officialWeek = e.target.value;
+    track("admin_filter", { action: "official_week" });
+    loadOfficialWeekly(state.officialWeek);
   };
   $("memberSearch").oninput = (e) => {
     state.memberSearch = e.target.value;

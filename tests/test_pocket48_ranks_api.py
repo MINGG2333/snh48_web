@@ -135,6 +135,65 @@ MVP_DOC = {
         }
     ],
 }
+OFFICIAL_DOC = {
+    "version": 1,
+    "generated_at": "2026-12-22 00:47:00",
+    "timezone": "Asia/Shanghai",
+    "source": "gift/api/v1/melee/rank",
+    "unit": "melee",
+    "note": "官方成员周榜 Top7",
+    "latest_week_rank_id": 433,
+    "weeks": [
+        {
+            "week_rank_id": 433,
+            "week_rank_name": "11月30日-12月06日",
+            "start": "2026-11-30",
+            "end": "2026-12-06",
+            "members": [
+                {
+                    "rank": 1,
+                    "member_id": "161808452",
+                    "name": "曾昕妍",
+                    "nickname": "SNH48-曾昕妍",
+                    "melee": 2122455,
+                    "top_fan_user_id": "174063763",
+                    "top_fan_nickname": "深蓝失联",
+                }
+            ],
+        },
+        {
+            "week_rank_id": 432,
+            "week_rank_name": "11月23日-11月29日",
+            "start": "2026-11-23",
+            "end": "2026-11-29",
+            "members": [
+                {"rank": 1, "member_id": "327577", "name": "左婧媛", "nickname": "SNH48-左婧媛", "melee": 1395148}
+            ],
+        },
+    ],
+}
+LEGACY_ARCHIVE = {
+    "version": 1,
+    "generated_at": "2026-10-18T23:00:00+08:00",
+    "week_key": "2026-W42",
+    "week_start": "2026-10-12",
+    "week_end": "2026-10-18",
+    "legacy_import": True,
+    "members": {
+        "161808449": {
+            "member_id": "161808449",
+            "name": "陈嘉仪",
+            "group": "SNH48",
+            "team": "HII",
+            "team_label": "H队",
+            "ok": True,
+            "observed_at": "2026-10-18T23:00:00+08:00",
+            "rank_count": 1,
+            "total_charm": 200,
+            "fans": [{"rank_num": 1, "user_id": "1", "nickname": "甲", "total_charm": 200}],
+        }
+    },
+}
 
 
 class Pocket48RanksApiTests(unittest.TestCase):
@@ -147,16 +206,20 @@ class Pocket48RanksApiTests(unittest.TestCase):
         weekly_dir.mkdir(parents=True)
         members_path.write_text(json.dumps(MEMBERS_DOC, ensure_ascii=False), encoding="utf-8")
         (weekly_dir / "2026-W50.json").write_text(json.dumps(ARCHIVE_DOC, ensure_ascii=False), encoding="utf-8")
+        (weekly_dir / "2026-W42.json").write_text(json.dumps(LEGACY_ARCHIVE, ensure_ascii=False), encoding="utf-8")
         chicken_path = root / "chicken_board.json"
         chicken_path.write_text(json.dumps(CHICKEN_DOC, ensure_ascii=False), encoding="utf-8")
         mvp_path = root / "mvp.json"
         mvp_path.write_text(json.dumps(MVP_DOC, ensure_ascii=False), encoding="utf-8")
+        official_path = root / "official_weekly.json"
+        official_path.write_text(json.dumps(OFFICIAL_DOC, ensure_ascii=False), encoding="utf-8")
         api._file_cache.clear()
         self.patchers = [
             mock.patch.object(cfg, "POCKET48_RANKS_PASSWORD", "score-secret"),
             mock.patch.object(cfg, "POCKET48_RANKS_MEMBERS_PATH", str(members_path)),
             mock.patch.object(cfg, "POCKET48_RANKS_MEMBERS_WEEKLY_DIR", str(weekly_dir)),
             mock.patch.object(cfg, "POCKET48_RANKS_MVP_PATH", str(mvp_path)),
+            mock.patch.object(cfg, "POCKET48_RANKS_OFFICIAL_WEEKLY_PATH", str(official_path)),
             mock.patch.object(cfg, "ALL_MEMBERS_CHICKEN_BOARD_PATH", str(chicken_path)),
         ]
         for patcher in self.patchers:
@@ -181,10 +244,19 @@ class Pocket48RanksApiTests(unittest.TestCase):
         response = Response()
         overview = api.get_overview(response, _=True)
         self.assertTrue(overview["members"]["available"])
-        self.assertEqual(overview["members"]["weeks"], ["2026-W51", "2026-W50"])
+        self.assertEqual(overview["members"]["weeks"], ["2026-W51", "2026-W50", "2026-W42"])
         self.assertEqual(overview["chicken"]["weeks"][0]["key"], "2026-W51")
+        self.assertTrue(overview["official_weekly"]["available"])
+        self.assertEqual(overview["official_weekly"]["latest_week_rank_id"], 433)
         self.assertEqual(overview["mvp"]["latest_month"], "2025-12-30")
         self.assertEqual(response.headers["Cache-Control"], "no-store")
+
+        official = api.get_official_weekly(Response(), week_rank_id="", _=True)
+        self.assertEqual(official["week"]["week_rank_id"], 433)
+        self.assertEqual(official["week"]["members"][0]["name"], "曾昕妍")
+        self.assertEqual(official["week"]["members"][0]["melee"], 2122455)
+        older_week = api.get_official_weekly(Response(), week_rank_id="432", _=True)
+        self.assertEqual(older_week["week"]["start"], "2026-11-23")
 
         chicken = api.get_chicken(Response(), period="week", key="", _=True)
         self.assertEqual(chicken["key"], "2026-W51")
@@ -202,6 +274,11 @@ class Pocket48RanksApiTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as bad_week:
             api.get_member_weekly(Response(), member_id="161808449", week="../2026-W50", _=True)
         self.assertEqual(bad_week.exception.status_code, 422)
+        with self.assertRaises(HTTPException) as legacy_only:
+            api.get_member_weekly(Response(), member_id="2", week="2026-W42", _=True)
+        self.assertEqual(legacy_only.exception.status_code, 404)
+        self.assertIn("陈嘉仪", legacy_only.exception.detail)
+        self.assertTrue(hasattr(api, "get_official_weekly"))
 
         mvp = api.get_mvp(Response(), _=True)
         self.assertEqual(mvp["teams"][0]["team_name"], "TEAM SII")
