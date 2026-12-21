@@ -147,6 +147,34 @@ class SocialCredentialsAdminApiTests(unittest.TestCase):
                 self.assertEqual(run_bridge.call_args.args[1]["platform"], "shop48")
                 self.assertEqual(run_bridge.call_args.args[1]["slot"], slot)
 
+    def test_xiaohongshu_primary_updates_and_backup_is_rejected(self) -> None:
+        with (
+            patch.object(social_credentials_admin_api.cfg, "SOCIAL_CREDENTIALS_ADMIN_ENABLED", True),
+            patch.object(social_credentials_admin_api.cfg, "SOCIAL_CREDENTIALS_ADMIN_PASSWORD", "correct-password"),
+            patch.object(social_credentials_admin_api.cfg, "SECURE_COOKIES", False),
+            patch.object(
+                social_credentials_admin_api,
+                "_run_bridge",
+                return_value={"ok": True, "platform": "xiaohongshu", "slot": "primary"},
+            ) as run_bridge,
+        ):
+            web = client()
+            web.post("/api/social-credentials/login", json={"password": "correct-password"})
+            response = web.post(
+                "/api/social-credentials/update",
+                headers={"Origin": "http://testserver"},
+                json={"platform": "xiaohongshu", "slot": "primary", "cookie": "secret-xiaohongshu-cookie-value-long-enough"},
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn("secret-xiaohongshu", response.text)
+            self.assertEqual(run_bridge.call_args.args[1]["platform"], "xiaohongshu")
+            rejected = web.post(
+                "/api/social-credentials/update",
+                headers={"Origin": "http://testserver"},
+                json={"platform": "xiaohongshu", "slot": "backup", "cookie": "secret-xiaohongshu-cookie-value-long-enough"},
+            )
+            self.assertEqual(rejected.status_code, 422)
+
 
 class SocialCredentialsAdminPageTests(unittest.IsolatedAsyncioTestCase):
     async def test_page_is_not_exposed_on_disabled_nodes(self) -> None:
