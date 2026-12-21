@@ -1,5 +1,13 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-21 13:48 CST Flip 与 Messenger 账号按手机号分组、去掉页面内部术语（仅腾讯云）
+
+- 反馈：页面显示“Token 已失效/有效/缺失”等内部术语，用户不理解；同一手机号的大号/小号与登录状态分散，无法快速识别可用账号。
+- 实现（网站 `b1a8a51`，fan-hub `043582da6`）：新增桥命令 `messenger-account-overview`，返回按手机号分组的脱敏手机号、大号/小号、登录是否有效与友好文案（不含 Token/完整手机号）。Flip `/account-management/personal-accounts` 与 Messenger `/account` 共用该数据；两页账号弹窗按手机号分组展示个人号，标明大号/小号与“登录正常/登录已失效/未登录”，同手机号有有效账号时，失效账号提供“切换并刷新登录”（以有效源账号调用现有 `/switch` 官方接口并保存新登录态）；Flip 顶部账号选择器显示脱敏手机号、角色和登录状态。页面移除 Token/账号池等内部术语及重复的同手机号列表，统一用“登录状态正常/登录已失效/请重新登录”等提示；页面错误兜底映射也拦截内部词。
+- 部署：腾讯云快进 fan-hub `043582da6`、web `b1a8a51`；运行 `cjy-project permissions`，重装 bridge 服务端/客户端，对改动桥脚本 `chown root:root`；重启 `snh48-web.service`（PID `1670302`，13:47:25 CST，active，`NRestarts=0`）与 `snh48-privileged-bridge-flip.service`（PID `1670298`，13:47:24 CST，active，`NRestarts=0`）。仅腾讯云；阿里云网站代码未同步。
+- 验证：fan-hub 相关 26 项单测、网站相关 62 项单测通过；`node --check`、`node script/obfuscate_js.cjs` 与本地 Playwright 两页账号分组/切换流程通过（页面无 Token/账号池可见文本）；腾讯云只读烟测 `messenger-account-overview`、Flip/Messenger 账号接口均返回预期两组（`170****3976` 大号 `147062891` 登录已失效、小号 `174063630` 登录正常；`177****4879` 的 `172884074` 登录已失效），页面无内部术语；未执行真实大小号切换、未发送短信/翻牌。
+- 文档：同步 `doc/codex/project_profile.md`、`doc/codex/room_messenger.md`、`doc/security/security_baseline.md` 与本快照；复用现有桥服务，无新增/删除常驻服务、socket、timer 或健康检查范围。
+
 ## 2026-12-20 23:49 CST 翻牌登录短信改走 v2 接口、账号弹窗统一全局个人号
 
 - 反馈：账号管理里的“翻牌页仅管理个人号”提醒不需要；登录提示“请升级到最新版本”；Messenger/行程发布台使用的个人号 Token 有效而翻牌页显示无效。
