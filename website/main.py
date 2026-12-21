@@ -274,6 +274,23 @@ async def timeline_page(request: Request):
     )
 
 
+@app.get("/big-screen-map", response_class=HTMLResponse)
+async def big_screen_map_page(request: Request):
+    """上海/全国商场大屏点位地图页面。"""
+    return templates.TemplateResponse(
+        "big_screen_map.html",
+        {
+            "request": request,
+            "site_title": cfg.SITE_TITLE,
+            "site_description": "上海 Modern Sky Lab 周边商场大屏点位地图",
+            "site_icp": cfg.SITE_ICP,
+            "site_police_icp": cfg.SITE_POLICE_ICP,
+            "site_police_icp_code": cfg.SITE_POLICE_ICP_CODE,
+            "static_version": static_version,
+        },
+    )
+
+
 @app.get("/api/replay/{live_id}/transcript.json")
 async def replay_transcript(live_id: str):
     """返回该场逐句转录（segments），供电台页 KTV 面板使用。"""

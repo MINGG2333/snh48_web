@@ -63,6 +63,7 @@
       '/privacy': '隐私政策',
       '/complaint': '投诉举报',
       '/scroller-admin': '滚动管理',
+      '/big-screen-map': '大屏地图',
     };
     const pageName = pageNames[currentPage] || currentPage;
 

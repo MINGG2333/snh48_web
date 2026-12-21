@@ -1,6 +1,6 @@
 # 网站页面清单
 
-> 最后更新：2026-12-15
+> 最后更新：2026-12-22
 
 本文记录当前网站所有前端页面入口、可见性、鉴权方式和主要代码位置。新增、删除、改名页面，或新增短入口、改变密码策略时，需要同步更新本文。
 
@@ -37,6 +37,7 @@
 | 关于 | `/about` | 公开导航 | `website/templates/about.html` | `website/static/js/about.js` | 站点介绍 |
 | AI 问答 | `/qa` | 公开导航 | `website/templates/qa.html` | `website/static/js/qa.js`、`/api/qa/*` | `QA_ENABLED=true` 的节点提供问答并要求 `SITE_PASSWORD`；关闭节点返回本机 503 页面且不注册 API，不跨站跳转 |
 | 时光轴 | `/timeline` | 公开导航 | `website/templates/timeline.html` | `website/static/js/timeline.js`、`/api/timeline/*` | 行程、直播、回放、记忆和地图入口；顶部搜索支持活动/地点/日期/票务关键词；详情展示 CSV `ticket_info`、`call_words`、`show_no`、`location_display`，票务区按 `branch` 给出分团官方竞价页/票务页通用入口（不写具体商品链接）；卡片/弹窗图片失败回退类型图标，卡片支持键盘 Enter/Space 打开；整百天里程碑到达后自动加入并永久保留；顶部导航在「时光轴」与「记忆」之间新增「粉丝数」入口（`/fans-stats`），移动端环形菜单同步增加 |
+| 大屏地图 | `/big-screen-map` | 仅 URL，公开只读 | `website/templates/big_screen_map.html`（继承 base.html） | `website/static/js/big_screen_map.js`、`website/static/big-screen-map/data.json`、`/static/big-screen-map/assets/*`、高德地图瓦片 | 上海及全国商场大屏点位地图（242 个点位，含价位、室内/室外/地铁站、配图、距上海 Modern Sky Lab 距离）；Canvas 渲染点位，支持城市/来源/属性/价位/关键词筛选、1/2/3/5km 距离圈和弹窗配图放大；数据与源文档见 fan-hub `private_handover/大屏应援/` |
 | 记忆 | `/memories` | 从时光轴进入 | `website/templates/memories.html`、`website/static/js/memories.js` | `/api/memories/verify`、`/api/memories/data`、`/api/memories/submit`；管理模式使用 `/api/memories/manage`、`/api/memories/review` | 进入和提交使用 `MEMORIES_VIEW_PASSWORD` / `X-Memories-Password`，提交仍受提交开关、基础审核和 IP 限速约束；应援会模式使用 `MEMORIES_FANCLUB_PASSWORD` / `X-Memories-Fanclub-Password`，本人模式使用 `MEMORIES_IDOL_PASSWORD` / `X-Memories-Idol-Password`；不向普通访客返回平台 ID |
 | 直播/电台回放 | `/replay/{live_id}` | 由时光轴/直播卡片进入 | `website/templates/replay.html` | 回放数据来自统一 `live_record/live_index.csv`（兼容旧路径） | `live_id` 为动态参数；`live_type=2` 展示电台封面、播放控制和同步弹幕；播放中切后台/锁屏时对同一个 `<video>` 续播声音，回到前台画面、字幕和弹幕从当前时间继续（不补发后台错过的弹幕）；iOS 使用系统原生 HLS，hls.js 仅非 iOS 按需加载；锁屏通过 Media Session 展示标题/封面并保留系统原生播放/暂停控制 |
 | 服务条款 | `/terms` | 页脚 | `website/templates/terms.html` | 无专用脚本 | 法务页面 |

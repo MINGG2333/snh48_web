@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}大屏地图 - {{ site_title }}{% endblock %}
+{% block description %}上海 Modern Sky Lab 周边商场大屏点位地图，含价位、室内/室外/地铁站属性与距离参考{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/css/big_screen_map.css?v={{ static_version('css/big_screen_map.css') }}">
+{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<div id="loading">正在加载大屏地图…</div>
+<div id="app">
+  <div id="sidebar">
+    <header>
+      <a class="back-home" href="/">← 返回首页</a>
+      <h1>上海大屏地图</h1>
+      <div class="sub">距 <b>上海 Modern Sky Lab</b> 直线距离 · 数据来自 3 个飞书云文档<br/>
+      来源：<a href="https://feishu.cn/file/PyKjbdDpSomA0Yxx0cIc2H0Nnhg" target="_blank">全国购物中心资源 PDF</a> ·
+      <a href="https://feishu.cn/docx/SSx4dYFsNop2ZixAJ0qc5owFned" target="_blank">上海室内大屏</a> ·
+      <a href="https://feishu.cn/docx/TExPdj9zBobPVWxH6CncU1ntnuh" target="_blank">上海室外</a></div>
+    </header>
+    <div id="controls">
+      <div class="row">
+        <label>城市 <select id="citySel"></select></label>
+        <label>价位 <select id="priceSel">
+          <option value="all">全部价位</option>
+          <option value="low">≤1000 元/天</option>
+          <option value="mid">1000–3000 元/天</option>
+          <option value="high">3000–5000 元/天</option>
+          <option value="veryhigh">≥5000 元/天</option>
+          <option value="none">未标价 / 待查</option>
+        </select></label>
+      </div>
+      <div class="row" id="sourceRow"></div>
+      <div class="row" id="catRow"></div>
+      <div class="row">
+        <input type="search" id="search" placeholder="搜索商场 / 点位 / 地址 / SKU..."/>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="ringsChk" checked/> 显示 1/2/3/5km 距离圈</label>
+        <label class="chk"><input type="checkbox" id="approxChk" checked/> 显示近似定位点</label>
+        <button id="fitBtn" type="button" data-track="big_screen_map_fit">全览筛选结果</button>
+      </div>
+    </div>
+    <div id="legendBox">
+      <b>图标底色 = 屏幕属性</b>
+      <div class="leg-row">
+        <span class="leg-item"><span class="dot" style="background:#2563eb;border-color:#2563eb"></span>室内</span>
+        <span class="leg-item"><span class="dot" style="background:#f97316;border-color:#f97316"></span>室外</span>
+        <span class="leg-item"><span class="dot" style="background:#7c3aed;border-color:#7c3aed"></span>地铁站</span>
+        <span class="leg-item"><span style="color:#e11d48;font-size:15px;line-height:1">★</span> Modern Sky Lab</span>
+      </div>
+      <b>图标外圈 = 价位（折算元/天）</b>
+      <div class="leg-row">
+        <span class="leg-item"><span class="dot" style="background:#fff;border-color:#16a34a"></span>≤1000</span>
+        <span class="leg-item"><span class="dot" style="background:#fff;border-color:#eab308"></span>1000–3000</span>
+        <span class="leg-item"><span class="dot" style="background:#fff;border-color:#ec4899"></span>3000–5000</span>
+        <span class="leg-item"><span class="dot" style="background:#fff;border-color:#7f1d1d"></span>≥5000</span>
+        <span class="leg-item"><span class="dot" style="background:#fff;border-color:#9ca3af"></span>未标价/待查</span>
+      </div>
+      <div style="margin-top:3px;color:#6b7280">价位折算：周刊例÷7、/3天、/5天均折算为元/天；精确原文见弹窗。<br/>大内屏 21 家采用文档活动价 1800/3天（均价600/天），图片刊例价仅作备注。</div>
+    </div>
+    <div id="unmapped">数据口径：共 242 个点位（PDF 173：上海 17 + 外省市 156；上海室内大屏 39：含大内屏 21 家；上海室外 30）。<br/>“大内屏 1800/3天”对应其下方汇总表 21 家商场，已全部纳入并统一按 1800/3天（均价 600元/天）着色；图片中的标准刊例价仅作备注。每个点位弹窗均已附原文档配图，可点击放大。</div>
+    <div id="listWrap">
+      <div id="count"></div>
+      <div id="list"></div>
+    </div>
+  </div>
+  <div id="map"></div>
+  <div id="statusBar"></div>
+</div>
+<div id="lightbox" onclick="closeLightbox(event)"><img id="lightboxImg" src=""/></div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/js/big_screen_map.js?v={{ static_version('js/big_screen_map.js') }}"></script>
+{% endblock %}
