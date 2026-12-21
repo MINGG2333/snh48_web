@@ -242,7 +242,8 @@ function bindControls(){
 }
 async function boot(){
   try{
-    const res=await fetch('/static/big-screen-map/data.json',{cache:'force-cache'});
+    const ver=document.getElementById('app')?.dataset.mapVersion||'';
+    const res=await fetch('/static/big-screen-map/data.json'+(ver?'?v='+encodeURIComponent(ver):''),{cache:'force-cache'});
     if(!res.ok) throw new Error('HTTP '+res.status);
     POINTS=await res.json();
     initCitySelect();
