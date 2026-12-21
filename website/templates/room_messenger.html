@@ -36,7 +36,7 @@
 
         <div id="tokenWarning" class="rm-token-warning" hidden>
             <i class="fas fa-triangle-exclamation"></i>
-            <span id="tokenWarningText">个人号 Token 已失效</span>
+            <span id="tokenWarningText">账号登录已失效，请重新登录</span>
             <button id="tokenReloginBtn" class="rm-btn rm-btn-small" type="button">重新登录</button>
         </div>
         <div id="accountCard" class="rm-account-card">
@@ -169,7 +169,7 @@
         <div class="rm-modal-body">
             <div class="rm-warning">
                 <i class="fas fa-triangle-exclamation"></i>
-                <span>该账号会立即标记为个人号，不进入自动化账号池，也不会被其他采集任务使用。</span>
+                <span>该账号将仅用于你在此页面的手动操作，不会被其他自动任务使用。</span>
             </div>
             <form id="accountForm" autocomplete="off">
                 <div id="accountPhoneStep">
@@ -203,12 +203,8 @@
                 <div id="accountFormError" class="rm-form-error" hidden></div>
             </form>
             <div id="accountListWrap" class="rm-account-list-wrap">
-                <div class="rm-section-label">账号库中的个人号</div>
+                <div class="rm-section-label">个人账号</div>
                 <div id="accountList" class="rm-account-list"></div>
-            </div>
-            <div id="switchAccountWrap" class="rm-account-list-wrap" hidden>
-                <div class="rm-section-label">同一手机号的账号</div>
-                <div id="switchAccountList" class="rm-account-list"></div>
             </div>
         </div>
     </div>

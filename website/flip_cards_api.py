@@ -102,6 +102,7 @@ ACCOUNT_ADMIN_TIMEOUTS = {
     "flip-send-history": 35,
     "flip-start-job": 30,
     "messenger-status": 55,
+    "messenger-account-overview": 65,
     "messenger-probe": 55,
     "messenger-switch": 60,
 }
@@ -591,7 +592,7 @@ async def account_management_verify_code(payload: VerifyCodeRequest, request: Re
 async def account_management_personal_accounts(response: Response, _=Depends(verify_flip_cards_auth)):
     _require_account_admin_enabled("当前节点不开放账号操作")
     response.headers["Cache-Control"] = "private, no-store"
-    data = await asyncio.to_thread(_run_account_admin, "messenger-status", {})
+    data = await asyncio.to_thread(_run_account_admin, "messenger-account-overview", {})
     accounts = data.get("accounts") if isinstance(data.get("accounts"), list) else []
     manifest_ids = _account_ids(_load_accounts_manifest())
     public = []
@@ -606,10 +607,38 @@ async def account_management_personal_accounts(response: Response, _=Depends(ver
                 "id": account_id,
                 "nickname": str(item.get("nickname") or ""),
                 "has_token": bool(item.get("has_token")),
+                "valid": item.get("valid"),
+                "message": str(item.get("message") or ""),
+                "role": str(item.get("role") or ""),
+                "phone_group": str(item.get("phone_group") or ""),
+                "phone_masked": str(item.get("phone_masked") or ""),
+                "updated_at": str(item.get("updated_at") or ""),
                 "in_manifest": account_id in manifest_ids,
             }
         )
-    return {"ok": True, "accounts": public}
+    valid_ids = {item["id"] for item in public if item.get("valid") is True}
+    public_ids = {item["id"] for item in public}
+    groups = []
+    raw_groups = data.get("groups") if isinstance(data.get("groups"), list) else []
+    for group in raw_groups:
+        if not isinstance(group, dict):
+            continue
+        ids = [str(value) for value in group.get("accounts", []) if str(value) in public_ids]
+        valid_in_group = [account_id for account_id in ids if account_id in valid_ids]
+        preferred = str(group.get("preferred_account_id") or "")
+        valid_account_id = preferred if preferred in valid_in_group else (valid_in_group[0] if valid_in_group else "")
+        groups.append(
+            {
+                "phone_group": str(group.get("phone_group") or ""),
+                "phone_masked": str(group.get("phone_masked") or ""),
+                "accounts": ids,
+                "has_valid": bool(valid_in_group),
+                "valid_account_id": valid_account_id,
+                "preferred_account_id": preferred,
+                "manifest_accounts": [account_id for account_id in ids if account_id in manifest_ids],
+            }
+        )
+    return {"ok": True, "accounts": public, "groups": groups, "generated_at": str(data.get("generated_at") or "")}
 
 
 @router.post("/account-management/start-job")

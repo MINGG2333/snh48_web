@@ -1060,6 +1060,73 @@ a { color: var(--primary); }
 .rm-account-option:hover { border-color: rgba(255, 107, 157, 0.4); }
 .rm-account-option .rm-account-option-name { flex: 1; min-width: 0; }
 .rm-account-option .rm-account-option-meta { font-size: 0.68rem; color: var(--text-dim); }
+.rm-account-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px 10px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.035);
+}
+.rm-account-group-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-dim);
+    letter-spacing: 0.02em;
+}
+.rm-account-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.rm-account-row:first-of-type { border-top: 0; padding-top: 2px; }
+.rm-account-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rm-account-row-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.82rem; }
+.rm-account-row-meta { font-size: 0.68rem; color: var(--text-dim); word-break: break-all; }
+.rm-account-role-tag,
+.rm-account-status-tag {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.rm-account-role-tag.big { background: rgba(192, 132, 252, 0.18); color: #d8b4fe; }
+.rm-account-role-tag.small { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+.rm-account-role-tag.single { background: rgba(255, 255, 255, 0.08); color: var(--text-dim); }
+.rm-account-status-tag.is-ok,
+.rm-account-status-tag.is-current { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
+.rm-account-status-tag.is-invalid { background: rgba(248, 113, 113, 0.18); color: #fca5a5; }
+.rm-account-status-tag.is-muted { background: rgba(255, 255, 255, 0.08); color: var(--text-dim); }
+.rm-account-row-action {
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.rm-account-row-action:hover { border-color: rgba(255, 107, 157, 0.45); }
+.rm-account-row-action.is-primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #100b1c;
+}
+@media (max-width: 560px) {
+    .rm-account-row { flex-wrap: wrap; }
+    .rm-account-row-action { width: 100%; }
+}
 
 .rm-toast {
     position: fixed;

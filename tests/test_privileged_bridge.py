@@ -132,6 +132,7 @@ class PrivilegedBridgeTests(unittest.TestCase):
         commands = bridge_server.SERVICE_SETTINGS["flip"]["commands"]
         for command in (
             "messenger-status",
+            "messenger-account-overview",
             "messenger-probe",
             "messenger-history",
             "messenger-send",

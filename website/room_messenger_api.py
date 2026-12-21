@@ -466,15 +466,17 @@ def _auto_switch_to_small(account_id: str) -> dict[str, Any]:
 def account_status(response: Response, _=Depends(require_auth)):
     _no_store(response)
     try:
-        data = _run_bridge("messenger-status", {})
+        data = _run_bridge("messenger-account-overview", {})
     except BridgeUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     accounts = data.get("accounts") if isinstance(data.get("accounts"), list) else []
+    groups = data.get("groups") if isinstance(data.get("groups"), list) else []
     binding = _binding()
     if binding and not any(str(item.get("id")) == str(binding.get("account_id")) for item in accounts):
         binding = {}
     return {
         "accounts": accounts,
+        "groups": groups,
         "binding": binding,
         "limits": _limits_payload(),
         "daily_sent": _daily_sent(binding.get("account_id")) if binding else 0,
@@ -497,7 +499,7 @@ def bind_account(payload: dict, request: Request, response: Response, _=Depends(
     if not match:
         raise HTTPException(status_code=404, detail="个人账号不存在")
     if not match.get("has_token"):
-        raise HTTPException(status_code=400, detail="该账号 Token 缺失，请重新登录")
+        raise HTTPException(status_code=400, detail="该账号尚未登录，请重新登录")
     binding = _set_binding(account_id, str(match.get("nickname") or ""))
     return {"binding": binding}
 

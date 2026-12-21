@@ -484,6 +484,79 @@ class RoomMessengerApiTests(unittest.TestCase):
         self.assertEqual(bridge.call_args.args[0], "messenger-switch")
 
 
+    def test_account_overview_returns_phone_groups_and_safe_statuses(self) -> None:
+        self._login()
+        self._bind()
+        overview = {
+            "ok": True,
+            "accounts": [
+                {
+                    "id": "3001",
+                    "nickname": "大号",
+                    "has_token": True,
+                    "valid": False,
+                    "message": "登录已失效，请重新登录",
+                    "role": "big",
+                    "phone_group": "group-a",
+                    "phone_masked": "+86 170****3976",
+                },
+                {
+                    "id": "3002",
+                    "nickname": "小号",
+                    "has_token": True,
+                    "valid": True,
+                    "message": "",
+                    "role": "small",
+                    "phone_group": "group-a",
+                    "phone_masked": "+86 170****3976",
+                },
+            ],
+            "groups": [
+                {
+                    "phone_group": "group-a",
+                    "phone_masked": "+86 170****3976",
+                    "accounts": ["3001", "3002"],
+                    "has_valid": True,
+                    "valid_account_id": "3002",
+                    "preferred_account_id": "3002",
+                }
+            ],
+        }
+        with patch.object(api, "_run_bridge", return_value=overview) as bridge:
+            response = self.client.get("/api/room-messenger/account")
+        self.assertEqual(response.status_code, 200, response.text)
+        data = response.json()
+        self.assertEqual(bridge.call_args.args[0], "messenger-account-overview")
+        self.assertEqual(data["groups"], overview["groups"])
+        self.assertEqual(data["accounts"][0]["phone_masked"], "+86 170****3976")
+        for item in data["accounts"]:
+            self.assertNotIn("token", item)
+        self.assertIn("has_token", data["accounts"][0])
+
+    def test_switch_account_accepts_explicit_source_account(self) -> None:
+        self._login()
+        self._bind()
+        with patch.object(
+            api,
+            "_run_bridge",
+            return_value={
+                "ok": True,
+                "switched": True,
+                "account": {"id": "3001", "nickname": "大号"},
+            },
+        ) as bridge:
+            response = self.client.post(
+                "/api/room-messenger/account/switch",
+                headers={"Origin": "http://testserver"},
+                json={"account_id": "3002", "target_user_id": "3001"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(
+            bridge.call_args.args,
+            ("messenger-switch", {"account_id": "3002", "target_user_id": "3001"}),
+        )
+        self.assertEqual(response.json()["binding"]["account_id"], "3001")
+
     def test_deleted_message_is_kept_as_tombstone_in_history(self) -> None:
         self._login()
         self._bind()

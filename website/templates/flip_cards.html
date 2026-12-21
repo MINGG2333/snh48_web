@@ -142,7 +142,7 @@
     }
 
     .account-select {
-      width: min(210px, 28vw);
+      width: min(290px, 38vw);
       min-height: 34px;
       border: 1px solid var(--line);
       border-radius: 8px;
@@ -658,6 +658,58 @@
       justify-content: flex-end;
     }
     .account-switch-wrap { margin: 10px 0 4px; display: grid; gap: 6px; }
+    .account-phone-group {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--panel);
+      display: grid;
+      gap: 6px;
+    }
+    .account-phone-title {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .account-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .account-phone-group .account-row:first-of-type { border-top: 0; padding-top: 2px; }
+    .account-row-main { display: grid; gap: 3px; min-width: 0; flex: 1 1 180px; }
+    .account-row-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .account-row-meta { color: var(--muted); font-size: 12px; }
+    .account-row-action {
+      flex: 0 0 auto;
+      min-height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .account-row-action:hover { border-color: var(--teal); }
+    .account-row-action.primary { border-color: var(--teal); background: var(--teal); color: var(--ink); }
+    .account-status-tag {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--panel-3);
+      color: var(--muted);
+    }
+    .account-status-tag.ok { background: #e5f6f0; color: #167c69; }
+    .account-status-tag.invalid { background: #ffebed; color: #b42318; }
+    .account-status-tag.unknown { background: #fff3cf; color: #8a5a00; }
 
     .account-submit {
       min-height: 42px;
@@ -1013,15 +1065,11 @@
         </div>
         <div id="accountCurrentMeta" class="send-hint"></div>
         <div class="account-current-actions">
-          <button id="accountProbeBtn" class="mini-btn" type="button">检查账号状态</button>
+          <button id="accountProbeBtn" class="mini-btn" type="button">检查登录状态</button>
         </div>
       </div>
-      <div id="switchAccountWrap" class="account-switch-wrap" hidden>
-        <div class="send-label">同一手机号的账号</div>
-        <div id="switchAccountList" class="send-results"></div>
-      </div>
       <div id="personalAccountsWrap" class="account-switch-wrap" hidden>
-        <div class="send-label">账号库中的个人号</div>
+        <div class="send-label">个人账号</div>
         <div id="personalAccountList" class="send-results"></div>
       </div>
       <div id="accountState" class="account-state" role="status"></div>
@@ -1186,8 +1234,6 @@
     const accountCurrentRole = document.getElementById("accountCurrentRole");
     const accountCurrentMeta = document.getElementById("accountCurrentMeta");
     const accountProbeBtn = document.getElementById("accountProbeBtn");
-    const switchAccountWrap = document.getElementById("switchAccountWrap");
-    const switchAccountList = document.getElementById("switchAccountList");
     const personalAccountsWrap = document.getElementById("personalAccountsWrap");
     const personalAccountList = document.getElementById("personalAccountList");
     const phoneForm = document.getElementById("phoneForm");
@@ -1253,6 +1299,8 @@
     let accountProfile = null;
     let accountProfileSeq = 0;
     let personalAccounts = [];
+    let accountGroups = [];
+    let accountOverview = { accounts: [], groups: [] };
     let pendingActivateAccountId = "";
     let loadedDatasetVersion = "";
     let datasetUpdateAvailable = false;
@@ -1380,6 +1428,55 @@
       return nickname ? nickname + " · " + account.id : account.id;
     }
 
+    function friendlyAccountMessage(message, fallback) {
+      const text = String(message || "").trim();
+      if (!text) return fallback || "登录已失效，请重新登录";
+      if (/token|授权|过期|登陆|登录|非法|失效|invalid|401|403/i.test(text)) {
+        return "登录已失效，请重新登录";
+      }
+      if (/网络错误|HTTP|非 ?JSON|异常|失败/i.test(text)) {
+        return "暂时无法检查登录状态，请稍后重试";
+      }
+      return text;
+    }
+
+    function overviewAccountDetail(accountId) {
+      return accountOverview.accounts.find(function (item) {
+        return String(item.id) === String(accountId);
+      }) || null;
+    }
+
+    function accountGroupRoleLabel(detail) {
+      if (!detail || !detail.role) return "";
+      const group = accountOverview.groups.find(function (item) {
+        return String(item.phone_group || "") === String(detail.phone_group || "");
+      });
+      if (!group || !Array.isArray(group.accounts) || group.accounts.length < 2) return "";
+      return detail.role === "small" ? "小号" : "大号";
+    }
+
+    function accountLoginStatus(account) {
+      if (account && account.valid === true) return { label: "登录正常", className: "ok" };
+      if (account && account.valid === false) return { label: "登录已失效", className: "invalid" };
+      if (!account || !account.has_token) return { label: "未登录", className: "unknown" };
+      return { label: "待检查", className: "unknown" };
+    }
+
+    function accountSelectOptionText(account) {
+      const detail = overviewAccountDetail(account.id);
+      if (!detail) return accountLabel(account);
+      let text = accountLabel(account);
+      const meta = [];
+      if (detail.phone_masked) meta.push(detail.phone_masked);
+      const role = accountGroupRoleLabel(detail);
+      if (role) meta.push(role);
+      if (meta.length) text += "（" + meta.join(" · ") + "）";
+      if (detail.valid === true) text += " · 登录正常";
+      else if (detail.valid === false) text += " · 登录已失效";
+      else if (detail.valid === null || !detail.has_token) text += " · 未登录";
+      return text;
+    }
+
     function renderAccountSelect() {
       const accounts = Array.isArray(accountsManifest.accounts) ? accountsManifest.accounts : [];
       accountSelect.textContent = "";
@@ -1395,7 +1492,7 @@
       accounts.forEach(function (account) {
         const option = document.createElement("option");
         option.value = account.id;
-        option.textContent = accountLabel(account);
+        option.textContent = accountSelectOptionText(account);
         accountSelect.appendChild(option);
       });
       const stored = window.localStorage.getItem("flip_cards_account_id") || "";
@@ -2159,41 +2256,11 @@
       track("admin_modal", { action: "view_flip_cards_app", record_count: records.length });
     }
 
-    function renderSwitchAccountList(rows, currentId) {
-      const list = Array.isArray(rows) ? rows : [];
-      if (!currentId || list.length < 2) {
-        switchAccountWrap.hidden = true;
-        switchAccountList.textContent = "";
-        return;
-      }
-      switchAccountWrap.hidden = false;
-      switchAccountList.textContent = "";
-      list.forEach(function (item) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "send-result-item";
-        const userId = String(item.user_id || "");
-        const main = document.createElement("span");
-        main.className = "send-result-main";
-        main.textContent = (item.nickname || userId) + (userId === String(currentId) ? " ✓" : "");
-        const meta = document.createElement("span");
-        meta.className = "send-result-meta";
-        meta.textContent = (item.role === "small" ? "小号" : "大号") + " · " + userId;
-        button.append(main, meta);
-        button.disabled = userId === String(currentId);
-        button.addEventListener("click", function () {
-          void switchFlipAccount(userId);
-        });
-        switchAccountList.appendChild(button);
-      });
-    }
-
     async function loadAccountProfile(showTrack) {
       const accountId = selectedAccountId;
       const seq = ++accountProfileSeq;
       if (!accountId) {
         accountCurrentCard.hidden = true;
-        switchAccountWrap.hidden = true;
         return;
       }
       accountCurrentCard.hidden = false;
@@ -2204,13 +2271,20 @@
       });
       accountCurrentRole.hidden = true;
       accountCurrentRole.className = "account-role-tag";
-      accountCurrentMeta.textContent = "正在检查账号状态…";
+      accountCurrentMeta.textContent = "正在检查登录状态…";
       try {
         const data = await apiJson("/account-management/probe?account_id=" + encodeURIComponent(accountId));
         if (seq !== accountProfileSeq || selectedAccountId !== accountId) return;
         accountProfile = data || {};
-        const role = data.role === "small" ? "small" : (data.role === "big" ? "big" : "");
-        if (role) {
+        const detail = overviewAccountDetail(accountId);
+        const role = data.role === "small"
+          ? "small"
+          : (data.role === "big" ? "big" : (detail && detail.role === "small" ? "small" : (detail && detail.role === "big" ? "big" : "")));
+        if (role && (accountGroupRoleLabel(detail) || !detail)) {
+          accountCurrentRole.hidden = false;
+          accountCurrentRole.textContent = role === "small" ? "小号" : "大号";
+          accountCurrentRole.className = "account-role-tag " + role;
+        } else if (role && detail && !detail.phone_group) {
           accountCurrentRole.hidden = false;
           accountCurrentRole.textContent = role === "small" ? "小号" : "大号";
           accountCurrentRole.className = "account-role-tag " + role;
@@ -2219,11 +2293,20 @@
           accountCurrentName.textContent = accountLabel({ id: accountId, nickname: data.nickname });
         }
         if (data.valid) {
-          accountCurrentMeta.textContent = "Token 有效" + (role ? " · 当前为" + (role === "small" ? "小号" : "大号") : "");
+          accountCurrentMeta.textContent = "登录状态正常" + (role ? " · 当前为" + (role === "small" ? "小号" : "大号") : "");
         } else {
-          accountCurrentMeta.textContent = "Token 无效：" + (data.message || "请重新登录");
+          accountCurrentMeta.textContent = friendlyAccountMessage(data.message, "登录已失效，请重新登录");
         }
-        renderSwitchAccountList(data.big_small, accountId);
+        if (detail) {
+          detail.valid = data.valid;
+          detail.message = data.message || "";
+          if (role) detail.role = role;
+          if (data.nickname) detail.nickname = data.nickname;
+          if (!personalAccountsWrap.hidden) {
+            renderPersonalAccounts(accountOverview.accounts, accountOverview.groups);
+          }
+          renderAccountSelect();
+        }
         if (showTrack) {
           track("admin_modal", {
             action: "probe_flip_account",
@@ -2235,8 +2318,7 @@
       } catch (error) {
         if (seq !== accountProfileSeq || selectedAccountId !== accountId) return;
         accountProfile = null;
-        renderSwitchAccountList([], accountId);
-        accountCurrentMeta.textContent = "账号检查失败：" + (error.message || "请稍后重试");
+        accountCurrentMeta.textContent = "暂时无法检查登录状态，请稍后重试";
         if (showTrack) {
           track("admin_modal", {
             action: "probe_flip_account",
@@ -2248,11 +2330,11 @@
       }
     }
 
-    async function switchFlipAccount(targetUserId) {
+    async function switchFlipAccount(sourceAccountId, targetUserId) {
       if (accountBusy) return;
-      const fromId = selectedAccountId;
+      const fromId = sourceAccountId || selectedAccountId;
       setAccountBusy(true);
-      setAccountState("正在切换到同一手机号的其他账号…");
+      setAccountState("正在刷新登录状态，请稍候…");
       try {
         const result = await apiJson("/account-management/switch", {
           method: "POST",
@@ -2277,8 +2359,7 @@
           pendingActivateAccountId = "";
           updateModal.hidden = false;
           setUpdateNotice(
-            "已切换到 " + (account.nickname || targetId) + "，但启动刷新任务失败："
-            + (result.job_error || "请手动刷新"),
+            "已刷新登录状态，但启动翻牌刷新任务失败：" + (result.job_error || "请稍后重试"),
             "error"
           );
           setUpdateState("等待手动刷新");
@@ -2297,60 +2378,179 @@
         updateModal.hidden = false;
         pollRefreshJob(result.job_id, targetId);
       } catch (error) {
-        setAccountState(error.message || "切换账号失败", "error");
+        setAccountState(friendlyAccountMessage(error.message, "切换账号失败，请稍后重试"), "error");
         setAccountBusy(false);
       }
     }
 
-    function renderPersonalAccounts(accounts) {
+    function focusFlipLoginForm(message) {
+      setAccountState(message || "请使用手机号和短信验证码重新登录后再试", "error");
+      phoneInput.focus();
+    }
+
+    function renderPersonalAccounts(accounts, groups) {
       const rows = Array.isArray(accounts) ? accounts : [];
+      const groupRows = Array.isArray(groups) && groups.length ? groups : [];
       if (!rows.length) {
         personalAccountsWrap.hidden = true;
         personalAccountList.textContent = "";
         return;
       }
+      const byId = {};
+      rows.forEach(function (account) { byId[String(account.id)] = account; });
       personalAccountsWrap.hidden = false;
       personalAccountList.textContent = "";
-      rows.forEach(function (account) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "send-result-item";
-        const accountId = String(account.id || "");
-        const isCurrent = accountId === String(selectedAccountId);
-        const canLoad = Boolean(account.has_token) || Boolean(account.in_manifest);
-        const main = document.createElement("span");
-        main.className = "send-result-main";
-        main.textContent = (account.nickname || accountId) + (isCurrent ? " ✓" : "");
-        const meta = document.createElement("span");
-        meta.className = "send-result-meta";
-        let detail = accountId;
-        if (!account.has_token) detail += " · Token 缺失";
-        else if (!account.in_manifest) detail += " · 点击加载";
-        meta.textContent = detail;
-        button.append(main, meta);
-        button.disabled = isCurrent || !canLoad;
-        button.addEventListener("click", function () {
-          void activatePersonalAccount(account);
+      const renderGroup = function (group) {
+        const ids = Array.isArray(group.accounts) ? group.accounts.map(String) : [];
+        if (!ids.length) return;
+        const box = document.createElement("div");
+        box.className = "account-phone-group";
+        const title = document.createElement("div");
+        title.className = "account-phone-title";
+        const masked = String(group.phone_masked || "").trim();
+        title.textContent = masked && masked !== "未保存手机号" ? "手机号 " + masked : "未保存手机号";
+        box.appendChild(title);
+        ids.forEach(function (accountId) {
+          const account = byId[accountId];
+          if (!account) return;
+          const isCurrent = accountId === String(selectedAccountId);
+          const role = account.role === "small" ? "small" : (account.role === "big" ? "big" : "");
+          const roleLabel = ids.length > 1 && role ? (role === "small" ? "小号" : "大号") : "个人账号";
+          const status = accountLoginStatus(account);
+          const row = document.createElement("div");
+          row.className = "account-row";
+          const main = document.createElement("div");
+          main.className = "account-row-main";
+          const titleRow = document.createElement("div");
+          titleRow.className = "account-row-title";
+          const name = document.createElement("strong");
+          name.textContent = account.nickname || accountId;
+          titleRow.appendChild(name);
+          const roleTag = document.createElement("span");
+          roleTag.className = "account-role-tag " + (role || "");
+          roleTag.textContent = roleLabel;
+          titleRow.appendChild(roleTag);
+          const statusTag = document.createElement("span");
+          statusTag.className = "account-status-tag " + status.className;
+          statusTag.textContent = status.label;
+          titleRow.appendChild(statusTag);
+          if (isCurrent) {
+            const currentTag = document.createElement("span");
+            currentTag.className = "account-status-tag ok";
+            currentTag.textContent = "当前查看";
+            titleRow.appendChild(currentTag);
+          }
+          main.appendChild(titleRow);
+          const meta = document.createElement("div");
+          meta.className = "account-row-meta";
+          let metaText = "口袋号 " + accountId;
+          if (account.valid === false) metaText += " · 登录已失效，请重新登录";
+          else if (!account.in_manifest && account.valid === true) metaText += " · 暂无翻牌记录";
+          else if (!account.has_token) metaText += " · 尚未登录";
+          meta.textContent = metaText;
+          main.appendChild(meta);
+          row.appendChild(main);
+
+          const makeAction = function (text, primary, handler) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "account-row-action" + (primary ? " primary" : "");
+            btn.textContent = text;
+            btn.addEventListener("click", handler);
+            return btn;
+          };
+          const validSource = String(group.valid_account_id || "");
+          if (account.valid === false) {
+            if (group.has_valid && validSource && validSource !== accountId) {
+              row.appendChild(makeAction(
+                isCurrent ? "刷新登录状态" : "切换并刷新登录",
+                !isCurrent,
+                function () { void switchFlipAccount(validSource, accountId); }
+              ));
+            } else {
+              row.appendChild(makeAction("重新登录", false, function () {
+                focusFlipLoginForm("请使用手机号和短信验证码重新登录后再试");
+              }));
+            }
+          } else if (account.valid === true) {
+            if (!isCurrent) {
+              row.appendChild(makeAction(
+                account.in_manifest ? "切换到该账号" : "加载并切换",
+                true,
+                function () { void activatePersonalAccount(account); }
+              ));
+            }
+          } else {
+            if (!isCurrent && account.in_manifest) {
+              row.appendChild(makeAction("切换到该账号", true, function () {
+                accountModal.hidden = true;
+                void applyViewingAccount(accountId);
+                track("admin_modal", { action: "switch_personal_account", account_id: accountId });
+              }));
+            } else if (!isCurrent) {
+              row.appendChild(makeAction("重新登录", false, function () {
+                focusFlipLoginForm("请使用手机号和短信验证码重新登录后再试");
+              }));
+            }
+          }
+          box.appendChild(row);
         });
-        personalAccountList.appendChild(button);
-      });
+        personalAccountList.appendChild(box);
+      };
+      if (groupRows.length) {
+        groupRows.forEach(renderGroup);
+      } else {
+        renderGroup({ phone_masked: "未保存手机号", accounts: rows.map(function (item) { return String(item.id); }) });
+      }
     }
 
     async function loadPersonalAccounts(showTrack) {
       try {
         const data = await apiJson("/account-management/personal-accounts");
-        personalAccounts = Array.isArray(data.accounts) ? data.accounts : [];
-        renderPersonalAccounts(personalAccounts);
+        accountOverview = {
+          accounts: Array.isArray(data.accounts) ? data.accounts : [],
+          groups: Array.isArray(data.groups) ? data.groups : []
+        };
+        personalAccounts = accountOverview.accounts;
+        accountGroups = accountOverview.groups;
+        renderPersonalAccounts(personalAccounts, accountGroups);
+        renderAccountSelect();
         if (showTrack) {
           track("admin_modal", { action: "load_personal_accounts", count: personalAccounts.length });
         }
       } catch (error) {
         personalAccounts = [];
-        personalAccountsWrap.hidden = true;
+        accountGroups = [];
+        personalAccountsWrap.hidden = false;
         personalAccountList.textContent = "";
+        const empty = document.createElement("div");
+        empty.className = "send-history-empty";
+        empty.textContent = "暂时无法读取个人账号，请稍后重试";
+        personalAccountList.appendChild(empty);
         if (showTrack) {
           track("admin_modal", { action: "load_personal_accounts", result: "failed", status: error.status || 0 });
         }
+      }
+    }
+
+    async function refreshAccountOverview(showTrack) {
+      try {
+        const data = await apiJson("/account-management/personal-accounts");
+        accountOverview = {
+          accounts: Array.isArray(data.accounts) ? data.accounts : [],
+          groups: Array.isArray(data.groups) ? data.groups : []
+        };
+        personalAccounts = accountOverview.accounts;
+        accountGroups = accountOverview.groups;
+        renderAccountSelect();
+        if (!personalAccountsWrap.hidden) {
+          renderPersonalAccounts(personalAccounts, accountGroups);
+        }
+        if (showTrack) {
+          track("admin_modal", { action: "refresh_personal_accounts", count: personalAccounts.length });
+        }
+      } catch (_) {
+        return;
       }
     }
 
@@ -2391,7 +2591,7 @@
         return;
       }
       if (!account.has_token) {
-        setAccountState("该账号 Token 缺失，请先登录更新", "error");
+        setAccountState("该账号尚未登录，请先使用手机号和短信验证码登录", "error");
         return;
       }
       setAccountBusy(true);
@@ -2425,7 +2625,7 @@
         pollRefreshJob(jobId, accountId);
         track("admin_modal", { action: "load_personal_account", account_id: accountId });
       } catch (error) {
-        setAccountState(error.message || "启动翻牌刷新失败", "error");
+        setAccountState(friendlyAccountMessage(error.message, "启动翻牌刷新失败，请稍后重试"), "error");
         setAccountBusy(false);
       }
     }
@@ -2438,8 +2638,6 @@
       setAccountForms("");
       setAccountState("正在检查账号管理状态");
       accountCurrentCard.hidden = true;
-      switchAccountWrap.hidden = true;
-      switchAccountList.textContent = "";
       personalAccountsWrap.hidden = true;
       personalAccountList.textContent = "";
       setAccountBusy(true);
@@ -2453,8 +2651,8 @@
         }
         setAccountForms("phone");
         setAccountState("");
-        await loadAccountProfile(false);
         await loadPersonalAccounts(false);
+        await loadAccountProfile(false);
         phoneInput.focus();
       } catch (error) {
         setAccountState(error.message || "无法读取账号管理状态", "error");
@@ -2525,6 +2723,7 @@
                 selectedAccountId = activatedId;
                 void loadLatestRecords();
               }
+              void refreshAccountOverview(false);
               return;
             }
             if (job.state === "failed") {
@@ -2551,6 +2750,7 @@
         accountAdminEnabled = Boolean(capability.enabled);
         updateStatusBtn.hidden = !accountAdminEnabled;
         if (!accountAdminEnabled) return;
+        await refreshAccountOverview(false);
         let job = null;
         const storedJobId = window.localStorage.getItem("flip_cards_refresh_job_id") || "";
         if (storedJobId) {
@@ -2773,13 +2973,13 @@
         }
         if (!account.has_token) {
           sendAccountHint.hidden = false;
-          sendAccountHint.textContent = "当前查看账号未登录或 Token 缺失，请先在“账号管理”中登录后再发送。";
+          sendAccountHint.textContent = "当前查看账号尚未登录或登录已失效，请先在“账号管理”中重新登录后再发送。";
           sendMemberSearch.disabled = true;
         } else {
           sendMemberSearch.disabled = false;
           if (data.balance_error) {
             sendAccountHint.hidden = false;
-            sendAccountHint.textContent = data.balance_error;
+            sendAccountHint.textContent = friendlyAccountMessage(data.balance_error, "暂时无法检查登录状态，请稍后重试");
           } else {
             sendAccountHint.hidden = true;
             sendAccountHint.textContent = "";
@@ -2795,7 +2995,7 @@
         if (activeSeq !== sendSessionSeq) return;
         sendBalance.textContent = "-";
         sendAccountHint.hidden = false;
-        sendAccountHint.textContent = error.message || "读取账号状态失败";
+        sendAccountHint.textContent = friendlyAccountMessage(error.message, "读取账号状态失败，请稍后重试");
         if (showTrack) flipSendTrack("balance_refresh", { result: "failed", status: error.status || 0 });
       }
     }

@@ -460,9 +460,54 @@ class FlipCardsApiTests(unittest.IsolatedAsyncioTestCase):
                 return_value={
                     "ok": True,
                     "accounts": [
-                        {"id": "172884074", "nickname": "xxgg2333", "has_token": True},
-                        {"id": "147062891", "nickname": "dady", "has_token": True},
-                        {"id": "174063630", "nickname": "嘉仪行程小助理", "has_token": True},
+                        {
+                            "id": "172884074",
+                            "nickname": "xxgg2333",
+                            "has_token": True,
+                            "valid": False,
+                            "message": "登录已失效，请重新登录",
+                            "role": "",
+                            "phone_group": "group-b",
+                            "phone_masked": "+86 177****4879",
+                        },
+                        {
+                            "id": "147062891",
+                            "nickname": "dady",
+                            "has_token": True,
+                            "valid": False,
+                            "message": "登录已失效，请重新登录",
+                            "role": "big",
+                            "phone_group": "group-a",
+                            "phone_masked": "+86 170****3976",
+                        },
+                        {
+                            "id": "174063630",
+                            "nickname": "嘉仪行程小助理",
+                            "has_token": True,
+                            "valid": True,
+                            "message": "",
+                            "role": "small",
+                            "phone_group": "group-a",
+                            "phone_masked": "+86 170****3976",
+                        },
+                    ],
+                    "groups": [
+                        {
+                            "phone_group": "group-a",
+                            "phone_masked": "+86 170****3976",
+                            "accounts": ["147062891", "174063630"],
+                            "has_valid": True,
+                            "valid_account_id": "174063630",
+                            "preferred_account_id": "174063630",
+                        },
+                        {
+                            "phone_group": "group-b",
+                            "phone_masked": "+86 177****4879",
+                            "accounts": ["172884074"],
+                            "has_valid": False,
+                            "valid_account_id": "",
+                            "preferred_account_id": "172884074",
+                        },
                     ],
                 },
             ) as status,
@@ -490,7 +535,15 @@ class FlipCardsApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("174063630", accounts)
         self.assertTrue(accounts["172884074"]["in_manifest"])
         self.assertFalse(accounts["174063630"]["in_manifest"])
-        status.assert_called_once_with("messenger-status", {})
+        self.assertEqual(accounts["174063630"]["valid"], True)
+        self.assertEqual(accounts["174063630"]["role"], "small")
+        groups = listing.json()["groups"]
+        self.assertEqual(len(groups), 2)
+        phone_group = next(item for item in groups if item["phone_group"] == "group-a")
+        self.assertTrue(phone_group["has_valid"])
+        self.assertEqual(phone_group["valid_account_id"], "174063630")
+        self.assertEqual(phone_group["accounts"], ["147062891", "174063630"])
+        status.assert_called_once_with("messenger-account-overview", {})
         self.assertEqual(started.status_code, 200)
         self.assertEqual(started.json()["job_id"], "d" * 32)
         raw.assert_called_once_with("flip-start-job", {"account_id": "174063630"})
@@ -750,8 +803,6 @@ class FlipCardsTemplateTests(unittest.TestCase):
         self.assertIn('id="sendHistoryList"', template)
         self.assertIn('id="accountCurrentCard"', template)
         self.assertIn('id="accountProbeBtn"', template)
-        self.assertIn('id="switchAccountWrap"', template)
-        self.assertIn('id="switchAccountList"', template)
         self.assertIn('id="personalAccountsWrap"', template)
         self.assertIn('id="personalAccountList"', template)
         self.assertNotIn('翻牌页仅管理个人号', template)
@@ -759,7 +810,12 @@ class FlipCardsTemplateTests(unittest.TestCase):
         self.assertIn('"/account-management/switch"', template)
         self.assertIn('"/account-management/personal-accounts"', template)
         self.assertIn('"/account-management/start-job"', template)
-        self.assertIn('function renderSwitchAccountList(rows, currentId)', template)
+        self.assertIn('.account-phone-group', template)
+        self.assertIn('.account-row', template)
+        self.assertIn('切换并刷新登录', template)
+        self.assertNotIn('Token 已失效', template)
+        self.assertNotIn('Token 有效', template)
+        self.assertNotIn('Token 缺失', template)
         self.assertIn('function activatePersonalAccount(account)', template)
         self.assertIn('const SEND_CONFIRM_WORD = "确认发送"', template)
         self.assertIn('apiJson("/send", {', template)

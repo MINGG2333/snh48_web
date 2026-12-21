@@ -31,6 +31,7 @@
 - Token 只在 `config/accounts.json`（root 0600）中；网页进程不读取、不返回、不写日志。
 - 网页通过本机 root 特权桥 `snh48-privileged-bridge-flip.service` 调用新增命令：
   - `messenger-status`：个人号清单（不含 Token/手机号）；
+  - `messenger-account-overview`：2026-12-21 起用于账号管理页，按手机号分组探测个人号，返回脱敏手机号、大号/小号、登录是否有效与友好状态文案（不含 Token/完整手机号），用于两页账号分组展示及同手机号失效账号的“切换并刷新登录”；
   - `messenger-probe`：验证个人号 Token，并返回同一手机号的大号/小号列表；
   - `messenger-switch`：在同一手机号的大号/小号之间切换，保存新 Token 并标记 personal；
   - `messenger-history`：读取房间最近消息；

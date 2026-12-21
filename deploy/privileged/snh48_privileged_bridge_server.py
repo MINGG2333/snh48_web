@@ -25,7 +25,8 @@ SERVICE_SETTINGS = {
     "flip": {
         "commands": frozenset({
             "send-sms", "security-answer", "verify-code", "job-status", "latest-job",
-            "messenger-status", "messenger-probe", "messenger-history", "messenger-send",
+            "messenger-status", "messenger-account-overview", "messenger-probe",
+            "messenger-history", "messenger-send",
             "messenger-delete", "messenger-delete-batch", "messenger-switch",
             "flip-send-account", "flip-send-quote", "flip-send", "flip-send-history",
             "flip-start-job",
@@ -37,6 +38,7 @@ SERVICE_SETTINGS = {
             "messenger-history": 45,
             "messenger-probe": 45,
             "messenger-status": 45,
+            "messenger-account-overview": 60,
             "messenger-delete": 45,
             "messenger-delete-batch": 60,
             "messenger-switch": 45,

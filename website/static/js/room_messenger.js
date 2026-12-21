@@ -25,6 +25,7 @@
             confirm_word: "确认发送"
         },
         accounts: [],
+        groups: [],
         binding: {},
         accountValid: null,
         bigSmall: [],
@@ -81,17 +82,27 @@
 
     function toast(message, kind) {
         var el = $("toast");
-        el.textContent = String(message || "");
+        el.textContent = String(message || "").replace(/Token/gi, "登录状态").replace(/账号池/g, "自动任务账号");
         el.className = "rm-toast" + (kind === "error" ? " is-error" : kind === "success" ? " is-success" : "");
         el.hidden = false;
         clearTimeout(el._timer);
         el._timer = setTimeout(function () { el.hidden = true; }, kind === "error" ? 5200 : 3200);
     }
 
+    function friendlyMessage(message) {
+        var text = String(message == null ? "" : message).trim();
+        if (!text) return text;
+        if (/token|授权|过期|登陆|登录|非法|失效|invalid|401|403/i.test(text)) {
+            return "登录已失效，请重新登录";
+        }
+        return text.replace(/Token/gi, "登录状态").replace(/账号池/g, "自动任务账号");
+    }
+
     function showError(el, message) {
         if (!el) return;
-        el.textContent = String(message || "");
-        el.hidden = !message;
+        var text = message ? String(message).replace(/Token/gi, "登录状态").replace(/账号池/g, "自动任务账号") : "";
+        el.textContent = text;
+        el.hidden = !text;
     }
 
     function formatTime(ms) {
@@ -259,19 +270,24 @@
     function loadAccount() {
         return api("/account").then(function (data) {
             S.accounts = Array.isArray(data.accounts) ? data.accounts : [];
+            S.groups = Array.isArray(data.groups) ? data.groups : [];
             S.binding = data.binding || {};
             S.accountValid = null;
             S.bigSmall = [];
+            var boundAccount = S.binding.account_id
+                ? S.accounts.find(function (item) { return String(item.id) === String(S.binding.account_id); })
+                : null;
+            if (boundAccount && typeof boundAccount.valid === "boolean") {
+                S.accountValid = boundAccount.valid;
+            }
             if (data.limits) S.limits = data.limits;
             if (typeof data.daily_sent === "number") S.dailySent = data.daily_sent;
             renderAccount();
             renderDailyMeter();
             renderAccountList();
-            renderSwitchAccounts();
             updateComposerState();
             renderQueueAccount();
             loadJobs();
-            if (S.binding.account_id) probeAccount(true);
             if (S.channel && !S.messages.length) {
                 initialLoad();
                 startPolling();
@@ -295,8 +311,8 @@
         var role = currentAccountRole();
         $("accountMeta").textContent = bound
             ? (invalid
-                ? "Token 已失效，请重新登录"
-                : ("绑定个人号 · " + bound + (role === "small" ? " · 小号" : role === "big" ? " · 大号" : "")))
+                ? "登录已失效，请重新登录"
+                : ("当前账号 · " + bound + (role === "small" ? " · 小号" : role === "big" ? " · 大号" : "")))
             : "登录后即可发送房间消息";
         $("accountLoginBtn").innerHTML = invalid
             ? '<i class="fas fa-key"></i> 重新登录'
@@ -310,6 +326,10 @@
     function currentAccountRole() {
         var accountId = String((S.binding || {}).account_id || "");
         if (!accountId) return "";
+        var account = (S.accounts || []).find(function (item) {
+            return String(item.id || "") === accountId;
+        });
+        if (account && (account.role === "small" || account.role === "big")) return account.role;
         var row = (S.bigSmall || []).find(function (item) {
             return String(item.user_id || "") === accountId;
         });
@@ -340,33 +360,132 @@
         renderRoleWarning("scheduleAccountWarning");
     }
 
+    function accountStatusInfo(account) {
+        if (account && account.valid === true) return { label: "登录正常", className: "is-ok" };
+        if (account && account.valid === false) return { label: "登录已失效", className: "is-invalid" };
+        if (!account || !account.has_token) return { label: "未登录", className: "is-muted" };
+        return { label: "待检查", className: "is-muted" };
+    }
+
+    function accountRoleLabel(account, groupIds) {
+        if (!groupIds || groupIds.length < 2) return "个人账号";
+        if (!account || !account.role) return "";
+        return account.role === "small" ? "小号" : "大号";
+    }
+
+    function focusLoginForm(message) {
+        if (message) showError($("accountFormError"), message);
+        var phone = $("accountPhone");
+        if (phone) {
+            phone.focus();
+            if (phone.scrollIntoView) phone.scrollIntoView({ block: "nearest" });
+        }
+    }
+
     function renderAccountList() {
         var wrap = $("accountList");
         if (!S.accounts.length) {
-            wrap.innerHTML = '<div class="rm-empty-small">账号库中还没有个人号，请先登录一个账号</div>';
+            wrap.innerHTML = '<div class="rm-empty-small">还没有个人账号，请先登录一个账号</div>';
             return;
         }
         wrap.innerHTML = "";
-        S.accounts.forEach(function (account) {
-            var button = document.createElement("button");
-            button.type = "button";
-            button.className = "rm-account-option";
-            var active = S.binding && String(S.binding.account_id) === String(account.id);
-            button.innerHTML =
-                '<span class="rm-account-option-name">' + escapeHtml(account.nickname || ("个人号 " + account.id)) +
-                (active ? ' <i class="fas fa-check" style="color:var(--primary)"></i>' : "") + '</span>' +
-                '<span class="rm-account-option-meta">' + escapeHtml(account.id) +
-                (account.has_token ? "" : " · Token 缺失") + '</span>';
-            button.addEventListener("click", function () {
-                bindAccount(account.id);
+        var byId = {};
+        S.accounts.forEach(function (account) { byId[String(account.id)] = account; });
+        var groups = Array.isArray(S.groups) && S.groups.length
+            ? S.groups
+            : [{ phone_group: "all", phone_masked: "个人账号", accounts: S.accounts.map(function (item) { return String(item.id); }) }];
+        groups.forEach(function (group) {
+            var groupIds = (Array.isArray(group.accounts) ? group.accounts : []).map(String);
+            if (!groupIds.length) return;
+            var box = document.createElement("div");
+            box.className = "rm-account-group";
+            var heading = document.createElement("div");
+            heading.className = "rm-account-group-title";
+            var masked = String(group.phone_masked || "").trim();
+            heading.textContent = masked && masked !== "未保存手机号" ? "手机号 " + masked : "未保存手机号";
+            box.appendChild(heading);
+            var validSource = String(group.valid_account_id || "");
+            groupIds.forEach(function (accountId) {
+                var account = byId[accountId];
+                if (!account) return;
+                var active = S.binding && String(S.binding.account_id) === accountId;
+                var status = accountStatusInfo(account);
+                var roleLabel = accountRoleLabel(account, groupIds);
+                var row = document.createElement("div");
+                row.className = "rm-account-row";
+                var main = document.createElement("div");
+                main.className = "rm-account-row-main";
+                var titleRow = document.createElement("div");
+                titleRow.className = "rm-account-row-title";
+                var name = document.createElement("strong");
+                name.textContent = account.nickname || ("个人号 " + accountId);
+                titleRow.appendChild(name);
+                if (roleLabel) {
+                    var roleTag = document.createElement("span");
+                    roleTag.className = "rm-account-role-tag " + (account.role === "small" ? "small" : (account.role === "big" ? "big" : "single"));
+                    roleTag.textContent = roleLabel;
+                    titleRow.appendChild(roleTag);
+                }
+                var statusTag = document.createElement("span");
+                statusTag.className = "rm-account-status-tag " + status.className;
+                statusTag.textContent = status.label;
+                titleRow.appendChild(statusTag);
+                if (active) {
+                    var currentTag = document.createElement("span");
+                    currentTag.className = "rm-account-status-tag is-current";
+                    currentTag.textContent = "当前使用";
+                    titleRow.appendChild(currentTag);
+                }
+                main.appendChild(titleRow);
+                var meta = document.createElement("div");
+                meta.className = "rm-account-row-meta";
+                var metaText = "口袋号 " + accountId;
+                if (account.valid === false) metaText += " · 登录已失效，请重新登录";
+                else if (!account.has_token) metaText += " · 尚未登录";
+                meta.textContent = metaText;
+                main.appendChild(meta);
+                row.appendChild(main);
+
+                var action = null;
+                if (active) {
+                    if (account.valid === false || !account.has_token) {
+                        if (account.valid === false && group.has_valid && validSource && validSource !== accountId) {
+                            action = { text: "刷新登录状态", primary: true, run: function () { switchAccount(accountId, validSource); } };
+                        } else {
+                            action = { text: "重新登录", primary: false, run: function () { focusLoginForm("请使用手机号和短信验证码重新登录后再试"); } };
+                        }
+                    }
+                } else if (account.valid === true) {
+                    action = { text: "切换并绑定", primary: true, run: function () { bindAccount(accountId); } };
+                } else if (account.valid === false) {
+                    if (group.has_valid && validSource) {
+                        action = { text: "切换并刷新登录", primary: true, run: function () { switchAccount(accountId, validSource); } };
+                    } else {
+                        action = { text: "重新登录", primary: false, run: function () { focusLoginForm("请使用手机号和短信验证码重新登录后再试"); } };
+                    }
+                } else {
+                    action = { text: "重新登录", primary: false, run: function () { focusLoginForm("请使用手机号和短信验证码重新登录后再试"); } };
+                }
+                if (action) {
+                    var button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "rm-account-row-action" + (action.primary ? " is-primary" : "");
+                    button.textContent = action.text;
+                    button.addEventListener("click", action.run);
+                    row.appendChild(button);
+                }
+                box.appendChild(row);
             });
-            wrap.appendChild(button);
+            wrap.appendChild(box);
         });
     }
 
     function bindAccount(accountId) {
         api("/account/bind", { method: "POST", body: { account_id: accountId } }).then(function (data) {
             S.binding = data.binding || {};
+            S.accountValid = null;
+            var boundAccount = S.accounts.find(function (item) { return String(item.id) === String(accountId); });
+            if (boundAccount && typeof boundAccount.valid === "boolean") S.accountValid = boundAccount.valid;
             renderAccount();
             updateComposerState();
             closeModal("accountModal");
@@ -392,9 +511,7 @@
         $("smsStatus").textContent = "";
         $("accountCode").value = "";
         renderAccountList();
-        renderSwitchAccounts();
         openModal("accountModal");
-        if (S.binding.account_id) probeAccount(true);
     }
 
     function sendSms() {
@@ -531,13 +648,23 @@
                 if (data.valid && !S.binding.nickname && data.nickname) {
                     S.binding.nickname = data.nickname;
                 }
+                var entry = (S.accounts || []).find(function (item) {
+                    return String(item.id) === String(accountId);
+                });
+                if (entry) {
+                    entry.valid = Boolean(data.valid);
+                    entry.message = data.valid ? "" : friendlyMessage(data.message);
+                    if (data.nickname) entry.nickname = data.nickname;
+                    if (data.role === "small" || data.role === "big") entry.role = data.role;
+                }
                 renderAccount();
-                renderSwitchAccounts();
+                var modal = $("accountModal");
+                if (modal && !modal.hidden) renderAccountList();
                 if (!data.valid) {
-                    $("tokenWarningText").textContent = "个人号 Token 已失效：" + (data.message || "请重新登录");
-                    if (!silent || wasValid !== false) toast("个人号 Token 已失效，请重新登录", "error");
+                    $("tokenWarningText").textContent = "账号登录已失效，请重新登录";
+                    if (!silent || wasValid !== false) toast("账号登录已失效，请重新登录", "error");
                 } else if (!silent) {
-                    toast("Token 有效：" + (data.nickname || data.account_id), "success");
+                    toast("登录状态正常：" + (data.nickname || data.account_id), "success");
                 }
             })
             .catch(function (error) {
@@ -545,41 +672,16 @@
             });
     }
 
-    function renderSwitchAccounts() {
-        var wrap = $("switchAccountWrap");
-        var list = $("switchAccountList");
-        var rows = S.bigSmall || [];
-        if (!S.binding.account_id || rows.length < 2) {
-            wrap.hidden = true;
-            list.innerHTML = "";
-            return;
-        }
-        wrap.hidden = false;
-        list.innerHTML = "";
-        rows.forEach(function (item) {
-            var button = document.createElement("button");
-            button.type = "button";
-            button.className = "rm-account-option";
-            var role = item.role === "small" ? "小号" : "大号";
-            button.innerHTML =
-                '<span class="rm-account-option-name">' + escapeHtml(item.nickname || item.user_id) +
-                (item.current ? ' <i class="fas fa-check" style="color:var(--primary)"></i>' : "") + '</span>' +
-                '<span class="rm-account-option-meta">' + role + ' · ' + escapeHtml(item.user_id) + '</span>';
-            button.disabled = Boolean(item.current);
-            button.addEventListener("click", function () {
-                if (!item.current) switchAccount(item.user_id);
-            });
-            list.appendChild(button);
-        });
-    }
-
-    function switchAccount(targetUserId) {
+    function switchAccount(targetUserId, sourceAccountId) {
         var button = $("accountLoginBtn");
         button.disabled = true;
         showError($("accountFormError"), "");
         api("/account/switch", {
             method: "POST",
-            body: { target_user_id: String(targetUserId) }
+            body: {
+                account_id: String(sourceAccountId || (S.binding && S.binding.account_id) || ""),
+                target_user_id: String(targetUserId)
+            }
         }).then(function (data) {
             S.binding = data.binding || {};
             S.accountValid = null;
@@ -591,7 +693,7 @@
             loadRecent();
             if (S.channel) initialLoad();
         }).catch(function (error) {
-            showError($("accountFormError"), error.message);
+            showError($("accountFormError"), friendlyMessage(error.message));
         }).finally(function () {
             button.disabled = false;
         });
@@ -1290,7 +1392,13 @@
 
     function markTokenInvalid(message) {
         S.accountValid = false;
-        $("tokenWarningText").textContent = "个人号 Token 已失效：" + String(message || "请重新登录");
+        $("tokenWarningText").textContent = "账号登录已失效，请重新登录";
+        var accountId = String((S.binding || {}).account_id || "");
+        var entry = (S.accounts || []).find(function (item) { return String(item.id) === accountId; });
+        if (entry) {
+            entry.valid = false;
+            entry.message = friendlyMessage(message);
+        }
         renderAccount();
     }
 
