@@ -24,6 +24,25 @@ function haversine(lat1,lon1,lat2,lon2){
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function imgSrc(s){return String(s||'').replace(/^大屏地图_assets\//,'/static/big-screen-map/assets/');}
+const TRAFFIC_SOURCE_LABEL = {
+  '上海室内大屏':'上海室内大屏 Word 文档',
+  '上海室内大屏·大内屏':'上海室内大屏·大内屏 Word 文档',
+  '上海室外':'上海室外 Word 文档',
+  '全国购物中心资源PDF':'全国购物中心资源 PDF',
+  '临时标注':'临时标注'
+};
+function trafficEntries(p){
+  const raw=p.traffic;
+  if(!raw) return [];
+  const list=Array.isArray(raw)?raw:[{source:p.source,value:raw,unit:'万人次/周'}];
+  return list.filter(e=>e && e.value!=='' && e.value!==null && e.value!==undefined).map(e=>{
+    const source=e.source||p.source;
+    return {source,label:TRAFFIC_SOURCE_LABEL[source]||source,value:String(e.value),unit:e.unit||'万人次/周'};
+  });
+}
+function trafficSearchText(p){
+  return trafficEntries(p).map(e=>`${e.value} ${e.unit} ${e.label} ${e.source}`).join(' ');
+}
 function openLightbox(src){document.getElementById('lightboxImg').src=src;document.getElementById('lightbox').style.display='flex';}
 function closeLightbox(e){if(e.target.id!=='lightboxImg'){document.getElementById('lightbox').style.display='none';}}
 // WGS84 -> GCJ-02 (for AMap tiles)
@@ -116,7 +135,7 @@ function getFilters(){
     if(price!=='all' && priceTier(p)!==price) return false;
     if(!approxOn && p.approx) return false;
     if(q){
-      const hay=[p.name,p.point,p.address,p.sku||'',p.source,p.price_text].join(' ').toLowerCase();
+      const hay=[p.name,p.point,p.address,p.sku||'',p.source,p.price_text,trafficSearchText(p)].join(' ').toLowerCase();
       if(!hay.includes(q)) return false;
     }
     return true;
@@ -140,11 +159,8 @@ function popupHtml(p){
   if(p.address) rows.push(['地址',p.address]);
   if(p.size) rows.push(['尺寸',p.size]);
   if(p.area) rows.push(['可视面积',p.area]);
-  if(p.traffic){
-    let tv=String(p.traffic);
-    if(p.source==='上海室内大屏·大内屏') tv=tv+' 万/人次（周均）';
-    else if(/^\d+(\.\d+)?$/.test(tv)) tv=tv+' 万人次/周';
-    rows.push(['周客流/数据',tv]);
+  for(const t of trafficEntries(p)){
+    rows.push(['周客流', `${t.value} ${t.unit}（${t.label}）`]);
   }
   if(p.hours) rows.push(['亮屏时间',p.hours]);
   rows.push(['来源',p.source]);

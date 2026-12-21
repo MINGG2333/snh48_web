@@ -7,7 +7,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "10.82m*2.88m=31.16㎡",
-  "traffic": "58.9",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "58.9",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "37.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市西藏北路166号",
   "note": "艺人应援需经纪公司/工作室授权，无法提供则换点或取消；需商场审核，通过后可上刊",
@@ -29,7 +40,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "10.00m*6.00m=60.00㎡",
-  "traffic": "33",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "33",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "33.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市广富林路1788弄",
   "note": "",
@@ -51,7 +73,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "8.50m*10.00m=85.00㎡",
-  "traffic": "19.2",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "19.2",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "19.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市漕宝路1011号（虹梅路地铁站1号口步行100米）",
   "note": "应援需经纪公司/工作室授权，无法提供则换点或取消；商场上刊，素材至少提前5个工作日",
@@ -73,7 +106,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "7.10m*3.10m=22.01㎡",
-  "traffic": "40.2",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "40.2",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "40.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市沪太路1111号",
   "note": "",
@@ -95,7 +139,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "5.40m*2.30m=12.42㎡",
-  "traffic": "49.5",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "49.5",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "49.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市顾村镇丹霞山路50弄（刘行地铁站出入口旁）",
   "note": "",
@@ -117,7 +172,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "5.50m*3.10m=17.05㎡",
-  "traffic": "65.4",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "65.4",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "95.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市中山北路3300号（金沙江路地铁站2号口步行50米）",
   "note": "",
@@ -139,7 +205,13 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "70.41m*2.08m=146.45㎡",
-  "traffic": "28.3",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "28.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市东大名路501号（国际客运中心地铁站出入口步行320米）",
   "note": "",
@@ -161,7 +233,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "6.76m*3.02m=20.42㎡",
-  "traffic": "25",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "25",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市龙华东路325号（世博会博物馆地铁站3号口步行180米）",
   "note": "",
@@ -183,7 +266,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "8.60m*3.20m=27.52㎡",
-  "traffic": "19.2",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "19.2",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "19.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市漕宝路1011号（虹梅路地铁站1号口步行100米）",
   "note": "商场上刊，素材至少提前5个工作日提供",
@@ -205,7 +299,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "3.65m*3.46m=12.61㎡",
-  "traffic": "14.6",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "14.6",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "22.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市金高路1882号",
   "note": "",
@@ -227,7 +332,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "7.50m*4.20m=31.50㎡",
-  "traffic": "30.7",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "30.7",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "30.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市沪亭北路99弄（九亭地铁站4号口步行370米）",
   "note": "艺人应援需经纪公司/工作室授权，无法提供则换点或取消",
@@ -249,7 +365,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "5.87m*2.98m=17.49㎡",
-  "traffic": "14.4",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "14.4",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "14.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市鲁南路538号",
   "note": "",
@@ -271,7 +398,13 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "7.04m*4.00m=28.16㎡",
-  "traffic": "24.8",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "24.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市联友路388号",
   "note": "",
@@ -293,7 +426,18 @@
   "price_text": "1400/3天",
   "price_daily": 466.6666666666667,
   "size": "7.04m*3.36m=23.65㎡",
-  "traffic": "29",
+  "traffic": [
+   {
+    "source": "上海室内大屏",
+    "value": "29",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "29.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市龙华路2778号（龙华地铁站5号口旁）",
   "note": "",
@@ -315,7 +459,7 @@
   "price_text": "1500/天",
   "price_daily": 1500,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市长宁区长宁路823号",
   "note": "中庭大屏、B2/1F导视屏×2、B2地铁通道四面屏、B1电子屏×2；10:00-22:00（轮播）",
@@ -336,7 +480,7 @@
   "price_text": "1500/天",
   "price_daily": 1500,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市闵行区申长路688号",
   "note": "",
@@ -358,7 +502,7 @@
   "price_text": "2000/天（工作日）",
   "price_daily": 2000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区南京东路830号",
   "note": "",
@@ -379,7 +523,7 @@
   "price_text": "1800/3天",
   "price_daily": 600,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区西藏中路268号",
   "note": "",
@@ -401,7 +545,13 @@
   "price_daily": 600,
   "size": "14m×3m",
   "area": "42㎡",
-  "traffic": "60",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "60",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市黄浦区南京东路829号",
   "note": "黄浦·南京东路商圈；标准刊例价 70,000元/周（15s/180次/天）",
@@ -424,7 +574,13 @@
   "price_daily": 600,
   "size": "5.76m×2.88m",
   "area": "16.58㎡",
-  "traffic": "30",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "30",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市黄浦区南京东路353号",
   "note": "黄浦·南京东路商圈；标准刊例价 70,000元/周（15s/180次/天）",
@@ -447,7 +603,13 @@
   "price_daily": 600,
   "size": "14m×8m",
   "area": "112㎡",
-  "traffic": "30",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "30",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:50-22:10",
   "address": "上海市普陀区大渡河路196号",
   "note": "普陀·长风公园/华师大商圈；标准刊例价 70,000元/周（15s/180次/天）；长风大悦城即日起不接应援",
@@ -470,7 +632,13 @@
   "price_daily": 600,
   "size": "10m×2.5m",
   "area": "25㎡",
-  "traffic": "42",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "42",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市长宁区金钟路788号",
   "note": "长宁·淞虹路商圈；标准刊例价 70,000元/周（15s/180次/天）",
@@ -493,7 +661,13 @@
   "price_daily": 600,
   "size": "11m×7m",
   "area": "77㎡",
-  "traffic": "44",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "44",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:40-22:20",
   "address": "上海市杨浦区淞沪路8号",
   "note": "杨浦·五角场商圈；标准刊例价 70,000元/周（15s/180次/天）",
@@ -516,7 +690,13 @@
   "price_daily": 600,
   "size": "5m×10m",
   "area": "50㎡",
-  "traffic": "40",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "40",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:50-22:10",
   "address": "上海市虹口区东大名路1089号",
   "note": "虹口·北外滩/外白渡桥商圈；标准刊例价 60,000元/周（15s/180次/天）",
@@ -539,7 +719,13 @@
   "price_daily": 600,
   "size": "5m×7m",
   "area": "35㎡",
-  "traffic": "48",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "48",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:50-22:10",
   "address": "上海市静安区西藏北路166号",
   "note": "静安·大悦城商圈；标准刊例价 60,000元/周（15s/180次/天）",
@@ -562,7 +748,13 @@
   "price_daily": 600,
   "size": "10m×3m",
   "area": "30㎡",
-  "traffic": "43",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "43",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:45-22:15",
   "address": "上海市虹口区西江湾路388号",
   "note": "虹口·虹口足球场商圈；标准刊例价 60,000元/周（15s/180次/天）",
@@ -585,7 +777,13 @@
   "price_daily": 600,
   "size": "7m×3m+7m×3m",
   "area": "21+21㎡",
-  "traffic": "28",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "28",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市黄浦区徐家汇路268号",
   "note": "黄浦·新天地/马当路商圈；标准刊例价 50,000元/周（15s/180次/天）",
@@ -608,7 +806,13 @@
   "price_daily": 600,
   "size": "12m×6.5m",
   "area": "78㎡",
-  "traffic": "21",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "21",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:50-22:10",
   "address": "上海市浦东新区懿行路603号",
   "note": "浦东·三林商圈；标准刊例价 50,000元/周（15s/180次/天）",
@@ -631,7 +835,13 @@
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
-  "traffic": "60",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "60",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09：50-22：10（周日-周四），09：50-22：40（周五-周六）",
   "address": "上海市杨浦区淞沪路77号",
   "note": "杨浦·五角场商圈；标准刊例价 50,000元/周（15s/180次/天）",
@@ -654,7 +864,13 @@
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
-  "traffic": "35",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "35",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09：50-22：10（周日-周四），09：50-22：40（周五-周六）",
   "address": "上海市宝山区一二八纪念路968号",
   "note": "宝山·庙行/共康商圈；标准刊例价 50,000元/周（15s/180次/天）",
@@ -677,7 +893,13 @@
   "price_daily": 600,
   "size": "5m×10m",
   "area": "50㎡",
-  "traffic": "24",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "24",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09：50-22：00（周一-周四），09：50-22：30（周五-周日）",
   "address": "上海市闵行区颛兴东路1570号",
   "note": "闵行·颛桥/北桥商圈；标准刊例价 40,000元/周（15s/180次/天）",
@@ -700,7 +922,13 @@
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
-  "traffic": "34",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "34",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:50-22:10（周日-周四），09:50-22:40（周五-周六）",
   "address": "上海市松江区广富林路658号",
   "note": "松江·松江万达广场商圈；标准刊例价 40,000元/周（15s/180次/天）",
@@ -723,7 +951,13 @@
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
-  "traffic": "30",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "30",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:50-22:10",
   "address": "上海市青浦区淀山湖大道851号",
   "note": "青浦·青浦城区商圈；标准刊例价 40,000元/周（15s/180次/天）",
@@ -746,7 +980,13 @@
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
-  "traffic": "30",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "30",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09：50-22：10（周日-周四），09:50-22：40（周五-周六）",
   "address": "上海市嘉定区胜辛路426号",
   "note": "嘉定·嘉定新城商圈；标准刊例价 40,000元/周（15s/180次/天）",
@@ -769,7 +1009,13 @@
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
-  "traffic": "40",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "40",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:50-22:10",
   "address": "上海市浦东新区年家浜路518号",
   "note": "浦东·康桥/周浦商圈；标准刊例价 40,000元/周（15s/180次/天）",
@@ -792,7 +1038,13 @@
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
-  "traffic": "35",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "35",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09：50-22：10（周日-周四），09：50-22：40（周五-周六）",
   "address": "上海市嘉定区金沙江西路1051弄",
   "note": "嘉定·江桥商圈；标准刊例价 40,000元/周（15s/180次/天）",
@@ -815,7 +1067,13 @@
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
-  "traffic": "36",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "36",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09：50-22：10（周日-周四），09：50-22：40（周五-周六）",
   "address": "上海市金山区龙皓路1088号",
   "note": "金山·金山卫商圈；标准刊例价 40,000元/周（15s/180次/天）",
@@ -838,7 +1096,13 @@
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
-  "traffic": "22",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "22",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:50-22:10",
   "address": "上海市浦东新区金高路1882号",
   "note": "浦东·金桥商圈；标准刊例价 40,000元/周（15s/180次/天）",
@@ -861,7 +1125,13 @@
   "price_daily": 600,
   "size": "5m×8m",
   "area": "40㎡",
-  "traffic": "28",
+  "traffic": [
+   {
+    "source": "上海室内大屏·大内屏",
+    "value": "28",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09：50-22：10（周日-周四），09：50-22：40（周五-周六）",
   "address": "上海市闵行区鲁康路永跃路360号",
   "note": "闵行·浦江镇商圈；标准刊例价 40,000元/周（15s/180次/天）",
@@ -883,7 +1153,7 @@
   "price_text": "2500/5天",
   "price_daily": 500,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "人民广场地铁站9号口",
   "note": "",
@@ -904,7 +1174,7 @@
   "price_text": "3800/5天",
   "price_daily": 760,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "人民广场地铁站7号口",
   "note": "",
@@ -925,7 +1195,7 @@
   "price_text": "4800/5天",
   "price_daily": 960,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "人民广场地铁站10号口",
   "note": "",
@@ -946,7 +1216,7 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市闵行区申长路688号",
   "note": "",
@@ -967,7 +1237,7 @@
   "price_text": "2200/天",
   "price_daily": 2200,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市徐汇区漕溪北路339号",
   "note": "",
@@ -988,7 +1258,7 @@
   "price_text": "2400/天",
   "price_daily": 2400,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区南京东路353号",
   "note": "商场室内天幕",
@@ -1009,7 +1279,7 @@
   "price_text": "3000/天",
   "price_daily": 3000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区马当路245号",
   "note": "",
@@ -1030,7 +1300,7 @@
   "price_text": "3000/天",
   "price_daily": 3000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市静安区西藏北路166号",
   "note": "",
@@ -1051,7 +1321,7 @@
   "price_text": "3000/天",
   "price_daily": 3000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市徐汇区中山南二路699号",
   "note": "",
@@ -1072,7 +1342,7 @@
   "price_text": "3000/天",
   "price_daily": 3000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市杨浦区黄兴路2228号",
   "note": "",
@@ -1093,7 +1363,7 @@
   "price_text": "3000/天",
   "price_daily": 3000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市徐汇区宜山路455号",
   "note": "",
@@ -1114,7 +1384,7 @@
   "price_text": "3000/天",
   "price_daily": 3000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市闵行区七莘路1507号",
   "note": "",
@@ -1135,7 +1405,7 @@
   "price_text": "3000/天",
   "price_daily": 3000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市闵行区吴中路1588号",
   "note": "",
@@ -1156,7 +1426,7 @@
   "price_text": "3000/天",
   "price_daily": 3000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市普陀区真北路818号",
   "note": "",
@@ -1177,7 +1447,7 @@
   "price_text": "3000/天",
   "price_daily": 3000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市浦东新区御北路456号",
   "note": "",
@@ -1198,7 +1468,7 @@
   "price_text": "3000/天",
   "price_daily": 3000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市宝山区沪太路1933号",
   "note": "",
@@ -1219,7 +1489,7 @@
   "price_text": "方形3600/天，竖屏3200/天",
   "price_daily": null,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区南京东路340号",
   "note": "",
@@ -1240,7 +1510,7 @@
   "price_text": "3600/天",
   "price_daily": 3600,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区淮海中路（古今附近）",
   "note": "",
@@ -1261,7 +1531,7 @@
   "price_text": "3800/天",
   "price_daily": 3800,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市静安区西藏北路166号",
   "note": "",
@@ -1282,7 +1552,7 @@
   "price_text": "3800/天",
   "price_daily": 3800,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区西藏中路268号",
   "note": "",
@@ -1303,7 +1573,7 @@
   "price_text": "3800/天",
   "price_daily": 3800,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区淮海中路918号",
   "note": "",
@@ -1324,7 +1594,7 @@
   "price_text": "6200/天",
   "price_daily": 6200,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区南京东路299号",
   "note": "",
@@ -1345,7 +1615,7 @@
   "price_text": "6200/天",
   "price_daily": 6200,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区淮海中路138号",
   "note": "",
@@ -1366,7 +1636,7 @@
   "price_text": "6200/天",
   "price_daily": 6200,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市普陀区长寿路155号",
   "note": "",
@@ -1387,7 +1657,7 @@
   "price_text": "6800/天",
   "price_daily": 6800,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区南京东路409号",
   "note": "",
@@ -1408,7 +1678,7 @@
   "price_text": "8600/天",
   "price_daily": 8600,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区南京东路步行街世纪广场",
   "note": "",
@@ -1429,7 +1699,7 @@
   "price_text": "需查档期",
   "price_daily": null,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "人民广场地铁站8、9、10、11号口",
   "note": "需查档期",
@@ -1450,7 +1720,7 @@
   "price_text": "2.9w/天",
   "price_daily": 29000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区南京东路步行街",
   "note": "",
@@ -1471,7 +1741,7 @@
   "price_text": "2.8w/天",
   "price_daily": 28000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市虹桥商务区",
   "note": "虹桥枢纽室内沉浸式LED数字森林",
@@ -1492,7 +1762,7 @@
   "price_text": "3.2w/天",
   "price_daily": 32000,
   "size": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市徐汇区肇嘉浜路1111号",
   "note": "",
@@ -1513,7 +1783,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.65m*2.68m=17.82㎡",
-  "traffic": "60.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "60.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市五角场街道黄兴路2228号",
   "note": "分辨率 2528 × 1080；SKU MS02253",
@@ -1537,7 +1813,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.65m*2.68m=17.82㎡",
-  "traffic": "60.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "60.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市五角场街道黄兴路2228号",
   "note": "分辨率 2528 × 1080；SKU MS02254",
@@ -1561,7 +1843,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.3m*2.8m=20.44㎡",
-  "traffic": "56.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "56.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市长宁路1018号",
   "note": "分辨率 1792 × 672；SKU MS01499",
@@ -1585,7 +1873,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "10.82m*2.88m=31.16㎡",
-  "traffic": "37.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "37.1",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "58.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市西藏北路166号",
   "note": "分辨率 3136 × 832；SKU MS04074",
@@ -1609,7 +1908,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.1m*3.5m=28.35㎡",
-  "traffic": "37.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "37.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市西藏北路166号",
   "note": "分辨率 2528 × 1080；SKU MS01504",
@@ -1633,7 +1938,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "10.0m*6.0m=60.00㎡",
-  "traffic": "33.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "33.0",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "33",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市广富林路1788弄",
   "note": "分辨率 3696 × 2016；SKU MS01505",
@@ -1657,7 +1973,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.5m*10.0m=85.00㎡",
-  "traffic": "19.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "19.2",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "19.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市漕宝路1011号(虹梅路地铁站1号口步行100米)",
   "note": "分辨率 848 × 996；SKU MS02354",
@@ -1681,7 +2008,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "40.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "40.3",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "40.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市沪太路1111号",
   "note": "分辨率 2528 × 1080；SKU MS01498",
@@ -1705,7 +2043,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.4m*2.3m=12.42㎡",
-  "traffic": "49.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "49.6",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "49.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市顾村镇丹霞山路50弄(刘行地铁站出入口旁)",
   "note": "分辨率 2528 × 1080；SKU MS01502",
@@ -1729,7 +2078,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.5m*3.1m=17.05㎡",
-  "traffic": "95.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "95.3",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "65.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市中山北路3300号(金沙江路地铁站2号口步行50米)",
   "note": "分辨率 2236 × 1260；SKU MS02703",
@@ -1753,7 +2113,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.76m*3.02m=20.42㎡",
-  "traffic": "24.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.1",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "25",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市龙华东路325号(世博会博物馆地铁站3号口步行180 米)",
   "note": "分辨率 1728 × 736；SKU MS02534",
@@ -1777,7 +2148,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.6m*3.2m=27.52㎡",
-  "traffic": "19.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "19.2",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "19.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市漕宝路1011号(虹梅路地铁站1号口步行100米)",
   "note": "分辨率 3456 × 1280；SKU MS02353",
@@ -1801,7 +2183,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "3.648m*3.456m=12.61㎡",
-  "traffic": "22.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "22.1",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "14.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市金高路1882号",
   "note": "分辨率 1280 × 1080；SKU MS02841",
@@ -1825,7 +2218,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.5m*4.2m=31.50㎡",
-  "traffic": "30.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "30.6",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "30.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市沪亭北路99弄(九亭地铁站4号口步行370米)",
   "note": "分辨率 1920 × 1080；SKU MS02217",
@@ -1849,7 +2253,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.87m*2.98m=17.49㎡",
-  "traffic": "14.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "14.4",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "14.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市鲁南路538号",
   "note": "分辨率 1920 × 1080；SKU MS02409",
@@ -1873,7 +2288,18 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "4.1m*2.0m=8.20㎡",
-  "traffic": "29.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "29.0",
+    "unit": "万人次/周"
+   },
+   {
+    "source": "上海室内大屏",
+    "value": "29",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市龙华路2778号(龙华地铁站5号口旁)",
   "note": "分辨率 3872 × 1848；SKU MS02865",
@@ -1897,7 +2323,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.64m*4.32m=37.32㎡",
-  "traffic": "33.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "33.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "上海市徐泾镇崧泽大道2229弄66号(徐盈路地铁站出入口 旁)",
   "note": "分辨率 3456 × 1728；SKU MS01510",
@@ -1921,7 +2353,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "10.6m*6.0m=63.60㎡",
-  "traffic": "38.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "38.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市北清路1号",
   "note": "分辨率 1792 × 960；SKU MS02732",
@@ -1944,7 +2382,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "9.6m*4.0m=38.40㎡",
-  "traffic": "79.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "79.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市欣宁街15号",
   "note": "分辨率 2528 × 1080；SKU MS01470",
@@ -1967,7 +2411,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "72.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "72.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市西大望路甲22号",
   "note": "分辨率 2528 × 1080；SKU MS01468",
@@ -1990,7 +2440,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.2m*2.5m=13.00㎡",
-  "traffic": "59.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "59.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市朝阳北路101号",
   "note": "分辨率 2528 × 1080；SKU MS01467",
@@ -2013,7 +2469,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "9.6m*2.9m=27.84㎡",
-  "traffic": "29.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "29.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市长阳镇长于大街28号院",
   "note": "分辨率 1920 × 576；SKU MS01484",
@@ -2036,7 +2498,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "14.6m*8.2m=119.72㎡",
-  "traffic": "41.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "41.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市永兴路7号院1号楼(生物医药基地地铁站A西北口直 达)",
   "note": "分辨率 1770 × 960；SKU MS01479",
@@ -2059,7 +2527,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.3m*2.9m=15.37㎡",
-  "traffic": "24.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市政通南路2号院1号楼",
   "note": "分辨率 1056 × 576；SKU MS01481",
@@ -2082,7 +2556,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "9.0m*15.0m=135.00㎡",
-  "traffic": "25.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "25.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市丽泽路300号",
   "note": "分辨率 1280 × 2304；SKU MS02099",
@@ -2105,7 +2585,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.7m*2.9m=19.43㎡",
-  "traffic": "45.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "45.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市丰科路1号",
   "note": "分辨率 2528 × 1080；SKU MS01472",
@@ -2128,7 +2614,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "67.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "67.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市新华西街58号",
   "note": "分辨率 2528 × 1080；SKU MS01469",
@@ -2151,7 +2643,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.0m*18.0m=108.00㎡",
-  "traffic": "25.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "25.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市东三环中路65号",
   "note": "分辨率 768 × 2304；SKU MS02729",
@@ -2174,7 +2672,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "11.9m*6.7m=79.73㎡",
-  "traffic": "16.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "16.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市新宫地铁站D口直达",
   "note": "分辨率 1920 × 1080；SKU MS01475",
@@ -2197,7 +2701,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.2m*3.5m=21.70㎡",
-  "traffic": "14.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "14.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市欣旺北大街8号1幢",
   "note": "分辨率 1920 × 1080；SKU MS02819",
@@ -2220,7 +2730,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.2m*2.7m=14.04㎡",
-  "traffic": "8.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "8.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市金宝街88号(灯市口地铁站C东南口步行340米)",
   "note": "分辨率 1664 × 832；SKU MS02176",
@@ -2243,7 +2759,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.8m*2.3m=13.34㎡",
-  "traffic": "21.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "21.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市马家堡街道南三环西路16号",
   "note": "分辨率 2528 × 1080；SKU MS01473",
@@ -2266,7 +2788,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "3.61m*2.22m=8.01㎡",
-  "traffic": "21.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "21.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市马家堡东路101号院10号楼",
   "note": "分辨率 1764 × 1080；SKU MS01478",
@@ -2289,7 +2817,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "2.89m*1.12m=3.24㎡",
-  "traffic": "21.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "21.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市马家堡东路101号院10号楼",
   "note": "分辨率 1152 × 448；SKU MS02851",
@@ -2312,7 +2846,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "26.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "26.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "北京市翠微路12号",
   "note": "分辨率 2528 × 1080；SKU MS01471",
@@ -2335,7 +2875,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "15.2m*4.0m=60.80㎡",
-  "traffic": "37.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "37.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "广州市天河路232号",
   "note": "分辨率 5056 × 1344；SKU MS01533",
@@ -2358,7 +2904,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.0m*2.1m=12.60㎡",
-  "traffic": "104.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "104.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "广州市天河路228号",
   "note": "分辨率 2528 × 1080；SKU MS01530",
@@ -2381,7 +2933,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.0m*2.1m=12.60㎡",
-  "traffic": "104.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "104.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "广州市天河路228号",
   "note": "分辨率 2528 × 1080；SKU MS01531",
@@ -2404,7 +2962,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.7m*2.9m=19.43㎡",
-  "traffic": "36.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "36.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "广州市云城东路501号",
   "note": "分辨率 2528 × 1080；SKU MS01532",
@@ -2427,7 +2991,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "35.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "35.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "广州市棠乐路1号",
   "note": "分辨率 2528 × 1080；SKU MS01529",
@@ -2450,7 +3020,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "13.056m*7.68m=100.27㎡",
-  "traffic": "16.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "16.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "广州市南沙街道东湾村番中公路黄阁段37号之一",
   "note": "分辨率 2176 × 1280；SKU MS02901",
@@ -2473,7 +3049,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "31.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "31.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "广州市增城大道69号",
   "note": "分辨率 3840 × 1080；SKU MS02089",
@@ -2496,7 +3078,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.2m*14.88m=107.14㎡",
-  "traffic": "19.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "19.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "广州市知识大道534号(旺村地铁站B口步行180米)",
   "note": "分辨率 1800 × 3720；SKU MS02433",
@@ -2519,7 +3107,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*4.0m=28.40㎡",
-  "traffic": "20.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "20.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "广州市体育西路191号中石化大厦",
   "note": "分辨率 1920 × 1080；SKU MS01534",
@@ -2542,7 +3136,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "9.0m*3.8m=34.20㎡",
-  "traffic": "13.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "13.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "广州市广州大道北980号(梅花园地铁站D口步行470米)",
   "note": "分辨率 2528 × 1080；SKU MS01537",
@@ -2565,7 +3165,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "13.4m*7.7m=103.18㎡",
-  "traffic": "57.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "57.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市福田街道福安社区福华三路268-269号",
   "note": "分辨率 1920 × 1080；SKU MS01544",
@@ -2588,7 +3194,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "70.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "70.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市西乡街道麻布社区海城路3号前城滨海花园2栋",
   "note": "分辨率 2528 × 1080；SKU MS01543",
@@ -2611,7 +3223,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.4m*3.5m=29.40㎡",
-  "traffic": "89.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "89.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市新安街道海旺社区新湖路99、101号",
   "note": "分辨率 2528 × 1080；SKU MS01546",
@@ -2634,7 +3252,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "9.2m*3.8m=34.96㎡",
-  "traffic": "52.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "52.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市福田街道福华一路348号",
   "note": "分辨率 2528 × 1080；SKU MS01547",
@@ -2657,7 +3281,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "15.9m*8.98m=142.78㎡",
-  "traffic": "24.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市民治街道民泰社区龙华大道1002号",
   "note": "分辨率 1920 × 1080；SKU MS03883",
@@ -2680,7 +3310,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.8m*2.5m=14.50㎡",
-  "traffic": "42.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "42.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市沙头街道下沙社区滨河大道9289号滨河时代裙楼京 基百纳时代广场",
   "note": "分辨率 2528 × 1080；SKU MS01548",
@@ -2703,7 +3339,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.8m*2.9m=16.82㎡",
-  "traffic": "43.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "43.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市马田街道禾湾社区松白路4699号(公明广场正对面)",
   "note": "分辨率 1920 × 1080；SKU MS01549",
@@ -2726,7 +3368,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "36.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "36.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市爱联社区爱南路666号星河时代",
   "note": "分辨率 2528 × 1080；SKU MS01545",
@@ -2749,7 +3397,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.6m*1.8m=11.88㎡",
-  "traffic": "43.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "43.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市沙河街道华夏街社区深南大道9028号",
   "note": "分辨率 2600 × 700；SKU MS01556",
@@ -2772,7 +3426,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "3.84m*6.79m=26.07㎡",
-  "traffic": "20.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "20.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市南山街道桂湾社区听海大道5059号(桂湾地铁站E口 步行320米)",
   "note": "分辨率 1080 × 1920；SKU MS02519",
@@ -2795,7 +3455,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "4.8m*2.6m=12.48㎡",
-  "traffic": "25.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "25.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市福永街道怀德社区广深公路福永段77号",
   "note": "分辨率 1920 × 1080；SKU MS01553",
@@ -2818,7 +3484,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.0m*3.0m=15.00㎡",
-  "traffic": "30.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "30.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "深圳市金田路2030号",
   "note": "分辨率 1920 × 1080；SKU MS02150",
@@ -2841,7 +3513,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.0m*9.0m=45.00㎡",
-  "traffic": "48.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "48.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "南京市双龙大道1698号(百家湖地铁站1号口步行130米)",
   "note": "分辨率 1080 × 1920；SKU MS03988",
@@ -2864,7 +3542,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.0m*9.0m=45.00㎡",
-  "traffic": "48.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "48.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "南京市双龙大道1698号(百家湖地铁站1号口步行130米)",
   "note": "分辨率 1080 × 1920；SKU MS03989",
@@ -2887,7 +3571,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.6m*3.0m=22.80㎡",
-  "traffic": "28.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "28.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "南京市东山街道潭园西路199号",
   "note": "分辨率 2528 × 1080；SKU MS01799",
@@ -2910,7 +3600,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "25.2m*18.0m=453.60㎡",
-  "traffic": "31.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "31.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "南京市建康路1号",
   "note": "分辨率 1412 × 988；SKU MS02256",
@@ -2933,7 +3629,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.9m*5.1m=35.19㎡",
-  "traffic": "26.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "26.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "南京市金尧路22号(尧化门地铁站2号口步行300米)",
   "note": "分辨率 1920 × 1440；SKU MS01801",
@@ -2956,7 +3658,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.1m*10.2m=62.22㎡",
-  "traffic": "50.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "50.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "武汉市高新大道718号",
   "note": "分辨率 760 × 1320；SKU MS02977",
@@ -2979,7 +3687,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "50.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "50.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "武汉市高新大道718号",
   "note": "分辨率 2528 × 1080；SKU MS01736",
@@ -3002,7 +3716,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.0m*3.0m=18.00㎡",
-  "traffic": "38.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "38.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "武汉市青年路518号(范湖地铁站C口步行80米)",
   "note": "分辨率 1280 × 640；SKU MS01740",
@@ -3025,7 +3745,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.0m*3.0m=18.00㎡",
-  "traffic": "32.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "32.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "武汉市团结大道1335号(仁和路地铁站D口步行360米)",
   "note": "分辨率 1920 × 1080；SKU MS01745",
@@ -3048,7 +3774,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.2m*3.5m=21.70㎡",
-  "traffic": "30.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "30.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "武汉市龙阳大道58号(龙阳村地铁站出入口旁)",
   "note": "分辨率 1920 × 1080；SKU MS01755",
@@ -3071,7 +3803,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "21.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "21.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "武汉市唐家墩路5号(范湖地铁站G口出,向东步行即可到达)",
   "note": "分辨率 3840 × 1080；SKU MS01737",
@@ -3094,7 +3832,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "63.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "63.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市观音桥步行街8号",
   "note": "分辨率 2528 × 1080；SKU MS02064",
@@ -3117,7 +3861,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.1m*3.5m=28.35㎡",
-  "traffic": "105.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "105.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市大坪石油路长江二路174号(石油路地铁站1B口步行 150米)",
   "note": "分辨率 2528 × 1080；SKU MS02061",
@@ -3140,7 +3890,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.2m*2.6m=13.52㎡",
-  "traffic": "32.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "32.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市杨家坪步行街珠江路48号",
   "note": "分辨率 2528 × 1080；SKU MS02063",
@@ -3163,7 +3919,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "9.0m*2.3m=20.70㎡",
-  "traffic": "67.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "67.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市接圣街8号",
   "note": "分辨率 2432 × 768；SKU MS02071",
@@ -3186,7 +3948,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "18.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "18.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市南滨路80号",
   "note": "分辨率 2528 × 1080；SKU MS02062",
@@ -3209,7 +3977,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.1m*2.8m=14.28㎡",
-  "traffic": "32.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "32.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市礼慈路14-15号(礼嘉地铁站4B口步行260米)",
   "note": "分辨率 2560 × 1440；SKU MS02413",
@@ -3232,7 +4006,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.36m*7.0m=44.52㎡",
-  "traffic": "26.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "26.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市中央公园同茂大道369、373号(10号线中央公园西 站1号口直达)",
   "note": "分辨率 1080 × 1188；SKU MS02182",
@@ -3255,7 +4035,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.8m*2.9m=16.82㎡",
-  "traffic": "30.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "30.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市双福街道南北大道北段726号",
   "note": "分辨率 2304 × 1152；SKU MS02084",
@@ -3278,7 +4064,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "3.36m*6.4m=21.50㎡",
-  "traffic": "32.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "32.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市化龙桥街道华盛路6号4-18",
   "note": "分辨率 1344 × 2560；SKU MS03889",
@@ -3301,7 +4093,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "3.4m*6.4m=21.76㎡",
-  "traffic": "32.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "32.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市化龙桥街道华盛路6号4-18",
   "note": "分辨率 1344 × 2560；SKU MS03891",
@@ -3324,7 +4122,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "3.4m*6.4m=21.76㎡",
-  "traffic": "32.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "32.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "重庆市化龙桥街道华盛路6号4-18",
   "note": "分辨率 1344 × 2560；SKU MS03893",
@@ -3347,7 +4151,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.96m*4.0m=35.84㎡",
-  "traffic": "35.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "35.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "苏州市御窑路1999号(龙道浜地铁站2号东南口步行250米)",
   "note": "分辨率 3584 × 1600；SKU MS01817",
@@ -3370,7 +4180,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.0m*4.0m=28.00㎡",
-  "traffic": "18.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "18.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "苏州市武威路588号",
   "note": "分辨率 1920 × 1080；SKU MS01825",
@@ -3393,7 +4209,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.0m*2.4m=14.40㎡",
-  "traffic": "24.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "苏州市天鹅荡路1-1号",
   "note": "分辨率 1920 × 768；SKU MS02861",
@@ -3416,7 +4238,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "15.0m*8.6m=129.00㎡",
-  "traffic": "44.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "44.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "无锡市蠡湖大道与高浪路交叉口西北侧",
   "note": "分辨率 1920 × 1080；SKU MS02691",
@@ -3439,7 +4267,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "52.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "52.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "无锡市团结中路3号",
   "note": "分辨率 2528 × 1080；SKU MS01855",
@@ -3462,7 +4296,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "m*4.8m=㎡",
-  "traffic": "21.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "21.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-21:30",
   "address": "青岛市云南路街道四川路23号",
   "note": "分辨率 608 × 1080,1920 × 1080；SKU MS01903",
@@ -3485,7 +4325,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.8m*3.2m=18.56㎡",
-  "traffic": "21.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "21.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "青岛市海尔大道与香港路交汇处",
   "note": "分辨率 1920 × 1080；SKU MS02369",
@@ -3508,7 +4354,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "10.9m*3.8m=41.42㎡",
-  "traffic": "147.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "147.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市延安路258号(龙翔桥地铁站C口步行200米)",
   "note": "分辨率 3906 × 1344；SKU MS01989",
@@ -3531,7 +4383,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.9m*3.1m=18.29㎡",
-  "traffic": "147.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "147.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市延安路258号(龙翔桥地铁站C口步行200米)",
   "note": "分辨率 2304 × 1152；SKU MS02024",
@@ -3554,7 +4412,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.5m*9.5m=52.25㎡",
-  "traffic": "31.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "31.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市金沙大道97号(高沙路地铁站D1口出)",
   "note": "分辨率 2500 × 4000；SKU MS01991",
@@ -3577,7 +4441,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.2m*3.7m=30.34㎡",
-  "traffic": "43.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "43.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市五常大道1号",
   "note": "分辨率 1152 × 512；SKU MS01988",
@@ -3600,7 +4470,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.6m*4.2m=31.92㎡",
-  "traffic": "43.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "43.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市五常大道1号",
   "note": "分辨率 1920 × 1080；SKU MS01995",
@@ -3623,7 +4499,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.9m*3.5m=20.65㎡",
-  "traffic": "25.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "25.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市九沙大道388号(客运中心地铁站D口步行490米)",
   "note": "分辨率 1920 × 1080；SKU MS02207",
@@ -3646,7 +4528,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.5m*2.9m=18.85㎡",
-  "traffic": "21.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "21.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市锦北街道武肃街与农林大路交叉口",
   "note": "分辨率 1920 × 1080；SKU MS02009",
@@ -3669,7 +4557,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.0m*4.0m=28.00㎡",
-  "traffic": "16.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "16.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市转塘街道枫桦西路9号",
   "note": "分辨率 1920 × 1080；SKU MS03926",
@@ -3692,7 +4586,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.1m*2.8m=14.28㎡",
-  "traffic": "25.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "25.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市良渚街道池华街与古墩路交叉口(地铁金家渡站B口)",
   "note": "分辨率 1920 × 1080；SKU MS01986",
@@ -3715,7 +4615,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.4m*3.0m=16.20㎡",
-  "traffic": "25.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "25.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "09:50-22:00",
   "address": "杭州市丁桥大农港路与丁城路交叉口",
   "note": "分辨率 1920 × 1080；SKU MS02007",
@@ -3738,7 +4644,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "24.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市余杭街道文一西路1888号",
   "note": "分辨率 3840 × 1080；SKU MS02629",
@@ -3761,7 +4673,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "4.6m*2.5m=11.50㎡",
-  "traffic": "27.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "27.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "杭州市延安路98号(定安路地铁站C口步行290米)",
   "note": "分辨率 1920 × 1080；SKU MS01987",
@@ -3784,7 +4702,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "10.6m*4.4m=46.64㎡",
-  "traffic": "50.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "50.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "长沙市洋湖路253号(洋湖湿地地铁站3号口步行260米)",
   "note": "分辨率 2528 × 1080；SKU MS01767",
@@ -3807,7 +4731,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "15.0m*2.0m=30.00㎡",
-  "traffic": "28.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "28.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "长沙市坡子街216号",
   "note": "分辨率 3840 × 640；SKU MS01776",
@@ -3830,7 +4760,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.34m*3.0m=16.02㎡",
-  "traffic": "28.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "28.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "长沙市人民东路与望龙路交汇处东南角",
   "note": "分辨率 1920 × 1080；SKU MS02414",
@@ -3853,7 +4789,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.2m*2.6m=13.52㎡",
-  "traffic": "20.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "20.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "长沙市先导路69号(洋湖新城地铁站出入口步行130米)",
   "note": "分辨率 864 × 435；SKU MS02410",
@@ -3876,7 +4818,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.2m*3.5m=28.70㎡",
-  "traffic": "39.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "39.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "长沙市银杉路1669号",
   "note": "分辨率 3520 × 1520；SKU MS02822",
@@ -3899,7 +4847,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.2m*15.0m=93.00㎡",
-  "traffic": "17.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "17.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "11:00-22:00",
   "address": "合肥市长江西路478号(五里墩地铁站C口步行360米)",
   "note": "分辨率 1757 × 4251；SKU MS01587",
@@ -3922,7 +4876,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "27.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "27.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "合肥市庐州大道800号(万年埠地铁站1口步行410米)",
   "note": "分辨率 2528 × 1080；SKU MS01579",
@@ -3945,7 +4905,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "17.9m*9.6m=171.84㎡",
-  "traffic": "43.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "43.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市大悦路518号",
   "note": "分辨率 1920 × 1080；SKU MS02852",
@@ -3968,7 +4934,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "42.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "42.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市交大路1834号",
   "note": "分辨率 2528 × 1080；SKU MS01930",
@@ -3991,7 +4963,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.9m*3.8m=26.22㎡",
-  "traffic": "42.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "42.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市成华大道杉板桥路266号",
   "note": "分辨率 1728 × 950；SKU MS01956",
@@ -4014,7 +4992,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "37.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "37.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市花照壁西顺街399号(茶店子地铁站B口步行300米)",
   "note": "分辨率 2528 × 1080；SKU MS01929",
@@ -4037,7 +5021,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.1m*3.5m=21.35㎡",
-  "traffic": "41.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "41.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市五块石西路1号(五块石地铁站D口步行140米)",
   "note": "分辨率 1920 × 1080；SKU MS01936",
@@ -4060,7 +5050,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "34.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "34.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市晋阳路313号",
   "note": "分辨率 2528 × 1080；SKU MS01928",
@@ -4083,7 +5079,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.1m*2.9m=14.79㎡",
-  "traffic": "42.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "42.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市合作路89号",
   "note": "分辨率 1920 × 1080；SKU MS01957",
@@ -4106,7 +5108,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.0m*3.0m=18.00㎡",
-  "traffic": "35.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "35.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市天府新区天府大道南段辅路(海昌路地铁站B口步行 90米)",
   "note": "分辨率 2208 × 1200；SKU MS01962",
@@ -4129,7 +5137,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "10.6m*4.4m=46.64㎡",
-  "traffic": "26.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "26.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市金枫路833号",
   "note": "分辨率 2268 × 1080；SKU MS02248",
@@ -4152,7 +5166,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "9.5m*3.0m=28.50㎡",
-  "traffic": "23.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "23.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市万科路9号",
   "note": "分辨率 4800 × 1513；SKU MS01961",
@@ -4175,7 +5195,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.0m*2.1m=25.20㎡",
-  "traffic": "16.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "16.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市盛和一路99号",
   "note": "分辨率 4480 × 896；SKU MS01960",
@@ -4198,7 +5224,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.9m*3.2m=18.88㎡",
-  "traffic": "29.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "29.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市人民北路一段辅路与一环路北二段交叉口西南140 米",
   "note": "分辨率 1920 × 1080；SKU MS01958",
@@ -4221,7 +5253,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "4.32m*10.24m=44.24㎡",
-  "traffic": "30.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "30.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市望丛中路与蜀新大道南一段交汇处",
   "note": "分辨率 1560 × 3406；SKU MS02246",
@@ -4244,7 +5282,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.25m*3.1m=22.47㎡",
-  "traffic": "15.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "15.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "成都市二环路北一段10号(西南交大地铁站C1口步行400米)",
   "note": "分辨率 2528 × 1080；SKU MS01947",
@@ -4267,7 +5311,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "35.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "35.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "天津市琳科东路68号-101",
   "note": "分辨率 2528 × 1080；SKU MS01968",
@@ -4290,7 +5340,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.5m*3.0m=22.50㎡",
-  "traffic": "32.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "32.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "天津市绿荫里1号(水上公园北道与水上公园东路交叉口东 南角)",
   "note": "分辨率 4000 × 1562；SKU MS02575",
@@ -4313,7 +5369,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.19m*3.2m=26.21㎡",
-  "traffic": "32.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "32.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "天津市绿荫里1号(水上公园北道与水上公园东路交叉口东 南角)",
   "note": "分辨率 4000 × 1562；SKU MS03886",
@@ -4336,7 +5398,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "46.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "46.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "东莞市东城街道东纵路208号(东城地铁站D口步行470米)",
   "note": "分辨率 2528 × 1080；SKU MS01638",
@@ -4359,7 +5427,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.36m=43.01㎡",
-  "traffic": "35.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "35.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "东莞市虎门镇博涌社区连升路82号",
   "note": "分辨率 3840 × 1080；SKU MS02459",
@@ -4382,7 +5456,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.4m*5.0m=32.00㎡",
-  "traffic": "40.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "40.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "西安市未央路33号(龙首原地铁站D东北口步行180米)",
   "note": "分辨率 1680 × 1320；SKU MS01924",
@@ -4405,7 +5485,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.5m*2.1m=15.75㎡",
-  "traffic": "11.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "11.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "西安市红庙坡十字大兴东路moco龙湖",
   "note": "分辨率 1856 × 512；SKU MS01927",
@@ -4428,7 +5514,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.3m*2.9m=15.37㎡",
-  "traffic": "25.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "25.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "西安市景云路与仁宇路交叉口(团结村地铁站D口步行410 米)",
   "note": "分辨率 1920 × 1080；SKU MS02866",
@@ -4451,7 +5543,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.3m*2.9m=15.37㎡",
-  "traffic": "18.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "18.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "西安市沁水路",
   "note": "分辨率 1760 × 960；SKU MS01925",
@@ -4474,7 +5572,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.0m*6.0m=48.00㎡",
-  "traffic": "16.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "16.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "西安市北辰东路700号(辛家庙地铁站D东北口步行220米)",
   "note": "分辨率 1280 × 960；SKU MS02710",
@@ -4497,7 +5601,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "19.9m*9.6m=191.04㎡",
-  "traffic": "26.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "26.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "宁波市中山西路3666号(梁祝地铁站出入口步行90米)",
   "note": "分辨率 1920 × 960；SKU MS02146",
@@ -4520,7 +5630,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "28.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "28.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "宁波市新城大道北路与北三环东路交汇处",
   "note": "分辨率 2528 × 1080；SKU MS02030",
@@ -4543,7 +5659,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "10.8m*2.7m=29.16㎡",
-  "traffic": "26.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "26.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "宁波市中山西路3666号(梁祝地铁站出入口步行90米)",
   "note": "分辨率 1920 × 480；SKU MS02145",
@@ -4566,7 +5688,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "55.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "55.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "郑州市大学南路8号",
   "note": "分辨率 2528 × 1080；SKU MS01720",
@@ -4589,7 +5717,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*2.88m=36.86㎡",
-  "traffic": "52.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "52.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "太原市解放路与东三道巷交叉口西100米",
   "note": "分辨率 5120 × 1152；SKU MS02643",
@@ -4612,7 +5746,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.1m*3.5m=28.35㎡",
-  "traffic": "42.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "42.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-21:00",
   "address": "哈尔滨市学府路1-1号",
   "note": "分辨率 2528 × 1080；SKU MS01729",
@@ -4635,7 +5775,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "30.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "30.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-21:00",
   "address": "哈尔滨市中兴大道168号(凯盛源广场地铁站1号口旁)",
   "note": "分辨率 2528 × 1080；SKU MS01728",
@@ -4658,7 +5804,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.4m*1.9m=12.16㎡",
-  "traffic": "27.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "27.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "哈尔滨市群力大道2399号",
   "note": "分辨率 1280 × 384；SKU MS02760",
@@ -4681,7 +5833,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.7m*3.8m=25.46㎡",
-  "traffic": "19.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "19.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "济南市工业北路17887号(与凤凰路交汇口)",
   "note": "分辨率 2688 × 1636；SKU MS02411",
@@ -4704,7 +5862,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "38.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "38.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "济南市经四路5号",
   "note": "分辨率 3840 × 1080；SKU MS02321",
@@ -4727,7 +5891,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.08m*2.88m=17.51㎡",
-  "traffic": "39.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "39.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "福州市金山街道浦上大道198号",
   "note": "分辨率 2432 × 1152；SKU MS01612",
@@ -4750,7 +5920,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "47.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "47.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "福州市金山街道浦上大道272号",
   "note": "分辨率 2528 × 1080；SKU MS01610",
@@ -4773,7 +5949,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.0m*3.0m=21.00㎡",
-  "traffic": "24.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "沈阳市智慧四街5-25号(沈中大街地铁站C口步行160米)",
   "note": "分辨率 1813 × 960；SKU MS02231",
@@ -4796,7 +5978,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.5m*3.0m=16.50㎡",
-  "traffic": "26.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "26.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "贵阳市北京西路与金阳南路交叉口",
   "note": "分辨率 1920 × 1080；SKU MS01683",
@@ -4819,7 +6007,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "45.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "45.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "泉州市宝洲路679号万达广场1-3层",
   "note": "分辨率 2528 × 1080；SKU MS01621",
@@ -4842,7 +6036,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "8.2m*12.0m=98.40㎡",
-  "traffic": "10.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "10.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "长春市永宁路与东莱北街交叉口东北220米",
   "note": "分辨率 1080 × 1581；SKU MS02751",
@@ -4865,7 +6065,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "51.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "51.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "长春市红旗街1296号",
   "note": "分辨率 3840 × 1080；SKU MS02796",
@@ -4888,7 +6094,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "16.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "16.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "长春市汽开腾飞大路与西湖大路交汇处",
   "note": "分辨率 3840 × 1080；SKU MS02624",
@@ -4911,7 +6123,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "50.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "50.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "南昌市会展路999号",
   "note": "分辨率 3840 × 1080；SKU MS02936",
@@ -4934,7 +6152,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.7m*3.8m=25.46㎡",
-  "traffic": "24.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "南昌市解放东路1999号",
   "note": "分辨率 1920 × 1080；SKU MS01872",
@@ -4957,7 +6181,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "24.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "昆明市前兴路688号",
   "note": "分辨率 3840 × 1080；SKU MS02616",
@@ -4980,7 +6210,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "17.76m*10.03m=178.13㎡",
-  "traffic": "33.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "33.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "厦门市展鸿路81-89号",
   "note": "分辨率 1920 × 1080；SKU MS03530",
@@ -5003,7 +6239,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*2.88m=36.86㎡",
-  "traffic": "23.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "23.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "厦门市仙岳路4666号",
   "note": "分辨率 5120 × 1152；SKU MS01628",
@@ -5026,7 +6268,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*2.88m=36.86㎡",
-  "traffic": "24.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "厦门市银江路137号",
   "note": "分辨率 5120 × 1152；SKU MS01627",
@@ -5049,7 +6297,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.0m*4.0m=28.00㎡",
-  "traffic": "31.9",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "31.9",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "温州市南汇街道府东路333号",
   "note": "分辨率 896 × 512；SKU MS02382",
@@ -5072,7 +6326,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.7m*2.7m=18.09㎡",
-  "traffic": "26.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "26.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "南宁市平乐大道12号(广西规划馆地铁站B口旁)",
   "note": "分辨率 2528 × 1080；SKU MS01677",
@@ -5095,7 +6355,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "19.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "19.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "南宁市东葛路延长线118号(东葛滨湖路口)",
   "note": "分辨率 3840 × 1080；SKU MS01679",
@@ -5118,7 +6384,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "31.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "31.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-21:00",
   "address": "大连市高尔基路695号(富国街地铁站D口步行330米)",
   "note": "分辨率 2528 × 1080；SKU MS01876",
@@ -5141,7 +6413,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "36.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "36.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "大连市辽河西路117号",
   "note": "分辨率 3840 × 1080；SKU MS02853",
@@ -5164,7 +6442,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.4m*3.1m=16.74㎡",
-  "traffic": "36.4",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "36.4",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "大连市辽河西路117号",
   "note": "分辨率 1920 × 1080；SKU MS01878",
@@ -5187,7 +6471,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.0m*3.0m=15.00㎡",
-  "traffic": "33.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "33.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-21:30",
   "address": "大连市黄浦路500号",
   "note": "分辨率 1920 × 1080；SKU MS02196",
@@ -5210,7 +6500,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "33.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "33.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-21:30",
   "address": "大连市黄浦路500号",
   "note": "分辨率 3840 × 1080；SKU MS02808",
@@ -5233,7 +6529,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "24.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "24.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "呼和浩特市鄂尔多斯大街38号",
   "note": "分辨率 2528 × 1080；SKU MS01890",
@@ -5256,7 +6558,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "9.0m*25.0m=225.00㎡",
-  "traffic": "10.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "10.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-21:30",
   "address": "淄博市华光路331号",
   "note": "分辨率 1440 × 3840；SKU MS03995",
@@ -5279,7 +6587,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "36.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "36.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "阜阳市淮河路767号",
   "note": "分辨率 2528 × 1080；SKU MS02189",
@@ -5302,7 +6616,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "29.39m*5.76m=169.29㎡",
-  "traffic": "11.5",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "11.5",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-21:00",
   "address": "银川市双庆路与银子湖街交会处",
   "note": "分辨率 7680 × 1440；SKU MS04007",
@@ -5325,7 +6645,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "17.0",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "17.0",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "泰州市鼓楼北路333号",
   "note": "分辨率 2528 × 1080；SKU MS02193",
@@ -5348,7 +6674,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "28.3",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "28.3",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "海口市海榆中线29号",
   "note": "分辨率 3840 × 1080；SKU MS02544",
@@ -5371,7 +6703,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "12.8m*3.4m=43.52㎡",
-  "traffic": "38.8",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "38.8",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "莆田市霞林街道荔华东大道225号",
   "note": "分辨率 3840 × 1080；SKU MS01616",
@@ -5394,7 +6732,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.6m*3.0m=19.80㎡",
-  "traffic": "18.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "18.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "莆田市鲤城街道清源东路2299号",
   "note": "分辨率 2088 × 1092；SKU MS01619",
@@ -5417,7 +6761,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "5.4m*3.2m=17.28㎡",
-  "traffic": "23.2",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "23.2",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "漳州市山后新村",
   "note": "分辨率 1680 × 1050；SKU MS01637",
@@ -5440,7 +6790,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "7.1m*3.1m=22.01㎡",
-  "traffic": "35.7",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "35.7",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "宜昌市沿江大道166号",
   "note": "分辨率 2528 × 1080；SKU MS02162",
@@ -5463,7 +6819,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "m*m=㎡",
-  "traffic": "25.1",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "25.1",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "枣庄市黄河路东方1号",
   "note": "分辨率 3640 × 1080,3290 × 1080；SKU MS04011",
@@ -5486,7 +6848,13 @@
   "price_text": "未标注",
   "price_daily": null,
   "size": "6.6m*3.6m=23.76㎡",
-  "traffic": "15.6",
+  "traffic": [
+   {
+    "source": "全国购物中心资源PDF",
+    "value": "15.6",
+    "unit": "万人次/周"
+   }
+  ],
   "hours": "10:00-22:00",
   "address": "衢州市劳动路125号",
   "note": "分辨率 624 × 336；SKU MS03996",
@@ -5510,7 +6878,7 @@
   "price_daily": 2800,
   "size": "",
   "area": "",
-  "traffic": "",
+  "traffic": [],
   "hours": "",
   "address": "上海市黄浦区豫园商圈",
   "note": "",
