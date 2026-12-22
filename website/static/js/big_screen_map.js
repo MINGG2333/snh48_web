@@ -240,6 +240,23 @@ function popupHtml(p){
   }
   return h;
 }
+function popupOptions(){
+  const mapEl=document.getElementById('map');
+  const mobile=window.matchMedia('(max-width:820px)').matches;
+  const mapH=mapEl?mapEl.clientHeight:600;
+  const maxHeight=mobile?Math.max(140,Math.min(300,mapH-110)):520;
+  const maxWidth=mobile?Math.max(220,Math.min(330,window.innerWidth-40)):380;
+  return {maxWidth,maxHeight,offset:[0,-6],autoPanPaddingTopLeft:[10,10],autoPanPaddingBottomRight:[10,10]};
+}
+function bindPopupTouchScroll(e){
+  const content=e.popup.getElement()?.querySelector('.leaflet-popup-content');
+  if(!content || content.dataset.scrollBound) return;
+  content.dataset.scrollBound='1';
+  for(const ev of ['touchstart','touchmove','touchend','pointerdown','pointermove','wheel']){
+    content.addEventListener(ev,evt=>evt.stopPropagation(),{passive:true});
+  }
+}
+map.on('popupopen',bindPopupTouchScroll);
 function render(){
   const filt=getFilters();
   const visible=POINTS.filter(filt);
@@ -259,7 +276,7 @@ function render(){
       fillColor:CAT_COLOR[p.category]||'#6b7280', color:PRICE_TIER_COLOR[priceTier(p)],
       weight:4, opacity:p.approx?0.55:1, fillOpacity:p.approx?0.55:0.95
     });
-    m.bindPopup(popupHtml(p),{maxWidth:380,offset:[0,-6]});
+    m.bindPopup(popupHtml(p),popupOptions());
     m.bindTooltip(`${esc(p.name)}${p.point?' · '+esc(p.point):''}<br/>${esc(p.price_text)} · ${dist.toFixed(2)}km`,{direction:'top',offset:[0,-10],sticky:true});
     m.on('click',()=>selectPoint(p));
     m.addTo(markersLayer);
@@ -273,7 +290,7 @@ function render(){
     row.addEventListener('click',()=>{
       document.querySelectorAll('.item.active').forEach(e=>e.classList.remove('active'));
       row.classList.add('active');
-      map.setView([p._dlat,p._dlon],Math.max(map.getZoom(),15),{animate:true});
+      map.setView([p._dlat,p._dlon],Math.max(map.getZoom(),15),{animate:false});
       const mk=markerByKey[key]; if(mk) mk.openPopup();
       selectPoint(p);
     });
