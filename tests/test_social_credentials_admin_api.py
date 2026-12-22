@@ -147,7 +147,7 @@ class SocialCredentialsAdminApiTests(unittest.TestCase):
                 self.assertEqual(run_bridge.call_args.args[1]["platform"], "shop48")
                 self.assertEqual(run_bridge.call_args.args[1]["slot"], slot)
 
-    def test_xiaohongshu_primary_updates_and_backup_is_rejected(self) -> None:
+    def test_xiaohongshu_primary_and_backup_updates_are_accepted(self) -> None:
         with (
             patch.object(social_credentials_admin_api.cfg, "SOCIAL_CREDENTIALS_ADMIN_ENABLED", True),
             patch.object(social_credentials_admin_api.cfg, "SOCIAL_CREDENTIALS_ADMIN_PASSWORD", "correct-password"),
@@ -160,18 +160,20 @@ class SocialCredentialsAdminApiTests(unittest.TestCase):
         ):
             web = client()
             web.post("/api/social-credentials/login", json={"password": "correct-password"})
-            response = web.post(
-                "/api/social-credentials/update",
-                headers={"Origin": "http://testserver"},
-                json={"platform": "xiaohongshu", "slot": "primary", "cookie": "secret-xiaohongshu-cookie-value-long-enough"},
-            )
-            self.assertEqual(response.status_code, 200)
-            self.assertNotIn("secret-xiaohongshu", response.text)
-            self.assertEqual(run_bridge.call_args.args[1]["platform"], "xiaohongshu")
+            for slot in ("primary", "backup"):
+                response = web.post(
+                    "/api/social-credentials/update",
+                    headers={"Origin": "http://testserver"},
+                    json={"platform": "xiaohongshu", "slot": slot, "cookie": "secret-xiaohongshu-cookie-value-long-enough"},
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn("secret-xiaohongshu", response.text)
+                self.assertEqual(run_bridge.call_args.args[1]["platform"], "xiaohongshu")
+                self.assertEqual(run_bridge.call_args.args[1]["slot"], slot)
             rejected = web.post(
                 "/api/social-credentials/update",
                 headers={"Origin": "http://testserver"},
-                json={"platform": "xiaohongshu", "slot": "backup", "cookie": "secret-xiaohongshu-cookie-value-long-enough"},
+                json={"platform": "xiaohongshu", "slot": "invalid", "cookie": "secret-xiaohongshu-cookie-value-long-enough"},
             )
             self.assertEqual(rejected.status_code, 422)
 

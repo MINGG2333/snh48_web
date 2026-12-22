@@ -199,7 +199,7 @@ async def update_credential(payload: UpdateRequest, request: Request, response: 
     if (
         platform not in PLATFORMS
         or slot not in SLOTS
-        or (platform in {"bilibili", "xiaohongshu", "xianyu", "weidian"} and slot != "primary")
+        or (platform in {"bilibili", "xianyu", "weidian"} and slot != "primary")
     ):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="平台或 Cookie 槽位无效")
     if len(cookie) < 20 or len(cookie) > 65536 or "\n" in cookie or "\r" in cookie:
