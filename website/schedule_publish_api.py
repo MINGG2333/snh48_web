@@ -46,6 +46,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from website import config as cfg
+from website import media_fallback
 from website import password_session
 from website.action_inbox import record_observability_alert
 from website.rate_limiter import (
@@ -812,8 +813,11 @@ def _normalise_room_message(row: dict[str, Any]) -> dict[str, Any]:
     if media_path:
         suffix = Path(media_path).suffix.lower()
         candidate = Path(cfg.SCHEDULE_PUBLISH_ROOM_MEDIA_ROOT) / media_path
-        if suffix in IMAGE_EXTENSIONS and candidate.is_file():
-            image_url = f"{AUTH_COOKIE_PATH}/media?path={quote(media_path)}"
+        if suffix in IMAGE_EXTENSIONS:
+            if candidate.is_file():
+                image_url = f"{AUTH_COOKIE_PATH}/media?path={quote(media_path)}"
+            else:
+                media_fallback.request_room_media_path(media_path)
     if not image_url and media_url and msg_type == "IMAGE":
         image_url = _proxy_image_url(media_url) if ".sinaimg.cn" in media_url else media_url
     return {
@@ -2044,7 +2048,10 @@ def media(path: str = Query(..., min_length=1, max_length=500), _=Depends(requir
     candidate = (root / path).resolve()
     if candidate != root and root not in candidate.parents:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="媒体不存在")
-    if candidate.suffix.lower() not in IMAGE_EXTENSIONS or not candidate.is_file():
+    if candidate.suffix.lower() not in IMAGE_EXTENSIONS:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="媒体不存在")
+    if not candidate.is_file():
+        media_fallback.request_room_media_path(path)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="媒体不存在")
     media_type = mimetypes.guess_type(str(candidate))[0] or "application/octet-stream"
     return FileResponse(

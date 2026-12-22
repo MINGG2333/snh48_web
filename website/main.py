@@ -19,6 +19,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from website import audit_log
 from website import config as cfg
 from website import live_covers
+from website import media_fallback
 from website.debut_milestones import build_homepage_context
 from website.json_gzip import JsonGZipMiddleware
 
@@ -45,12 +46,26 @@ if cfg.USE_OBFUSCATED_JS:
         app.mount("/static/css", StaticFiles(directory=str(_css_dir)), name="static_css")
 app.mount("/static", StaticFiles(directory=str(cfg.STATIC_DIR)), name="static")
 
-# ── Live Covers (mount for fast static serving) ───────────────────────────
-# Pages use the official CDN first; this mount only serves the local fallback.
-for _p in live_covers.cover_dirs():
-    if _p.exists():
-        app.mount("/live-covers", StaticFiles(directory=str(_p)), name="live_covers")
-        break
+# ── Live Covers (official CDN first; local NAS fallback restored on demand) ─
+# Pages use the official CDN first; a missing local fallback queues a restore
+# request for the desktop/NAS worker instead of permanently storing media here.
+@app.get("/live-covers/{filename}")
+def live_cover_file(filename: str):
+    if Path(filename).name != filename or filename in {".", ".."}:
+        raise HTTPException(status_code=404, detail="封面不存在")
+    for _p in live_covers.cover_dirs():
+        candidate = _p / filename
+        try:
+            if candidate.is_file():
+                return FileResponse(candidate)
+        except OSError:
+            continue
+    media_fallback.request_media_restore(
+        kind="room_live_covers",
+        filename=filename,
+        target_path=f"room_record/陈嘉仪_161808449/live_covers/{filename}",
+    )
+    raise HTTPException(status_code=404, detail="封面不存在")
 
 
 
