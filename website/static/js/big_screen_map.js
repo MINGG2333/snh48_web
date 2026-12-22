@@ -48,6 +48,23 @@ function trafficEntries(p){
 function trafficSearchText(p){
   return trafficEntries(p).map(e=>`${e.value} ${e.unit} ${e.label} ${e.source}`).join(' ');
 }
+function primaryTraffic(p){
+  const entries=trafficEntries(p);
+  if(!entries.length) return null;
+  const own=entries.find(e=>e.source===p.source)||entries[0];
+  const v=Number(own.value);
+  return Number.isFinite(v)?v:null;
+}
+function trafficTier(p){
+  const v=primaryTraffic(p);
+  if(v===null) return 'none';
+  if(v<=20) return 'le20';
+  if(v<=30) return '20-30';
+  if(v<=40) return '30-40';
+  if(v<=60) return '40-60';
+  if(v<=80) return '60-80';
+  return 'gt80';
+}
 function openLightbox(src){document.getElementById('lightboxImg').src=src;document.getElementById('lightbox').style.display='flex';}
 function closeLightbox(e){if(e.target.id!=='lightboxImg'){document.getElementById('lightbox').style.display='none';}}
 // WGS84 -> GCJ-02 (for AMap tiles)
@@ -145,6 +162,7 @@ function getFilters(){
   const sources=new Set(SOURCES.filter(s=>sourceChecks[s].checked));
   const cats=new Set(CATS.filter(c=>catChecks[c].checked));
   const price=document.getElementById('priceSel').value;
+  const traffic=document.getElementById('trafficSel').value;
   const q=document.getElementById('search').value.trim().toLowerCase();
   const approxOn=document.getElementById('approxChk').checked;
   return p=>{
@@ -152,6 +170,7 @@ function getFilters(){
     if(!sources.has(p.source)) return false;
     if(!cats.has(p.category)) return false;
     if(price!=='all' && priceTier(p)!==price) return false;
+    if(traffic!=='all' && trafficTier(p)!==traffic) return false;
     if(!approxOn && p.approx) return false;
     if(q){
       const hay=[p.name,p.point,p.address,p.sku||'',p.source,p.price_text,trafficSearchText(p)].join(' ').toLowerCase();
