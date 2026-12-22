@@ -310,6 +310,7 @@ function selectPoint(p){
   bar.innerHTML=`已选：<b>${esc(p.name)}</b> · ${esc(p.price_text)} · 距 Modern Sky Lab 直线 <b>${d} km</b>`;
   if(window._trackEvent){window._trackEvent('click',{action:'big_screen_map_select',category:p.category,source:p.source,distance_km:Number(d)});}
 }
+window.addEventListener('resize',()=>map.invalidateSize());
 function bindControls(){
   for(const el of document.querySelectorAll('#controls input[type=checkbox],#controls select')) el.addEventListener('change',render);
   let searchTimer=null;
