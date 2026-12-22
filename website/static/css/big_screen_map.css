@@ -10,6 +10,16 @@ html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Seg
 #controls{padding:10px 14px;border-bottom:1px solid #e5e7eb;font-size:12px;background:#fafafa}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:7px}
 .row:last-child{margin-bottom:0}
+.filter-group{margin-bottom:8px}
+.filter-group:last-child{margin-bottom:0}
+.filter-label{font-size:11px;font-weight:600;color:#6b7280;margin-bottom:4px}
+.filter-group .row{margin-bottom:0;gap:6px}
+.src-item{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border:1px solid #e5e7eb;border-radius:999px;background:#fff;font-size:11px}
+.src-item .chk{gap:3px}
+.src-doc{font-size:10px;color:#2563eb;text-decoration:none;white-space:nowrap}
+.src-doc:hover{text-decoration:underline}
+.pop-src-link{color:#2563eb;text-decoration:none}
+.pop-src-link:hover{text-decoration:underline}
 select,input[type=search]{font:inherit;padding:5px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff;color:#111827;max-width:100%}
 input[type=search]{width:100%}
 label.chk{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}

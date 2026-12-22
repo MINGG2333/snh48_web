@@ -4,6 +4,12 @@ const MSL = {"lat": 31.26698, "lon": 121.49409, "name": "上海 Modern Sky Lab",
 const XMY = {"lat": 31.258735, "lon": 121.485888, "name": "SNH48星梦剧院（旧剧场）", "address": "虹口区嘉兴路267号"};
 const SOURCES = ['上海室内大屏','上海室内大屏·大内屏','上海室外','全国购物中心资源PDF','临时标注'];
 const SOURCE_COLORS = {'上海室内大屏':'#0ea5e9','上海室内大屏·大内屏':'#6366f1','上海室外':'#f59e0b','全国购物中心资源PDF':'#10b981','临时标注':'#e11d48'};
+const SOURCE_DOCS = {
+  '上海室内大屏':'https://feishu.cn/docx/SSx4dYFsNop2ZixAJ0qc5owFned',
+  '上海室内大屏·大内屏':'https://feishu.cn/docx/SSx4dYFsNop2ZixAJ0qc5owFned',
+  '上海室外':'https://feishu.cn/docx/TExPdj9zBobPVWxH6CncU1ntnuh',
+  '全国购物中心资源PDF':'https://feishu.cn/file/PyKjbdDpSomA0Yxx0cIc2H0Nnhg'
+};
 const CATS = ['室内','室外','地铁站'];
 const CAT_COLOR = {'室内':'#2563eb','室外':'#f97316','地铁站':'#7c3aed'};
 const CAT_CHAR = {'室内':'内','室外':'外','地铁站':'铁'};
@@ -93,9 +99,19 @@ function initCitySelect(){
 const sourceRow=document.getElementById('sourceRow');
 const sourceChecks={};
 for(const s of SOURCES){
+  const item=document.createElement('span'); item.className='src-item';
   const lbl=document.createElement('label'); lbl.className='chk';
   lbl.innerHTML=`<input type="checkbox" value="${esc(s)}" checked/><span class="tag" style="background:${SOURCE_COLORS[s]}"></span>${esc(s)}`;
-  sourceRow.appendChild(lbl); sourceChecks[s]=lbl.querySelector('input');
+  item.appendChild(lbl); sourceChecks[s]=lbl.querySelector('input');
+  const docUrl=SOURCE_DOCS[s];
+  if(docUrl){
+    const a=document.createElement('a');
+    a.className='src-doc'; a.href=docUrl; a.target='_blank'; a.rel='noopener';
+    a.textContent='云文档 ↗'; a.title=`打开${s}云文档`;
+    a.setAttribute('data-track','big_screen_map_source_doc');
+    item.appendChild(a);
+  }
+  sourceRow.appendChild(item);
 }
 const catRow=document.getElementById('catRow');
 const catChecks={};
@@ -168,9 +184,17 @@ function popupHtml(p){
     rows.push(['周客流', `${t.value} ${t.unit}（${t.label}）`]);
   }
   if(p.hours) rows.push(['亮屏时间',p.hours]);
-  rows.push(['来源',p.source]);
+  const srcDoc=SOURCE_DOCS[p.source];
+  if(srcDoc){
+    rows.push(['来源',{html:`<a class="pop-src-link" href="${esc(srcDoc)}" target="_blank" rel="noopener">${esc(p.source)}（云文档 ↗）</a>`}]);
+  }else{
+    rows.push(['来源',p.source]);
+  }
   let h=`<h3>${esc(p.name)}</h3><div class="pop-grid">`;
-  for(const [k,v] of rows) h+=`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`;
+  for(const [k,v] of rows){
+    const val=(v && typeof v==='object' && v.html) ? v.html : esc(v);
+    h+=`<dt>${esc(k)}</dt><dd>${val}</dd>`;
+  }
   h+='</div>';
   if(p.note) h+=`<div class="pop-note">${esc(p.note)}</div>`;
   if(p.desc) h+=`<div class="pop-desc"><b>项目介绍：</b>${esc(p.desc)}</div>`;
