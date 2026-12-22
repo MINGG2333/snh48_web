@@ -48,15 +48,19 @@ function trafficEntries(p){
 function trafficSearchText(p){
   return trafficEntries(p).map(e=>`${e.value} ${e.unit} ${e.label} ${e.source}`).join(' ');
 }
-function primaryTraffic(p){
-  const entries=trafficEntries(p);
+function trafficDimension(source){
+  if(source==='全国购物中心资源PDF') return 'pdf';
+  if(source==='上海室内大屏'||source==='上海室内大屏·大内屏'||source==='上海室外') return 'word';
+  return '';
+}
+function trafficValueForDimension(p, dim){
+  const entries=trafficEntries(p).filter(e=>trafficDimension(e.source)===dim);
   if(!entries.length) return null;
-  const own=entries.find(e=>e.source===p.source)||entries[0];
-  const v=Number(own.value);
+  const v=Number(entries[0].value);
   return Number.isFinite(v)?v:null;
 }
-function trafficTier(p){
-  const v=primaryTraffic(p);
+function trafficTierForDimension(p, dim){
+  const v=trafficValueForDimension(p, dim);
   if(v===null) return 'none';
   if(v<=20) return 'le20';
   if(v<=30) return '20-30';
@@ -64,6 +68,16 @@ function trafficTier(p){
   if(v<=60) return '40-60';
   if(v<=80) return '60-80';
   return 'gt80';
+}
+const TRAFFIC_TIERS = [
+  ['all','全部流量'],['le20','≤20 万/周'],['20-30','20–30 万/周'],['30-40','30–40 万/周'],
+  ['40-60','40–60 万/周'],['60-80','60–80 万/周'],['gt80','>80 万/周'],['none','未标注 / 无数据']
+];
+function initTrafficSelects(){
+  for(const id of ['trafficWordSel','trafficPdfSel']){
+    const el=document.getElementById(id);
+    el.innerHTML=TRAFFIC_TIERS.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  }
 }
 function openLightbox(src){document.getElementById('lightboxImg').src=src;document.getElementById('lightbox').style.display='flex';}
 function closeLightbox(e){if(e.target.id!=='lightboxImg'){document.getElementById('lightbox').style.display='none';}}
@@ -162,7 +176,8 @@ function getFilters(){
   const sources=new Set(SOURCES.filter(s=>sourceChecks[s].checked));
   const cats=new Set(CATS.filter(c=>catChecks[c].checked));
   const price=document.getElementById('priceSel').value;
-  const traffic=document.getElementById('trafficSel').value;
+  const trafficWord=document.getElementById('trafficWordSel').value;
+  const trafficPdf=document.getElementById('trafficPdfSel').value;
   const q=document.getElementById('search').value.trim().toLowerCase();
   const approxOn=document.getElementById('approxChk').checked;
   return p=>{
@@ -170,7 +185,8 @@ function getFilters(){
     if(!sources.has(p.source)) return false;
     if(!cats.has(p.category)) return false;
     if(price!=='all' && priceTier(p)!==price) return false;
-    if(traffic!=='all' && trafficTier(p)!==traffic) return false;
+    if(trafficWord!=='all' && trafficTierForDimension(p,'word')!==trafficWord) return false;
+    if(trafficPdf!=='all' && trafficTierForDimension(p,'pdf')!==trafficPdf) return false;
     if(!approxOn && p.approx) return false;
     if(q){
       const hay=[p.name,p.point,p.address,p.sku||'',p.source,p.price_text,trafficSearchText(p)].join(' ').toLowerCase();
@@ -309,6 +325,7 @@ async function boot(){
     if(!res.ok) throw new Error('HTTP '+res.status);
     POINTS=await res.json();
     initCitySelect();
+    initTrafficSelects();
     assignDisplayCoords(POINTS);
     bindControls();
     document.getElementById('fitBtn').addEventListener('click',fitVisible);

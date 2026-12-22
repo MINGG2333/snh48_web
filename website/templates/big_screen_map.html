@@ -31,19 +31,14 @@
           <option value="none">未标价 / 待查</option>
         </select></label>
       </div>
-      <div class="row">
-        <label>流量 <select id="trafficSel">
-          <option value="all">全部流量</option>
-          <option value="le20">≤20 万/周</option>
-          <option value="20-30">20–30 万/周</option>
-          <option value="30-40">30–40 万/周</option>
-          <option value="40-60">40–60 万/周</option>
-          <option value="60-80">60–80 万/周</option>
-          <option value="gt80">&gt;80 万/周</option>
-          <option value="none">未标注 / 无数据</option>
-        </select></label>
+      <div class="filter-group">
+        <div class="filter-label">流量</div>
+        <div class="row">
+          <label>Word 文档 <select id="trafficWordSel"></select></label>
+          <label>PDF <select id="trafficPdfSel"></select></label>
+        </div>
+        <div class="filter-hint">Word 文档与 PDF 的流量统计维度不同，分开筛选、不直接比较；同一屏幕两种来源都有记录时会分别展示。</div>
       </div>
-      <div class="filter-hint">流量记录来自上海室内大屏与全国 PDF；《上海室外》文档、地铁站及临时标注暂无流量记录。</div>
       <div class="filter-group">
         <div class="filter-label">屏幕属性</div>
         <div class="row" id="catRow"></div>
