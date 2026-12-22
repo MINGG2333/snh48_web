@@ -70,7 +70,7 @@ function trafficTierForDimension(p, dim){
   return 'gt80';
 }
 const TRAFFIC_TIERS = [
-  ['all','全部流量'],['le20','≤20 万/周'],['20-30','20–30 万/周'],['30-40','30–40 万/周'],
+  ['all','全部周客流'],['le20','≤20 万/周'],['20-30','20–30 万/周'],['30-40','30–40 万/周'],
   ['40-60','40–60 万/周'],['60-80','60–80 万/周'],['gt80','>80 万/周'],['none','未标注 / 无数据']
 ];
 function initTrafficSelects(){
@@ -206,7 +206,7 @@ function markerIcon(p){
 function popupHtml(p){
   const dist=haversine(MSL.lat,MSL.lon,p.lat,p.lon);
   const rows=[];
-  rows.push(['属性',p.category+(p.approx?'（位置近似）':'')]);
+  rows.push(['点位类型',p.category+(p.approx?'（位置近似）':'')]);
   rows.push(['价位',p.price_text]);
   rows.push(['距 Modern Sky Lab',dist.toFixed(2)+' km（直线）']);
   if(p.point) rows.push(['点位',p.point]);
@@ -249,6 +249,8 @@ function popupOptions(){
   return {maxWidth,maxHeight,offset:[0,-6],autoPanPaddingTopLeft:[10,10],autoPanPaddingBottomRight:[10,10]};
 }
 function bindPopupTouchScroll(e){
+  const mapEl=document.getElementById('map');
+  if(mapEl) mapEl.classList.add('popup-open');
   const content=e.popup.getElement()?.querySelector('.leaflet-popup-content');
   if(!content || content.dataset.scrollBound) return;
   content.dataset.scrollBound='1';
@@ -257,6 +259,7 @@ function bindPopupTouchScroll(e){
   }
 }
 map.on('popupopen',bindPopupTouchScroll);
+map.on('popupclose',()=>{const mapEl=document.getElementById('map'); if(mapEl) mapEl.classList.remove('popup-open');});
 function render(){
   const filt=getFilters();
   const visible=POINTS.filter(filt);

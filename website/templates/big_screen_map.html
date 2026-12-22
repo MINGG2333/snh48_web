@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}大屏地图 - {{ site_title }}{% endblock %}
-{% block description %}上海 Modern Sky Lab 周边商场大屏点位地图，含价位、室内/室外/地铁站属性与距离参考{% endblock %}
+{% block title %}全国大屏地图 - {{ site_title }}{% endblock %}
+{% block description %}以上海 Modern Sky Lab 为距离参考的全国商场大屏点位地图，含价位、点位类型、客流与距离参考{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
@@ -16,8 +16,7 @@
   <div id="sidebar">
     <header>
       <a class="back-home" href="/">← 返回首页</a>
-      <h1>上海大屏地图</h1>
-      <div class="sub">距 <b>上海 Modern Sky Lab</b> 直线距离 · 上海及全国商场大屏点位参考<br/>点击点位查看详情与配图</div>
+      <h1>全国大屏地图</h1>
     </header>
     <div id="controls">
       <div class="row">
@@ -32,15 +31,15 @@
         </select></label>
       </div>
       <div class="filter-group">
-        <div class="filter-label">流量</div>
+        <div class="filter-label">周客流</div>
         <div class="row">
           <label>Word 文档 <select id="trafficWordSel"></select></label>
           <label>PDF <select id="trafficPdfSel"></select></label>
         </div>
-        <div class="filter-hint">Word 文档与 PDF 的流量统计维度不同，分开筛选、不直接比较；同一屏幕两种来源都有记录时会分别展示。</div>
+        <div class="filter-hint">Word 文档与 PDF 的周客流统计维度不同，分开筛选、不直接比较；同一屏幕两种来源都有记录时会分别展示。</div>
       </div>
       <div class="filter-group">
-        <div class="filter-label">屏幕属性</div>
+        <div class="filter-label">大屏点位类型</div>
         <div class="row" id="catRow"></div>
       </div>
       <div class="filter-group">
@@ -57,12 +56,15 @@
       </div>
     </div>
     <div id="legendBox">
-      <b>图标底色 = 屏幕属性</b>
+      <b>图标底色 = 大屏点位类型</b>
       <div class="leg-row">
         <span class="leg-item"><span class="dot" style="background:#2563eb;border-color:#2563eb"></span>室内</span>
         <span class="leg-item"><span class="dot" style="background:#f97316;border-color:#f97316"></span>室外</span>
         <span class="leg-item"><span class="dot" style="background:#7c3aed;border-color:#7c3aed"></span>地铁站</span>
-        <span class="leg-item"><span style="color:#e11d48;font-size:15px;line-height:1">★</span> Modern Sky Lab</span>
+      </div>
+      <b>参照剧场</b>
+      <div class="leg-row">
+        <span class="leg-item"><span style="color:#e11d48;font-size:15px;line-height:1">★</span> Modern Sky Lab（新剧场）</span>
         <span class="leg-item"><span style="color:#0f766e;font-size:14px;font-weight:700;line-height:1">旧</span> SNH48星梦剧院（旧剧场）</span>
       </div>
       <b>图标外圈 = 价位（折算元/天）</b>
@@ -73,9 +75,9 @@
         <span class="leg-item"><span class="dot" style="background:#fff;border-color:#7f1d1d"></span>≥5000</span>
         <span class="leg-item"><span class="dot" style="background:#fff;border-color:#9ca3af"></span>未标价/待查</span>
       </div>
-      <div style="margin-top:3px;color:#6b7280">价位统一折算为元/天显示，具体价格以弹窗为准。<br/>大内屏 21 家按 1800元/3天（均价600元/天）计算。</div>
+      <div style="margin-top:3px;color:#6b7280">价位统一折算为元/天显示，具体价格以弹窗为准。</div>
     </div>
-    <div id="unmapped">共 231 个点位。点击地图点位或左侧列表查看详情与配图；配图可点击放大。</div>
+    <div id="unmapped">共 231 个点位。点击地图点位或列表查看详情与配图；配图可点击放大。</div>
     <div id="listWrap">
       <div id="count"></div>
       <div id="list"></div>
