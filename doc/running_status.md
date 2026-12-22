@@ -1,5 +1,12 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-22 08:06 CST 修复 Flip 短信验证码输入残留与全角数字
+
+- 反馈：重新发送短信后正确验证码仍提示错误并剩 2 次机会。排查发现账号弹窗重新打开/重新发送时没有清空旧 `codeInput`，旧 6 位码残留并在 `maxlength=8` 下与新码拼接成 8 位错误值，仍能通过后端 4–8 位校验并提交 Pocket48，消耗官方尝试次数。
+- 修复（网站 `05f87d3`，fan-hub `dfdf69c2e`）：弹窗打开、发送验证码/安全验证成功、点击“重新发送验证码”时清空验证码输入；新增重发按钮返回手机号表单；提交前及后端均用 NFKC 归一化并移除空白/连字符、限定半角 ASCII 数字；`send_sms` 请求补齐 `intelligenceToken: ""`。36 项 fan-hub 单测、18 项 Flip API 单测及前端脚本测试通过。
+- 部署：腾讯云快进 fan-hub `dfdf69c2e`、web `05f87d3`，重启 `snh48-web.service`（PID `3257166`，08:06:40 CST，active）；`snh48-privileged-bridge-flip.service` PID `1670298` active。阿里云未同步。
+
+
 ## 2026-12-22 07:56 CST 口袋48验证码登录适配 v2 接口（fan-hub 修复，网站无代码变更）
 
 - fan-hub `237b1abe1` 将口袋48验证码登录从旧 `/user/api/v1/login/app/mobile/code` 切到 `/user/api/v2/login/app/app_login`（`mobileCodeLogin` + `loginType=MOBILE_SMS_CODE`），短信请求 `businessCode` 改为整数 `1`；原因：短信已迁 v2 后旧登录接口不识别新验证码并消耗尝试次数。
