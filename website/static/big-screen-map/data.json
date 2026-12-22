@@ -540,14 +540,14 @@
   "name": "上海世茂广场",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "14m×3m",
   "area": "42㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "60",
     "unit": "万人次/周"
    }
@@ -569,14 +569,14 @@
   "name": "上海悦荟广场 （南京东路店）",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "5.76m×2.88m",
   "area": "16.58㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "30",
     "unit": "万人次/周"
    }
@@ -598,14 +598,14 @@
   "name": "上海长风大悦城",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "14m×8m",
   "area": "112㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "30",
     "unit": "万人次/周"
    }
@@ -627,14 +627,14 @@
   "name": "上海荟聚",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "10m×2.5m",
   "area": "25㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "42",
     "unit": "万人次/周"
    }
@@ -656,14 +656,14 @@
   "name": "上海百联又一城购物中心",
   "point": "出入口",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "11m×7m",
   "area": "77㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "44",
     "unit": "万人次/周"
    }
@@ -685,14 +685,14 @@
   "name": "上海北外滩来福士",
   "point": "木星中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "5m×10m",
   "area": "50㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "40",
     "unit": "万人次/周"
    }
@@ -714,14 +714,14 @@
   "name": "上海静安大悦城",
   "point": "南区7楼",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "5m×7m",
   "area": "35㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "48",
     "unit": "万人次/周"
    }
@@ -743,14 +743,14 @@
   "name": "上海虹口凯德商业中心",
   "point": "二楼连廊",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "10m×3m",
   "area": "30㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "43",
     "unit": "万人次/周"
    }
@@ -772,14 +772,14 @@
   "name": "上海LuOne凯德晶萃广场",
   "point": "中庭+通道",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "7m×3m+7m×3m",
   "area": "21+21㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "28",
     "unit": "万人次/周"
    }
@@ -801,14 +801,14 @@
   "name": "上海东方懿德城",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "12m×6.5m",
   "area": "78㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "21",
     "unit": "万人次/周"
    }
@@ -830,14 +830,14 @@
   "name": "上海五角场万达",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "60",
     "unit": "万人次/周"
    }
@@ -859,14 +859,14 @@
   "name": "上海宝山万达",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "35",
     "unit": "万人次/周"
    }
@@ -888,14 +888,14 @@
   "name": "上海颛桥万达",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "5m×10m",
   "area": "50㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "24",
     "unit": "万人次/周"
    }
@@ -917,14 +917,14 @@
   "name": "上海松江万达",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "34",
     "unit": "万人次/周"
    }
@@ -946,14 +946,14 @@
   "name": "上海青浦万达茂",
   "point": "中庭 (浦东庭)",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "30",
     "unit": "万人次/周"
    }
@@ -975,14 +975,14 @@
   "name": "上海中信泰富万达广场",
   "point": "中庭 (嘉北庭)",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "30",
     "unit": "万人次/周"
    }
@@ -1004,14 +1004,14 @@
   "name": "上海周浦万达",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "40",
     "unit": "万人次/周"
    }
@@ -1033,14 +1033,14 @@
   "name": "上海江桥万达",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "35",
     "unit": "万人次/周"
    }
@@ -1062,14 +1062,14 @@
   "name": "上海金山万达",
   "point": "出入口 (1号门)",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "36",
     "unit": "万人次/周"
    }
@@ -1091,14 +1091,14 @@
   "name": "上海金桥太茂商业广场",
   "point": "中庭",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "16m×3m",
   "area": "48㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "22",
     "unit": "万人次/周"
    }
@@ -1120,14 +1120,14 @@
   "name": "上海浦江万达",
   "point": "中庭 (鲁南庭)",
   "category": "室内",
-  "source": "上海室内大屏·大内屏",
+  "source": "上海室内大屏",
   "price_text": "1800元/3天（均价600元/天）",
   "price_daily": 600,
   "size": "5m×8m",
   "area": "40㎡",
   "traffic": [
    {
-    "source": "上海室内大屏·大内屏",
+    "source": "上海室内大屏",
     "value": "28",
     "unit": "万人次/周"
    }

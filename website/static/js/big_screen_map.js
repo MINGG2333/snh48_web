@@ -2,11 +2,10 @@
 let POINTS = [];
 const MSL = {"lat": 31.26698, "lon": 121.49409, "name": "上海 Modern Sky Lab", "address": "虹口区瑞虹路188号 瑞虹天地月亮湾（SNH活动剧场）"};
 const XMY = {"lat": 31.258735, "lon": 121.485888, "name": "SNH48星梦剧院（旧剧场）", "address": "虹口区嘉兴路267号"};
-const SOURCES = ['上海室内大屏','上海室内大屏·大内屏','上海室外','全国购物中心资源PDF','临时标注'];
-const SOURCE_COLORS = {'上海室内大屏':'#0ea5e9','上海室内大屏·大内屏':'#6366f1','上海室外':'#f59e0b','全国购物中心资源PDF':'#10b981','临时标注':'#e11d48'};
+const SOURCES = ['上海室内大屏','上海室外','全国购物中心资源PDF','临时标注'];
+const SOURCE_COLORS = {'上海室内大屏':'#0ea5e9','上海室外':'#f59e0b','全国购物中心资源PDF':'#10b981','临时标注':'#e11d48'};
 const SOURCE_DOCS = {
   '上海室内大屏':'https://feishu.cn/docx/SSx4dYFsNop2ZixAJ0qc5owFned',
-  '上海室内大屏·大内屏':'https://feishu.cn/docx/SSx4dYFsNop2ZixAJ0qc5owFned',
   '上海室外':'https://feishu.cn/docx/TExPdj9zBobPVWxH6CncU1ntnuh',
   '全国购物中心资源PDF':'https://feishu.cn/file/PyKjbdDpSomA0Yxx0cIc2H0Nnhg'
 };
@@ -33,7 +32,6 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function imgSrc(s){return String(s||'').replace(/^大屏地图_assets\//,'/static/big-screen-map/assets/');}
 const TRAFFIC_SOURCE_LABEL = {
   '上海室内大屏':'上海室内大屏 Word 文档',
-  '上海室内大屏·大内屏':'上海室内大屏·大内屏 Word 文档',
   '上海室外':'上海室外 Word 文档',
   '全国购物中心资源PDF':'全国购物中心资源 PDF',
   '临时标注':'临时标注'
