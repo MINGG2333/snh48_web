@@ -1,5 +1,9 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-22 08:22 CST 口袋48验证码登录设备 ID 修复（fan-hub 变更）
+
+- fan-hub `f3521b4c2` 修复 `get_koudai_token.py` 每次进程启动随机 `DEVICE_ID` 导致 `send-sms` 与 `verify-code` 跨进程设备不一致、正确验证码被 Pocket48 判错的问题；改为复用 `data/device.json` 的持久 deviceId。需重新发送短信获取绑定新设备 ID 的验证码；腾讯云桥 PID `1670298` active，网站无代码变更。
+
 ## 2026-12-22 08:06 CST 修复 Flip 短信验证码输入残留与全角数字
 
 - 反馈：重新发送短信后正确验证码仍提示错误并剩 2 次机会。排查发现账号弹窗重新打开/重新发送时没有清空旧 `codeInput`，旧 6 位码残留并在 `maxlength=8` 下与新码拼接成 8 位错误值，仍能通过后端 4–8 位校验并提交 Pocket48，消耗官方尝试次数。
