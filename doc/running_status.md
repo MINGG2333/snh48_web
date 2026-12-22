@@ -1,5 +1,10 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-22 09:12 CST 口袋48短信登录恢复 v1 接口并修正请求头（fan-hub 变更，网站代码无变更）
+
+- 更正 08:22 条目：验证码被判定错误的根因不是跨进程 deviceId。前序 `237b1abe1` 在未实测的情况下把登录从 v1 `/user/api/v1/login/app/mobile/code` 切到 v2 `/user/api/v2/login/app/app_login`，同时 `get_koudai_token.py` 仍使用旧 7.0.41/24011601 请求头，短信 v2 请求曾使用字符串 `businessCode` 与 `intelligenceToken` 而缺 `deviceToken`；导致正确验证码连续被 Pocket48 拒绝并消耗完 5 次尝试，177 手机号被锁定 24 小时。当前可用的 48tools 客户端（2026-12-17 更新 `e8362338`）使用 v2 `send_sms`（整数 `businessCode=1`、`deviceToken=""`）+ v1 验证码登录 `{mobile, code}` + appVersion `7.1.48`/appBuild `26102601`。
+- 修复 fan-hub `6c04797d3`：`get_koudai_token.py` 更新请求头为 7.1.48/26102601，短信 v2 payload 增加整数 `businessCode` 与 `deviceToken=""`，登录恢复 v1 `{mobile, code}`（非大陆附带不含 `+` 的 `area`，登录带 `pa`）；`pocket48_token_feedback.py` 同步短信 payload；`flip_account_admin.py` 登录恢复 v1 并新增脱敏 `notifications/flip_web_admin/login_audit.jsonl`（0600，不记录验证码/完整手机号）。fan-hub 48 项单测通过；腾讯云真实桥对假手机号烟测走 v1 并写入脱敏审计。fan-hub `6c04797d3` 已同步腾讯云/阿里云；腾讯云 `snh48-privileged-bridge-flip.service` PID `1670298` active；网站代码无需变更。177 手机号需等 24 小时锁定解除（约 2026-12-23 08:21 后）再试一次。
+
 ## 2026-12-22 08:22 CST 口袋48验证码登录设备 ID 修复（fan-hub 变更）
 
 - fan-hub `f3521b4c2` 修复 `get_koudai_token.py` 每次进程启动随机 `DEVICE_ID` 导致 `send-sms` 与 `verify-code` 跨进程设备不一致、正确验证码被 Pocket48 判错的问题；改为复用 `data/device.json` 的持久 deviceId。需重新发送短信获取绑定新设备 ID 的验证码；腾讯云桥 PID `1670298` active，网站无代码变更。
