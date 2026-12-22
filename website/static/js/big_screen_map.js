@@ -1,6 +1,7 @@
 
 let POINTS = [];
 const MSL = {"lat": 31.26698, "lon": 121.49409, "name": "上海 Modern Sky Lab", "address": "虹口区瑞虹路188号 瑞虹天地月亮湾（SNH活动剧场）"};
+const XMY = {"lat": 31.258735, "lon": 121.485888, "name": "SNH48星梦剧院（旧剧场）", "address": "虹口区嘉兴路267号"};
 const SOURCES = ['上海室内大屏','上海室内大屏·大内屏','上海室外','全国购物中心资源PDF','临时标注'];
 const SOURCE_COLORS = {'上海室内大屏':'#0ea5e9','上海室内大屏·大内屏':'#6366f1','上海室外':'#f59e0b','全国购物中心资源PDF':'#10b981','临时标注':'#e11d48'};
 const CATS = ['室内','室外','地铁站'];
@@ -66,6 +67,10 @@ const MSL_G=wgs84ToGcj02(MSL.lat,MSL.lon);
 const mslMarker=L.marker(MSL_G,{zIndexOffset:1000,icon:L.divIcon({className:'',html:'<div class="msl-icon">★</div>',iconSize:[36,36],iconAnchor:[18,18]})}).addTo(map);
 mslMarker.bindPopup(`<h3>★ 上海 Modern Sky Lab</h3><div>${esc(MSL.address)}</div><div style="margin-top:5px;color:#6b7280">SNH 活动剧场 · 距离参考中心</div>`);
 mslMarker.bindTooltip('上海 Modern Sky Lab（SNH剧场）',{permanent:true,direction:'right',offset:[20,0],className:'msl-tip'});
+const XMY_G=wgs84ToGcj02(XMY.lat,XMY.lon);
+const xmyMarker=L.marker(XMY_G,{zIndexOffset:900,icon:L.divIcon({className:'',html:'<div class="xmy-icon">旧</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map);
+xmyMarker.bindPopup(`<h3>SNH48星梦剧院（旧剧场）</h3><div>${esc(XMY.address)}</div><div style="margin-top:5px;color:#6b7280">旧剧场 · 参照地点</div>`);
+xmyMarker.bindTooltip('SNH48星梦剧院（旧剧场）',{permanent:true,direction:'left',offset:[-18,0],className:'xmy-tip'});
 const ringLayer=L.layerGroup().addTo(map);
 const rings=[[1,'#e11d48'],[2,'#f97316'],[3,'#eab308'],[5,'#2563eb']];
 for(const [km,color] of rings){

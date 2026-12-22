@@ -45,6 +45,8 @@ label.chk{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;curs
 #lightbox img{max-width:96vw;max-height:94vh;object-fit:contain;border-radius:6px;background:#fff}
 .msl-icon{width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid #e11d48;color:#e11d48;font-size:22px;line-height:29px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.35);font-weight:700}
 .msl-tip{background:#fff!important;border:1px solid #e11d48!important;color:#be123c!important;font-weight:700;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.xmy-icon{width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #0f766e;color:#0f766e;font-size:13px;line-height:24px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.35);font-weight:700}
+.xmy-tip{background:#fff!important;border:1px solid #0f766e!important;color:#0f766e!important;font-weight:700;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 #fitBtn{font:inherit;font-size:11px;padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff;cursor:pointer}
 #fitBtn:hover{background:#f3f4f6}
 .ring-label{background:rgba(255,255,255,.85);border:1px solid #d1d5db;border-radius:4px;padding:1px 4px;font-size:10px;color:#374151;white-space:nowrap}
