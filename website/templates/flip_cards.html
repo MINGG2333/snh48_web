@@ -1207,6 +1207,7 @@
           <input id="codeInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
         </label>
         <button class="account-submit" type="submit">登录并刷新翻牌</button>
+        <button id="resendCodeBtn" class="mini-btn" type="button">重新发送验证码</button>
       </form>
     </div>
   </section>
@@ -1343,6 +1344,7 @@
     const securityQuestion = document.getElementById("securityQuestion");
     const securityOption = document.getElementById("securityOption");
     const codeForm = document.getElementById("codeForm");
+    const resendCodeBtn = document.getElementById("resendCodeBtn");
     const codeInput = document.getElementById("codeInput");
     const updateModal = document.getElementById("updateModal");
     const updateModalMinimize = document.getElementById("updateModalMinimize");
@@ -2880,6 +2882,7 @@
       accountSessionId = "";
       accountProfile = null;
       accountProfileSeq += 1;
+      codeInput.value = "";
       setAccountForms("");
       setAccountState("正在检查账号状态");
       accountCurrentCard.hidden = true;
@@ -3944,6 +3947,7 @@
           setAccountForms("security");
           setAccountState("请完成安全验证");
         } else {
+          codeInput.value = "";
           setAccountForms("code");
           setAccountState("验证码已发送至 " + result.phone_masked);
           codeInput.focus();
@@ -3966,6 +3970,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ session_id: accountSessionId, option: securityOption.value })
         });
+        codeInput.value = "";
         setAccountForms("code");
         setAccountState("验证码已发送至 " + result.phone_masked);
         codeInput.focus();
@@ -3976,16 +3981,38 @@
       }
     });
 
+    resendCodeBtn.addEventListener("click", function () {
+      if (accountBusy) return;
+      accountSessionId = "";
+      codeInput.value = "";
+      setAccountState("请确认手机号后重新发送验证码");
+      setAccountForms("phone");
+      phoneInput.focus();
+    });
+    codeInput.addEventListener("input", function () {
+      const normalized = String(codeInput.value || "").normalize("NFKC").replace(/[^0-9]/g, "").slice(0, 8);
+      if (codeInput.value !== normalized) codeInput.value = normalized;
+    });
+
     codeForm.addEventListener("submit", async function (event) {
       event.preventDefault();
       if (accountBusy) return;
+      const normalizedCode = String(codeInput.value || "")
+        .normalize("NFKC")
+        .replace(/[\s-]+/g, "");
+      if (!/^[0-9]{4,8}$/.test(normalizedCode)) {
+        setAccountState("请输入有效的短信验证码（仅需半角数字）", "error");
+        codeInput.focus();
+        return;
+      }
+      codeInput.value = normalizedCode;
       setAccountBusy(true);
       setAccountState("正在登录口袋48");
       try {
         const result = await apiJson("/account-management/verify-code", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: accountSessionId, code: codeInput.value })
+          body: JSON.stringify({ session_id: accountSessionId, code: normalizedCode })
         });
         const account = result.account || {};
         const accountId = String(account.id || "");
