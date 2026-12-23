@@ -147,6 +147,39 @@ def main() -> int:
         if not isinstance(data, dict):
             raise SharedStateError("schedule-publish relay returned invalid data")
         response = {"ok": True} | data
+    elif command == "annual-report":
+        if cfg.SHARED_STATE_SYNC_ENABLED and not cfg.SHARED_STATE_IS_PRIMARY:
+            raise SharedStateError("annual-report relay only runs on the authoritative node")
+        action = str(payload.get("action") or "")
+        if action not in {"view", "stars"}:
+            raise SharedStateError("unsupported annual-report action")
+        cli = "/home/snh48-fan-hub/scripts/web/annual_report_ops.py"
+        python = "/home/snh48-fan-hub/venv/bin/python3"
+        try:
+            proc = subprocess.run(
+                [python, cli, action],
+                input=json.dumps(payload.get("payload") or {}, ensure_ascii=False),
+                text=True,
+                capture_output=True,
+                timeout=40,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise SharedStateError(f"annual-report relay failed: {exc}") from exc
+        stdout = (proc.stdout or "").strip()
+        parsed: Any = None
+        if stdout:
+            try:
+                parsed = json.loads(stdout.splitlines()[-1])
+            except (json.JSONDecodeError, IndexError):
+                parsed = None
+        if not isinstance(parsed, dict):
+            detail = (proc.stderr or stdout or f"exit {proc.returncode}").strip()
+            raise SharedStateError((detail or "annual-report relay failed")[:300])
+        if not parsed.get("ok"):
+            detail = str(parsed.get("error") or "annual-report relay failed")
+            raise SharedStateError(detail[:300])
+        response = {"ok": True} | {k: v for k, v in parsed.items() if k != "ok"}
     elif command == "weidian-admin":
         action = str(payload.get("action") or "")
         if action not in {

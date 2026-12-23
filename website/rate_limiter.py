@@ -155,6 +155,12 @@ balance_limiter = SlidingWindowLimiter(
     window_seconds=cfg.BALANCE_WINDOW_SECONDS,
 )
 
+# 年度关系报告查询接口（每次查询会调用口袋48官方接口）
+annual_report_query_limiter = SlidingWindowLimiter(
+    max_requests=cfg.ANNUAL_REPORT_QUERY_MAX_PER_WINDOW,
+    window_seconds=cfg.ANNUAL_REPORT_QUERY_WINDOW_SECONDS,
+)
+
 # OB admin password brute-force protection
 ob_login_limiter = SlidingWindowLimiter(
     max_requests=cfg.OB_LOGIN_MAX_PER_WINDOW,
@@ -603,6 +609,16 @@ def check_balance_limit(ip: str) -> None:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="余额状态查询过于频繁，请稍后再试",
+        )
+
+
+def check_annual_report_query_limit(ip: str) -> None:
+    """Rate-limit annual relationship report queries (upstream API calls)."""
+    allowed, count = annual_report_query_limiter.check(ip)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="查询过于频繁，请稍后再试",
         )
 
 

@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ site_title }} · 年度关系报告查询</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0c1016; --panel: #151b24; --panel2: #1b2430; --panel3: #223044;
+      --line: #2c394b; --text: #e8eef6; --muted: #95a4b6; --faint: #657386;
+      --ink: #091017; --teal: #41b9aa; --gold: #f0b84b; --blue: #67a8ff;
+      --pink: #e87da7; --green: #4dc27c; --red: #e36f6f;
+    }
+    html, body { min-height: 100%; }
+    body {
+      background:
+        radial-gradient(900px 480px at 8% -10%, rgba(65, 185, 170, .14), transparent 62%),
+        radial-gradient(760px 420px at 96% 4%, rgba(232, 125, 167, .11), transparent 58%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .62; }
+    .hidden { display: none !important; }
+
+    #loginOverlay {
+      position: fixed; inset: 0; z-index: 30; display: flex;
+      align-items: center; justify-content: center; background: rgba(12, 16, 22, .96);
+      padding: 24px;
+    }
+    .login-box {
+      width: min(370px, 100%); background: var(--panel); border: 1px solid var(--line);
+      border-radius: 12px; padding: 28px; box-shadow: 0 22px 60px rgba(0, 0, 0, .35);
+    }
+    .login-box h1 { font-size: 21px; margin-bottom: 8px; }
+    .login-box p { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    .login-box input {
+      width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 8px;
+      background: var(--ink); color: var(--text); padding: 0 12px; outline: none;
+    }
+    .login-box input:focus { border-color: var(--teal); }
+    .login-btn {
+      width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 8px;
+      background: var(--teal); color: var(--ink); font-weight: 760;
+    }
+    .login-error { display: none; margin-top: 10px; color: var(--red); font-size: 13px; }
+    .login-error.show { display: block; }
+    .login-error.status { color: var(--teal); }
+    .login-error.success { color: var(--green); }
+
+    .page { display: none; min-height: 100vh; }
+    .page.ready { display: block; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10; background: rgba(12, 16, 22, .94);
+      border-bottom: 1px solid var(--line); backdrop-filter: blur(12px);
+    }
+    .topbar-inner {
+      width: min(1080px, 100%); margin: 0 auto; padding: 15px 20px;
+      display: flex; justify-content: space-between; gap: 16px; align-items: center;
+    }
+    .title h1 { font-size: 20px; letter-spacing: .01em; }
+    .title p { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .status-line { color: var(--muted); font-size: 12px; }
+    .ghost-btn {
+      min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 7px;
+      background: var(--panel); color: var(--muted);
+    }
+    .ghost-btn:hover { color: var(--text); border-color: var(--teal); }
+    main { width: min(1080px, 100%); margin: 0 auto; padding: 22px 20px 42px; }
+
+    .query-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+      padding: 18px; box-shadow: 0 14px 36px rgba(0, 0, 0, .16);
+    }
+    .query-form {
+      display: grid; grid-template-columns: minmax(170px, .9fr) minmax(260px, 1.25fr) minmax(220px, 1.05fr) auto;
+      gap: 14px; align-items: start;
+    }
+    .field label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .field input, .field select {
+      width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 8px;
+      background: var(--ink); color: var(--text); padding: 0 11px; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--teal); }
+    .field select { margin-top: 7px; }
+    .field .hint { color: var(--faint); font-size: 11px; margin-top: 5px; line-height: 1.45; }
+    .star-chosen {
+      display: flex; align-items: center; gap: 7px; min-height: 22px; margin-top: 6px;
+      color: var(--muted); font-size: 12px;
+    }
+    .star-chosen img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: var(--panel2); }
+    .primary-btn {
+      min-height: 40px; padding: 0 20px; border: 0; border-radius: 8px;
+      background: var(--teal); color: var(--ink); font-weight: 760; white-space: nowrap;
+      align-self: end;
+    }
+    .primary-btn:hover { filter: brightness(1.06); }
+    .form-message {
+      display: none; margin-top: 12px; padding: 9px 12px; border-radius: 8px;
+      font-size: 13px; border: 1px solid var(--line); background: var(--panel2);
+    }
+    .form-message.show { display: block; }
+    .form-message.error { color: #ffd9d9; border-color: rgba(227, 111, 111, .5); background: rgba(227, 111, 111, .1); }
+    .form-message.info { color: #d9f6f1; border-color: rgba(65, 185, 170, .45); background: rgba(65, 185, 170, .09); }
+
+    .result { margin-top: 18px; }
+    .result-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+      padding: 20px;
+    }
+    .result-card.loading, .result-card.error, .result-card.empty { text-align: center; padding: 34px 20px; }
+    .result-card h2 { font-size: 19px; margin-bottom: 8px; }
+    .result-card p { color: var(--muted); font-size: 14px; line-height: 1.75; }
+    .result-actions { margin-top: 16px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .secondary-btn {
+      min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px;
+      background: var(--panel2); color: var(--text); text-decoration: none; display: inline-flex;
+      align-items: center; justify-content: center;
+    }
+    .secondary-btn:hover { border-color: var(--teal); color: var(--teal); }
+
+    .hero-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      background:
+        linear-gradient(135deg, rgba(65, 185, 170, .16), rgba(232, 125, 167, .10)),
+        var(--panel);
+      border: 1px solid var(--line); border-radius: 12px; padding: 22px;
+      margin-bottom: 16px;
+    }
+    .hero-copy { min-width: 0; }
+    .eyebrow { color: var(--teal); font-size: 12px; letter-spacing: .08em; margin-bottom: 8px; }
+    .hero-copy h2 { font-size: clamp(22px, 3.4vw, 30px); line-height: 1.25; word-break: break-word; }
+    .hero-copy h2 span { color: var(--pink); margin: 0 4px; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .hero-tag {
+      display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px;
+      border-radius: 999px; background: rgba(65, 185, 170, .15); color: #bff1e8;
+      border: 1px solid rgba(65, 185, 170, .3); font-size: 13px;
+    }
+    .hero-tag.pink { background: rgba(232, 125, 167, .13); color: #ffd2e3; border-color: rgba(232, 125, 167, .3); }
+    .hero-meta { color: var(--muted); font-size: 13px; margin-top: 10px; }
+    .hero-art { flex: 0 0 auto; max-width: 240px; }
+    .hero-art img { display: block; max-width: 100%; max-height: 150px; object-fit: contain; }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      padding: 13px 14px; min-width: 0;
+    }
+    .stat-label { color: var(--muted); font-size: 12px; }
+    .stat-value { font-size: 20px; font-weight: 760; margin-top: 5px; word-break: break-word; }
+    .stat-sub { color: var(--faint); font-size: 11px; margin-top: 3px; }
+
+    .block {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      padding: 16px 18px; margin-bottom: 12px;
+    }
+    .block h3 { font-size: 15px; margin-bottom: 10px; color: var(--text); }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
+    .detail-row {
+      display: flex; justify-content: space-between; gap: 14px; padding: 8px 0;
+      border-bottom: 1px solid rgba(44, 57, 75, .65); font-size: 13px;
+    }
+    .detail-label { color: var(--muted); flex: 0 0 auto; }
+    .detail-value { text-align: right; word-break: break-word; }
+    .note { color: var(--faint); font-size: 12px; margin-top: 10px; line-height: 1.65; }
+
+    .report-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 14px;
+      color: var(--muted); font-size: 12px; padding: 4px 2px 0; flex-wrap: wrap;
+    }
+    .report-foot a { color: var(--teal); }
+    .page-foot {
+      color: var(--faint); font-size: 12px; line-height: 1.75; margin-top: 18px;
+      padding: 0 2px;
+    }
+
+    @media (max-width: 980px) {
+      .query-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .primary-btn { grid-column: 1 / -1; width: 100%; }
+    }
+    @media (max-width: 640px) {
+      .topbar-inner { align-items: flex-start; padding: 13px 16px; }
+      .title h1 { font-size: 18px; }
+      .top-actions { flex-direction: column; align-items: flex-end; gap: 6px; }
+      main { padding: 16px 14px 34px; }
+      .query-card { padding: 14px; }
+      .query-form { grid-template-columns: 1fr; gap: 12px; }
+      .hero-card { flex-direction: column-reverse; align-items: flex-start; padding: 18px; }
+      .hero-art { max-width: 190px; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .detail-row { font-size: 13px; }
+      .result-card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+<div id="loginOverlay">
+  <div class="login-box">
+    <h1>年度关系报告查询</h1>
+    <p>输入用户口袋号和小偶像，查询已分享的《心动回声》年度关系报告。与 score 页相同的密码。</p>
+    {% set password_account_value = "cjy-annual-report" %}
+    {% include "_password_account.html" %}
+    <input id="passwordInput" type="password" placeholder="输入密码" autocomplete="new-password">
+    <button class="login-btn" id="loginBtn" type="button">进入</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<div class="page" id="page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="title">
+        <h1>年度关系报告查询</h1>
+        <p>口袋48《心动回声》2026 · 输入用户口袋号和小偶像即可查询</p>
+      </div>
+      <div class="top-actions">
+        <div class="status-line" id="statusLine">已登录</div>
+        <button class="ghost-btn" id="logoutBtn" type="button">退出</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="query-card">
+      <form class="query-form" id="queryForm" novalidate>
+        <div class="field">
+          <label for="reportUserId">用户口袋号</label>
+          <input id="reportUserId" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="例如 172884074">
+          <div class="hint">分享链接中的 reportUserId</div>
+        </div>
+        <div class="field">
+          <label for="starSearch">小偶像</label>
+          <input id="starSearch" autocomplete="off" placeholder="搜索姓名或 ID">
+          <select id="starSelect" aria-label="选择小偶像"><option value="">加载中…</option></select>
+          <input id="starIdFallback" class="hidden" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="输入小偶像 ID，如 161808449" aria-label="小偶像 ID">
+          <div class="star-chosen" id="starChosen"></div>
+        </div>
+        <div class="field">
+          <label for="shareLink">粘贴官方分享链接（可选）</label>
+          <input id="shareLink" autocomplete="off" placeholder="https://h5.48.cn/...report.html?starId=...&reportUserId=...">
+          <div class="hint">粘贴后自动填入用户口袋号和小偶像</div>
+        </div>
+        <button class="primary-btn" id="queryBtn" type="submit">查询报告</button>
+      </form>
+      <div class="form-message" id="formMessage" role="status"></div>
+    </section>
+    <section class="result hidden" id="result" aria-live="polite"></section>
+    <footer class="page-foot">
+      数据来自口袋48《心动回声》2026 年度关系报告公开接口，统计时间 2025.12.1 - 2026.12.1。
+      只有对方已在口袋48 App 内把报告分享到对应小偶像房间的报告才可查询；页面不保存查询记录。
+    </footer>
+  </main>
+</div>
+
+<script src="/static/js/tracker.js?v={{ static_version('js/tracker.js') }}"></script>
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var DEFAULT_STAR_ID = "161808449";
+  var ID_RE = /^[1-9]\d{0,19}$/;
+  var state = {
+    stars: [],
+    starMap: new Map(),
+    selectedStarId: DEFAULT_STAR_ID,
+    starsLoaded: false,
+    loginBusy: false,
+    querying: false,
+    pendingAuto: null
+  };
+
+  function track(event, data) {
+    if (window._trackEvent) window._trackEvent(event, data || {});
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function safeImageUrl(value) {
+    var raw = String(value || "").trim();
+    if (!raw) return "";
+    try {
+      var parsed = new URL(raw);
+      if (parsed.protocol !== "https:") return "";
+      return parsed.href;
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function missing(value) {
+    return value === null || value === undefined || value === "";
+  }
+
+  function fmtNumber(value, digits) {
+    if (missing(value)) return "—";
+    var number = Number(value);
+    if (!isFinite(number)) return String(value);
+    var options = { maximumFractionDigits: typeof digits === "number" ? digits : 2 };
+    try {
+      return number.toLocaleString("zh-CN", options);
+    } catch (error) {
+      return String(number);
+    }
+  }
+
+  function fmtText(value) {
+    if (missing(value)) return "—";
+    return String(value);
+  }
+
+  function fmtMonth(value) {
+    var text = missing(value) ? "" : String(value).trim();
+    var match = /^(\d{4})[.\-/](\d{1,2})$/.exec(text);
+    if (match) return match[1] + "年" + Number(match[2]) + "月";
+    return text || "—";
+  }
+
+  function fmtChicken(value) {
+    return missing(value) ? "—" : fmtNumber(value) + " 鸡腿";
+  }
+
+  function fmtPercent(value) {
+    return missing(value) ? "—" : fmtNumber(value) + "%";
+  }
+
+  function fmtMinutes(value) {
+    return missing(value) ? "—" : fmtNumber(value) + " 分钟";
+  }
+
+  function setLoginError(message, kind) {
+    var node = $("loginError");
+    node.textContent = message || "";
+    node.classList.toggle("show", Boolean(message));
+    node.classList.toggle("status", kind === "status");
+    node.classList.toggle("success", kind === "success");
+  }
+
+  function setLoginBusy(busy, label) {
+    state.loginBusy = busy;
+    $("passwordInput").disabled = busy;
+    $("loginBtn").disabled = busy;
+    $("loginBtn").textContent = label || (busy ? "正在验证…" : "进入");
+  }
+
+  function showLogin(message) {
+    $("page").classList.remove("ready");
+    $("loginOverlay").classList.remove("hidden");
+    setLoginBusy(false, "进入");
+    $("passwordInput").value = "";
+    setLoginError(message || "");
+    $("passwordInput").focus();
+    $("result").classList.add("hidden");
+  }
+
+  function showApp() {
+    $("loginOverlay").classList.add("hidden");
+    $("page").classList.add("ready");
+  }
+
+  function showFormMessage(message, kind) {
+    var node = $("formMessage");
+    node.textContent = message || "";
+    node.className = "form-message" + (message ? " show " + (kind || "info") : "");
+  }
+
+  function updateStatusLine(extra) {
+    $("statusLine").textContent = extra || "已登录";
+  }
+
+  function ensureStar(starId, starName) {
+    if (!ID_RE.test(starId) || state.starMap.has(starId)) return;
+    var star = { starId: starId, starName: starName || ("小偶像 " + starId), starAvatar: "" };
+    state.stars.push(star);
+    state.starMap.set(starId, star);
+  }
+
+  function visibleStars() {
+    var query = ($("starSearch").value || "").trim().toLowerCase();
+    if (!query) return state.stars;
+    return state.stars.filter(function (star) {
+      return star.starName.toLowerCase().indexOf(query) >= 0 || star.starId.indexOf(query) >= 0;
+    });
+  }
+
+  function updateSelectedStar() {
+    var box = $("starChosen");
+    clear(box);
+    var star = state.starMap.get(state.selectedStarId);
+    if (!state.starsLoaded) {
+      var fallbackId = ($("starIdFallback").value || "").trim() || state.selectedStarId;
+      box.appendChild(el("span", "", fallbackId ? ("小偶像 ID：" + fallbackId) : "小偶像列表暂不可用，可手动输入 ID"));
+      return;
+    }
+    if (!star) {
+      box.appendChild(el("span", "", "请选择小偶像"));
+      return;
+    }
+    var avatar = safeImageUrl(star.starAvatar);
+    if (avatar) {
+      var img = document.createElement("img");
+      img.src = avatar;
+      img.alt = "";
+      img.loading = "lazy";
+      img.onerror = function () { img.remove(); };
+      box.appendChild(img);
+    }
+    box.appendChild(el("span", "", star.starName + " · ID " + star.starId));
+  }
+
+  function renderStarOptions() {
+    var select = $("starSelect");
+    clear(select);
+    if (!state.starsLoaded) return;
+    var visible = visibleStars();
+    if (!visible.length) {
+      var empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "没有匹配的小偶像";
+      select.appendChild(empty);
+      state.selectedStarId = "";
+      updateSelectedStar();
+      return;
+    }
+    visible.forEach(function (star) {
+      var option = document.createElement("option");
+      option.value = star.starId;
+      option.textContent = star.starName + "（" + star.starId + "）";
+      select.appendChild(option);
+    });
+    var stillVisible = visible.some(function (star) { return star.starId === state.selectedStarId; });
+    if (!stillVisible) state.selectedStarId = visible[0].starId;
+    select.value = state.selectedStarId;
+    updateSelectedStar();
+  }
+
+  function applyStars(rawStars) {
+    var seen = new Set();
+    state.stars = [];
+    state.starMap = new Map();
+    (Array.isArray(rawStars) ? rawStars : []).forEach(function (item) {
+      if (!item || typeof item !== "object") return;
+      var starId = String(item.starId || "").trim();
+      var starName = String(item.starName || "").trim();
+      if (!ID_RE.test(starId) || !starName || seen.has(starId)) return;
+      seen.add(starId);
+      state.stars.push({
+        starId: starId,
+        starName: starName,
+        starAvatar: safeImageUrl(item.starAvatar)
+      });
+      state.starMap.set(starId, {
+        starId: starId,
+        starName: starName,
+        starAvatar: safeImageUrl(item.starAvatar)
+      });
+    });
+    state.starsLoaded = state.stars.length > 0;
+    $("starSearch").classList.toggle("hidden", !state.starsLoaded);
+    $("starSelect").classList.toggle("hidden", !state.starsLoaded);
+    $("starIdFallback").classList.toggle("hidden", state.starsLoaded);
+    if (state.starsLoaded) {
+      state.stars.sort(function (a, b) {
+        try { return a.starName.localeCompare(b.starName, "zh-CN"); }
+        catch (error) { return a.starName < b.starName ? -1 : (a.starName > b.starName ? 1 : 0); }
+      });
+      if (!state.starMap.has(state.selectedStarId)) {
+        ensureStar(state.selectedStarId, "小偶像 " + state.selectedStarId);
+      }
+      renderStarOptions();
+      updateStatusLine("已登录 · 共 " + state.stars.length + " 位小偶像");
+    } else {
+      $("starIdFallback").value = state.selectedStarId || "";
+      updateStatusLine("已登录 · 小偶像列表暂不可用");
+      updateSelectedStar();
+    }
+  }
+
+  function showStarLoadError() {
+    state.starsLoaded = false;
+    $("starSearch").classList.add("hidden");
+    $("starSelect").classList.add("hidden");
+    $("starIdFallback").classList.remove("hidden");
+    if (!$("starIdFallback").value) $("starIdFallback").value = state.selectedStarId || "";
+    updateStatusLine("已登录 · 小偶像列表加载失败");
+    updateSelectedStar();
+    showFormMessage("小偶像列表加载失败，可手动输入小偶像 ID 后查询。", "error");
+  }
+
+  async function loadStars() {
+    try {
+      var resp = await fetch("/api/annual-report/stars", {
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+      var body = await resp.json().catch(function () { return {}; });
+      if (resp.status === 401) {
+        showLogin("登录已过期，请重新输入密码");
+        return false;
+      }
+      if (!resp.ok || !body || !body.ok) {
+        throw new Error((body && body.detail) || "小偶像列表加载失败");
+      }
+      applyStars(body.stars || []);
+      return true;
+    } catch (error) {
+      showStarLoadError();
+      return true;
+    }
+  }
+
+  function selectStar(starId, starName) {
+    if (!ID_RE.test(String(starId || ""))) return;
+    state.selectedStarId = starId;
+    if (state.starsLoaded) {
+      if (!state.starMap.has(starId)) {
+        ensureStar(starId, starName || ("小偶像 " + starId));
+        $("starSearch").value = "";
+        renderStarOptions();
+      }
+      $("starSelect").value = starId;
+    } else {
+      $("starIdFallback").value = starId;
+    }
+    updateSelectedStar();
+  }
+
+  function parseShareLink(text) {
+    var raw = String(text || "").trim();
+    if (!raw) return null;
+    var params = null;
+    try {
+      params = new URL(raw).searchParams;
+    } catch (error) {
+      var query = raw.indexOf("?") >= 0 ? raw.slice(raw.indexOf("?") + 1) : "";
+      if (query) {
+        try { params = new URLSearchParams(query); } catch (ignored) { params = null; }
+      }
+    }
+    if (!params) return null;
+    var userId = String(params.get("reportUserId") || params.get("report_user_id") || "").trim();
+    var starId = String(params.get("starId") || params.get("star_id") || "").trim();
+    if (!ID_RE.test(userId) || !ID_RE.test(starId)) return null;
+    return { userId: userId, starId: starId };
+  }
+
+  function applyShareLink() {
+    var parsed = parseShareLink($("shareLink").value);
+    if (!parsed) return;
+    $("reportUserId").value = parsed.userId;
+    selectStar(parsed.starId);
+    showFormMessage("已从链接识别用户口袋号和小偶像，点击“查询报告”即可查看。", "info");
+  }
+
+  function currentStarId() {
+    if (state.starsLoaded) return state.selectedStarId || "";
+    return ($("starIdFallback").value || "").trim();
+  }
+
+  function updateUrl(userId, starId) {
+    try {
+      var params = new URLSearchParams();
+      params.set("starId", starId);
+      params.set("reportUserId", userId);
+      history.replaceState(null, "", location.pathname + "?" + params.toString());
+    } catch (error) {}
+  }
+
+  function addStatCard(container, label, value, sub) {
+    var card = el("div", "stat-card");
+    card.appendChild(el("div", "stat-label", label));
+    card.appendChild(el("div", "stat-value", value));
+    if (sub) card.appendChild(el("div", "stat-sub", sub));
+    container.appendChild(card);
+  }
+
+  function addDetailRow(container, label, value) {
+    var row = el("div", "detail-row");
+    row.appendChild(el("span", "detail-label", label));
+    row.appendChild(el("span", "detail-value", value));
+    container.appendChild(row);
+  }
+
+  function addBlock(title) {
+    var block = el("section", "block");
+    block.appendChild(el("h3", "", title));
+    return block;
+  }
+
+  function renderReport(payload) {
+    var result = $("result");
+    var report = payload.report || {};
+    var shareUrl = String(payload.shareUrl || "");
+    clear(result);
+    result.classList.remove("hidden");
+
+    var hero = el("section", "hero-card");
+    var heroCopy = el("div", "hero-copy");
+    heroCopy.appendChild(el("div", "eyebrow", "口袋48 · 2026 年度关系报告"));
+    var heading = el("h2");
+    heading.appendChild(document.createTextNode(fmtText(report.nickname)));
+    heading.appendChild(el("span", "", "×"));
+    heading.appendChild(document.createTextNode(fmtText(report.starName)));
+    heroCopy.appendChild(heading);
+
+    var tags = el("div", "hero-tags");
+    if (!missing(report.relationship)) tags.appendChild(el("span", "hero-tag", "关系称号 · " + report.relationship));
+    if (!missing(report.fanPersonality)) tags.appendChild(el("span", "hero-tag pink", "年度关键词 · " + report.fanPersonality));
+    heroCopy.appendChild(tags);
+
+    var firstFollowText = Number(report.firstFollow) === 1
+      ? "是 Ta 是你关注的第一个偶像"
+      : "不是第一位关注的偶像";
+    heroCopy.appendChild(el("div", "hero-meta", "统计时间：2025.12.1 - 2026.12.1 · " + firstFollowText));
+    hero.appendChild(heroCopy);
+
+    var artUrl = safeImageUrl(report.relationshipImg);
+    if (artUrl) {
+      var art = el("div", "hero-art");
+      var img = document.createElement("img");
+      img.src = artUrl;
+      img.alt = fmtText(report.relationship);
+      img.loading = "lazy";
+      img.onerror = function () { art.remove(); };
+      art.appendChild(img);
+      hero.appendChild(art);
+    }
+    result.appendChild(hero);
+
+    var stats = el("section", "stats-grid");
+    addStatCard(stats, "相伴天数", fmtNumber(report.followDays), "天");
+    addStatCard(stats, "房间留言", fmtNumber(report.imSpeakNum), "条");
+    addStatCard(stats, "互动次数", fmtNumber(report.interactTotalNum), "次");
+    addStatCard(stats, "全年送出鸡腿", fmtNumber(report.yearSpendMoney), "鸡腿");
+    addStatCard(stats, "翻牌回复率", fmtPercent(report.idolAnswerRate), "共回复 " + fmtNumber(report.idolAnswerReplyNum) + " 条");
+    addStatCard(stats, "作品打分数", fmtNumber(report.zxVoteNum), "分");
+    result.appendChild(stats);
+
+    var meetBlock = addBlock("相遇与陪伴");
+    var meetGrid = el("div", "detail-grid");
+    addDetailRow(meetGrid, "注册口袋48日期", fmtText(report.registerDate));
+    addDetailRow(meetGrid, "注册天数", fmtNumber(report.registerDays) + " 天");
+    addDetailRow(meetGrid, "相遇 / 关注天数", fmtNumber(report.followDays) + " 天");
+    addDetailRow(meetGrid, "第一个关注的偶像", firstFollowText);
+    addDetailRow(meetGrid, "首次回复她的日期", missing(report.firstImSpeakDate) ? "还没有回复过她" : String(report.firstImSpeakDate));
+    addDetailRow(meetGrid, "房间留言数", fmtNumber(report.imSpeakNum) + " 条");
+    addDetailRow(meetGrid, "付费弹幕数", fmtNumber(report.barragePayNum) + " 条");
+    addDetailRow(meetGrid, "互动总次数", fmtNumber(report.interactTotalNum) + " 次");
+    meetBlock.appendChild(meetGrid);
+    result.appendChild(meetBlock);
+
+    var flipBlock = addBlock("翻牌往来");
+    var flipGrid = el("div", "detail-grid");
+    addDetailRow(flipGrid, "年度第一条翻牌", missing(report.idolAnswerYearFirstDate) ? "今年没有发起翻牌" : String(report.idolAnswerYearFirstDate));
+    addDetailRow(flipGrid, "发起翻牌数", fmtNumber(report.idolAnswerNum) + " 条");
+    addDetailRow(flipGrid, "获得回复数", fmtNumber(report.idolAnswerReplyNum) + " 条");
+    addDetailRow(flipGrid, "翻牌回复率", fmtPercent(report.idolAnswerRate));
+    addDetailRow(flipGrid, "平均等待时间", fmtMinutes(report.idolAnswerWaitTime));
+    addDetailRow(flipGrid, "最快一次被翻牌", fmtMinutes(report.idolAnswerFastestTime));
+    addDetailRow(flipGrid, "最高一条翻牌花费", fmtChicken(report.idolAnswerMaxMoney));
+    flipBlock.appendChild(flipGrid);
+    if (Number(report.idolAnswerNum) === 0) {
+      flipBlock.appendChild(el("div", "note", "今年你还没有向她发起翻牌，每一种陪伴都很珍贵。"));
+    }
+    result.appendChild(flipBlock);
+
+    var spendBlock = addBlock("鸡腿与支持");
+    var spendGrid = el("div", "detail-grid");
+    addDetailRow(spendGrid, "全年送出鸡腿", fmtChicken(report.yearSpendMoney));
+    addDetailRow(
+      spendGrid,
+      "花得最多的月份",
+      missing(report.monthSpendMax) ? "—" : fmtMonth(report.monthSpendMax) + "（" + fmtChicken(report.monthSpendMoney) + "）"
+    );
+    var singleParts = [];
+    if (!missing(report.singleSpendMaxDate)) singleParts.push(String(report.singleSpendMaxDate));
+    if (!missing(report.singleSpendMaxScene)) singleParts.push(String(report.singleSpendMaxScene));
+    addDetailRow(
+      spendGrid,
+      "最高单笔鸡腿",
+      missing(report.singleSpendMax) ? "—" : fmtChicken(report.singleSpendMax) + (singleParts.length ? "（" + singleParts.join(" · ") + "）" : "")
+    );
+    addDetailRow(spendGrid, "作品打分数", missing(report.zxVoteNum) ? "—" : fmtNumber(report.zxVoteNum) + " 分");
+    spendBlock.appendChild(spendGrid);
+    spendBlock.appendChild(el("div", "note", "作品打分仅统计在口袋48 App 内的计分；鸡腿数据为年度报告统计口径。"));
+    result.appendChild(spendBlock);
+
+    var foot = el("div", "report-foot");
+    foot.appendChild(el("span", "", "统计时间：2025.12.1 - 2026.12.1 · 数据来自口袋48官方年度关系报告"));
+    if (safeImageUrl(shareUrl) && shareUrl.indexOf("https://h5.48.cn/") === 0) {
+      var link = document.createElement("a");
+      link.href = shareUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "打开官方 H5 报告页（口袋48 App 内打开）";
+      foot.appendChild(link);
+    }
+    result.appendChild(foot);
+  }
+
+  function renderNotShared(message, userId, starId) {
+    var result = $("result");
+    clear(result);
+    result.classList.remove("hidden");
+    var card = el("div", "result-card empty");
+    card.appendChild(el("h2", "", "暂未找到这份分享"));
+    card.appendChild(el("p", "", message || "年度报告尚未分享，不可查看！"));
+    var hint = "对方需要在口袋48 App 中生成《心动回声》年度报告，并分享到对应小偶像的房间后，才能在这里查询。";
+    card.appendChild(el("p", "note", hint));
+    var actions = el("div", "result-actions");
+    var retry = el("button", "secondary-btn", "重新查询");
+    retry.type = "button";
+    retry.addEventListener("click", function () { runQuery(); });
+    actions.appendChild(retry);
+    card.appendChild(actions);
+    result.appendChild(card);
+  }
+
+  function renderError(message) {
+    var result = $("result");
+    clear(result);
+    result.classList.remove("hidden");
+    var card = el("div", "result-card error");
+    card.appendChild(el("h2", "", "查询失败"));
+    card.appendChild(el("p", "", message || "查询失败，请稍后再试"));
+    var actions = el("div", "result-actions");
+    var retry = el("button", "secondary-btn", "重试查询");
+    retry.type = "button";
+    retry.addEventListener("click", function () { runQuery(); });
+    actions.appendChild(retry);
+    card.appendChild(actions);
+    result.appendChild(card);
+  }
+
+  function renderLoading() {
+    var result = $("result");
+    clear(result);
+    result.classList.remove("hidden");
+    var card = el("div", "result-card loading");
+    card.appendChild(el("h2", "", "正在查询年度报告…"));
+    card.appendChild(el("p", "", "正在读取口袋48年度关系报告数据，请稍候。"));
+    result.appendChild(card);
+  }
+
+  async function runQuery() {
+    if (state.querying) return;
+    var userId = ($("reportUserId").value || "").trim();
+    var starId = currentStarId();
+    if (!ID_RE.test(userId)) {
+      showFormMessage("请输入有效的用户口袋号（数字 ID）。", "error");
+      $("reportUserId").focus();
+      return;
+    }
+    if (!ID_RE.test(starId)) {
+      showFormMessage("请选择或输入有效的小偶像 ID。", "error");
+      if (state.starsLoaded) $("starSelect").focus();
+      else $("starIdFallback").focus();
+      return;
+    }
+    showFormMessage("");
+    state.querying = true;
+    $("queryBtn").disabled = true;
+    $("queryBtn").textContent = "查询中…";
+    renderLoading();
+    try {
+      var url = "/api/annual-report/view?report_user_id=" + encodeURIComponent(userId) +
+        "&star_id=" + encodeURIComponent(starId);
+      var resp = await fetch(url, { credentials: "same-origin", cache: "no-store" });
+      var body = await resp.json().catch(function () { return {}; });
+      if (resp.status === 401) {
+        showLogin("登录已过期，请重新输入密码");
+        track("annual_report_query", { result: "auth_expired" });
+        return;
+      }
+      if (!resp.ok || !body || !body.ok) {
+        throw new Error((body && body.detail) || "查询失败，请稍后再试");
+      }
+      if (body.found) {
+        renderReport(body);
+        updateUrl(userId, starId);
+        track("annual_report_query", { result: "success" });
+      } else {
+        renderNotShared(body.message, userId, starId);
+        updateUrl(userId, starId);
+        track("annual_report_query", { result: "not_shared" });
+      }
+    } catch (error) {
+      renderError(error && error.message ? error.message : "查询失败，请稍后再试");
+      track("annual_report_query", { result: "error" });
+    } finally {
+      state.querying = false;
+      $("queryBtn").disabled = false;
+      $("queryBtn").textContent = "查询报告";
+    }
+  }
+
+  async function doLogin() {
+    if (state.loginBusy) return;
+    var value = ($("passwordInput").value || "").trim();
+    if (!value) {
+      setLoginError("请输入密码");
+      $("passwordInput").focus();
+      return;
+    }
+    setLoginBusy(true, "正在验证…");
+    setLoginError("正在验证密码…", "status");
+    track("login_attempt", { action: "annual_report_login", result: "submitted" });
+    try {
+      var resp = await fetch("/api/annual-report/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: value }),
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+      var body = await resp.json().catch(function () { return {}; });
+      if (!resp.ok) throw new Error((body && body.detail) || "密码错误");
+      $("passwordInput").value = "";
+      setLoginError("密码正确，正在加载数据…", "success");
+      var ok = await loadStars();
+      if (!ok) return;
+      setLoginBusy(false, "进入");
+      setLoginError("");
+      showApp();
+      track("login_attempt", { action: "annual_report_login", result: "success" });
+      if (state.pendingAuto) {
+        var pending = state.pendingAuto;
+        state.pendingAuto = null;
+        runQueryWith(pending.userId, pending.starId);
+      }
+    } catch (error) {
+      setLoginBusy(false, "进入");
+      setLoginError((error && error.message) || "密码错误");
+      track("login_attempt", { action: "annual_report_login", result: "failure" });
+      $("passwordInput").focus();
+    }
+  }
+
+  function runQueryWith(userId, starId) {
+    $("reportUserId").value = userId;
+    selectStar(starId);
+    runQuery();
+  }
+
+  $("loginBtn").addEventListener("click", doLogin);
+  $("passwordInput").addEventListener("keydown", function (event) {
+    if (event.key === "Enter") doLogin();
+  });
+  $("logoutBtn").addEventListener("click", async function () {
+    try {
+      await fetch("/api/annual-report/logout", { method: "POST", credentials: "same-origin" });
+    } catch (error) {}
+    location.reload();
+  });
+  $("queryForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    runQuery();
+  });
+  $("starSearch").addEventListener("input", renderStarOptions);
+  $("starSelect").addEventListener("change", function (event) {
+    state.selectedStarId = event.target.value;
+    updateSelectedStar();
+  });
+  $("starIdFallback").addEventListener("input", function () {
+    state.selectedStarId = ($("starIdFallback").value || "").trim();
+    updateSelectedStar();
+  });
+  $("shareLink").addEventListener("input", applyShareLink);
+  $("shareLink").addEventListener("paste", function () {
+    setTimeout(applyShareLink, 0);
+  });
+
+  (function boot() {
+    var params = new URLSearchParams(location.search);
+    var userId = String(params.get("reportUserId") || params.get("report_user_id") || "").trim();
+    var starId = String(params.get("starId") || params.get("star_id") || "").trim();
+    if (ID_RE.test(userId)) $("reportUserId").value = userId;
+    if (ID_RE.test(starId)) state.selectedStarId = starId;
+    $("starIdFallback").value = state.selectedStarId;
+    if (ID_RE.test(userId) && ID_RE.test(starId)) {
+      state.pendingAuto = { userId: userId, starId: starId };
+    }
+    updateSelectedStar();
+    (async function () {
+      var verified = false;
+      try {
+        var resp = await fetch("/api/annual-report/verify", {
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        verified = resp.ok;
+      } catch (error) {}
+      if (!verified) {
+        showLogin("");
+        return;
+      }
+      showApp();
+      var ok = await loadStars();
+      if (!ok) return;
+      if (state.pendingAuto) {
+        var pending = state.pendingAuto;
+        state.pendingAuto = null;
+        runQueryWith(pending.userId, pending.starId);
+      }
+    })();
+  })();
+})();
+</script>
+</body>
+</html>

@@ -750,6 +750,24 @@ async def pocket48_ranks_page(request: Request):
     )
 
 
+@app.get("/annual-report", response_class=HTMLResponse)
+@app.get("/report", response_class=HTMLResponse)
+async def annual_report_page(request: Request):
+    """Password-protected Pocket48 annual relationship report lookup page."""
+    return templates.TemplateResponse(
+        "annual_report.html",
+        {
+            "request": request,
+            "site_title": cfg.SITE_TITLE,
+            "site_icp": cfg.SITE_ICP,
+            "site_police_icp": cfg.SITE_POLICE_ICP,
+            "site_police_icp_code": cfg.SITE_POLICE_ICP_CODE,
+            "static_version": static_version,
+        },
+        headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"},
+    )
+
+
 @app.get("/score/yueyaoqu", response_class=HTMLResponse)
 @app.get("/score/leyaoqu", response_class=HTMLResponse)
 async def score_yueyaoqu_page(request: Request):
@@ -1017,6 +1035,9 @@ app.include_router(score_yueyaoqu_router)
 
 from website.pocket48_ranks_api import router as pocket48_ranks_router
 app.include_router(pocket48_ranks_router)
+
+from website.annual_report_api import router as annual_report_router
+app.include_router(annual_report_router)
 
 from website.business_api import router as business_router
 app.include_router(business_router)

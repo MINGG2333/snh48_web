@@ -143,9 +143,15 @@ class PrivilegedBridgeTests(unittest.TestCase):
             "flip-send",
             "flip-send-history",
             "flip-start-job",
+            "annual-report-view",
+            "annual-report-stars",
         ):
             self.assertIn(command, commands)
         self.assertEqual(bridge_server.SERVICE_SETTINGS["flip"]["timeout"], 40)
+        self.assertEqual(
+            bridge_server.SERVICE_SETTINGS["flip"]["command_timeouts"]["annual-report-view"],
+            35,
+        )
         self.assertEqual(
             bridge_server.SERVICE_SETTINGS["flip"]["command_timeouts"]["messenger-send"],
             380,

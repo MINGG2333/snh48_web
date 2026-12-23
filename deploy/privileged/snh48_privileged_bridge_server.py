@@ -30,6 +30,7 @@ SERVICE_SETTINGS = {
             "messenger-delete", "messenger-delete-batch", "messenger-switch",
             "flip-send-account", "flip-send-quote", "flip-send", "flip-send-history",
             "flip-start-job",
+            "annual-report-view", "annual-report-stars",
         }),
         "script": Path("scripts/web/flip_account_admin.py"),
         "timeout": 40,
@@ -47,6 +48,8 @@ SERVICE_SETTINGS = {
             "flip-send-account": 25,
             "flip-send-history": 20,
             "flip-start-job": 25,
+            "annual-report-view": 35,
+            "annual-report-stars": 25,
         },
     },
     "social": {
