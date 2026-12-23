@@ -1,5 +1,11 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-23 19:15 CST 新增年度关系报告查询页（腾讯云先验，阿里云未同步）
+
+- 网站代码 `7720e12`、fan-hub `ae42862a9`：新增隐藏密码页 `/annual-report`（短入口 `/report`）及 `/api/annual-report/{login,logout,verify,stars,view}`，查询口袋48官方公开 `view_report` 与 `star_list`。密码默认复用 `SCORE_GIFTS_PASSWORD`（可用 `ANNUAL_REPORT_PASSWORD`），60 分钟路径限定 HttpOnly Cookie；腾讯云经本机特权桥 `annual-report-view`/`annual-report-stars` 调用 `account_pool` Token，阿里云代码已含经共享状态桥 `annual-report` 转发腾讯云的实现，但腾讯云固定命令桥与 `authorized_keys` 尚未追加该命令，阿里云也尚未拉取/启用。
+- 腾讯云部署：安装新版 `/usr/local/libexec/snh48-privileged-bridge-server` 与 `/usr/local/bin/snh48-privileged-bridge-client`，`flip_account_admin.py`/`annual_report_ops.py` root:root；重启 `snh48-privileged-bridge-flip.service`（PID `2081563`，19:13:41 CST）和 `snh48-web.service`（PID `2081600`，19:13:43 CST），均 active 且 NRestarts=0；无其他服务受影响。
+- 验证：`https://cjy.plus/annual-report`、`/report` 200；未登录 `/api/annual-report/verify` 401；登录后 `/stars` 返回 249 位、`/view` 对 `172884074+161808449` 返回 `found=true`（`xxgg2333`/`自由任意门`），对未分享组合返回 `found=false`；Playwright 桌面/移动端登录、搜索小偶像、查询与分享链接识别通过，无移动横向溢出。页面不保存查询数据，缓存与限速设置见 `doc/website_pages.md` 与 fan-hub `doc/running_status.md`。
+
 ## 2026-12-22 09:12 CST 口袋48短信登录恢复 v1 接口并修正请求头（fan-hub 变更，网站代码无变更）
 
 - 更正 08:22 条目：验证码被判定错误的根因不是跨进程 deviceId。前序 `237b1abe1` 在未实测的情况下把登录从 v1 `/user/api/v1/login/app/mobile/code` 切到 v2 `/user/api/v2/login/app/app_login`，同时 `get_koudai_token.py` 仍使用旧 7.0.41/24011601 请求头，短信 v2 请求曾使用字符串 `businessCode` 与 `intelligenceToken` 而缺 `deviceToken`；导致正确验证码连续被 Pocket48 拒绝并消耗完 5 次尝试，177 手机号被锁定 24 小时。当前可用的 48tools 客户端（2026-12-17 更新 `e8362338`）使用 v2 `send_sms`（整数 `businessCode=1`、`deviceToken=""`）+ v1 验证码登录 `{mobile, code}` + appVersion `7.1.48`/appBuild `26102601`。
