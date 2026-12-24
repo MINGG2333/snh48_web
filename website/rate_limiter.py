@@ -160,6 +160,11 @@ annual_report_query_limiter = SlidingWindowLimiter(
     max_requests=cfg.ANNUAL_REPORT_QUERY_MAX_PER_WINDOW,
     window_seconds=cfg.ANNUAL_REPORT_QUERY_WINDOW_SECONDS,
 )
+# 年度关系报告用户库自动推荐（本地身份索引查询）
+annual_report_user_suggest_limiter = SlidingWindowLimiter(
+    max_requests=cfg.ANNUAL_REPORT_USER_SUGGEST_MAX_PER_WINDOW,
+    window_seconds=cfg.ANNUAL_REPORT_USER_SUGGEST_WINDOW_SECONDS,
+)
 
 # OB admin password brute-force protection
 ob_login_limiter = SlidingWindowLimiter(
@@ -619,6 +624,16 @@ def check_annual_report_query_limit(ip: str) -> None:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="查询过于频繁，请稍后再试",
+        )
+
+
+def check_annual_report_user_suggest_limit(ip: str) -> None:
+    """Rate-limit local identity-index autocomplete lookups."""
+    allowed, count = annual_report_user_suggest_limiter.check(ip)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="用户建议查询过于频繁，请稍后再试",
         )
 
 

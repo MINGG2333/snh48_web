@@ -62,6 +62,7 @@ class AnnualReportApiTests(unittest.TestCase):
             self.addCleanup(patcher.stop)
         self.client = make_client()
         rate_limiter.annual_report_query_limiter._records.clear()
+        rate_limiter.annual_report_user_suggest_limiter._records.clear()
         rate_limiter._password_login_limiters.clear()
         api._view_cache.clear()
         api._stars_cache["at"] = 0.0
@@ -94,6 +95,42 @@ class AnnualReportApiTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.json()["detail"], "年度关系报告查询页未启用")
+
+    def test_user_suggestions_come_from_identity_library(self) -> None:
+        self.login()
+        users = [
+            {
+                "fan_id": "172884074",
+                "latest_name": "xxgg2333",
+                "matched_by": "name",
+                "matched_name": "旧昵称",
+            }
+        ]
+        with (
+            mock.patch.object(
+                api.identity_index,
+                "redblue_index",
+                return_value={"generated_at": "2026-12-23 09:05:22"},
+            ),
+            mock.patch.object(
+                api.identity_index, "search_users", return_value=users
+            ) as search,
+        ):
+            response = self.client.get(
+                "/api/annual-report/users", params={"q": "xxg", "limit": 8}
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "ok": True,
+                "available": True,
+                "generated_at": "2026-12-23 09:05:22",
+                "users": users,
+            },
+        )
+        search.assert_called_once_with("xxg", limit=8)
+        self.assertEqual(response.headers.get("cache-control"), "private, no-store")
 
     def test_stars_are_publicly_shaped_and_cached(self) -> None:
         self.login()

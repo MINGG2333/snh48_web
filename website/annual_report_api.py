@@ -21,10 +21,12 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Query, Re
 from pydantic import BaseModel
 
 from website import config as cfg
+from website import identity_index
 from website import password_session
 from website.rate_limiter import (
     check_admin_login_limit,
     check_annual_report_query_limit,
+    check_annual_report_user_suggest_limit,
     get_client_ip,
 )
 
@@ -263,6 +265,27 @@ def _public_stars(raw: Any) -> list[dict[str, str]]:
             {"starId": star_id, "starName": star_name, "starAvatar": avatar}
         )
     return stars
+
+
+@router.get("/users")
+def suggest_users(
+    request: Request,
+    response: Response,
+    q: str = Query("", max_length=80),
+    limit: int = Query(12, ge=1, le=20),
+    _=Depends(require_auth),
+):
+    """Suggest Pocket48 users from the local identity library."""
+    _no_store(response)
+    check_annual_report_user_suggest_limit(get_client_ip(request))
+    generated_at = str(identity_index.redblue_index().get("generated_at") or "")
+    users = identity_index.search_users(q, limit=limit)
+    return {
+        "ok": True,
+        "available": bool(generated_at),
+        "generated_at": generated_at,
+        "users": users,
+    }
 
 
 @router.get("/stars")

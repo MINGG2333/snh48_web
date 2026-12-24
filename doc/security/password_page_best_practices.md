@@ -50,6 +50,7 @@
 - 当前映射：
   - `/room/messenger` → `ROOM_MESSENGER_PASSWORD`，为空复用 `ROOM_MESSAGES_PASSWORD`，再回退 `GIFT_REPLIES_PASSWORD`；
   - `/yyh/schedule-publish` → `SCHEDULE_PUBLISH_PASSWORD`，为空复用 `SCORE_GIFTS_PASSWORD`（用户要求与 score 页相同）；
+  - `/annual-report` → `ANNUAL_REPORT_PASSWORD`，为空复用 `ROOM_MESSAGES_PASSWORD`（用户要求与 room 页面相同；room 为空再回退 `GIFT_REPLIES_PASSWORD`）；
   - `/pocket48-ranks` → `POCKET48_RANKS_PASSWORD`，为空复用 `SCORE_GIFTS_PASSWORD`（2026-12-15 用户要求与 score 页相同）；
   - 其他新页面按同样方式选择语义最接近的现有密码组，并在 `.env.example` 和本文登记。
 - 只有确实需要隔离风险时，才由 owner 显式填写该页面的独立密码；代码和部署流程不得自动生成或写入新密码。

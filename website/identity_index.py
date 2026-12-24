@@ -12,6 +12,7 @@ import logging
 import threading
 from pathlib import Path
 from typing import Any
+import unicodedata
 
 from website import config as cfg
 
@@ -197,6 +198,94 @@ def latest_names_by_id() -> dict[str, str]:
     _load()
     with _lock:
         return _latest_by_id
+
+
+def search_users(query: str, limit: int = 12) -> list[dict[str, str]]:
+    """Suggest Pocket48 users by pocket-ID prefix or nickname prefix.
+
+    Search the dynamically maintained identity library (compact web index when
+    available).  Results always expose the latest nickname for the ID; if the
+    prefix matched an older alias, ``matched_name`` records the alias while the
+    selectable value remains the numeric ``fan_id``.
+    """
+    text = unicodedata.normalize("NFKC", str(query or "")).strip()[:80]
+    if not text:
+        return []
+    try:
+        max_items = max(1, min(int(limit), 20))
+    except (TypeError, ValueError):
+        max_items = 12
+    _load()
+    with _lock:
+        latest = _latest_by_id
+        by_id = _by_id
+        by_name = _by_name
+
+    folded = text.casefold()
+    results: list[dict[str, str]] = []
+    seen: set[str] = set()
+
+    def add(fan_id: Any, matched_by: str, matched_name: str = "") -> None:
+        if len(results) >= max_items:
+            return
+        cleaned_id = _clean(fan_id, 32)
+        if not cleaned_id or cleaned_id in seen:
+            return
+        account = by_id.get(cleaned_id)
+        account = account if isinstance(account, dict) else {}
+        latest_name = _clean(
+            latest.get(cleaned_id) or account.get("latest_name") or matched_name,
+            120,
+        )
+        if not latest_name:
+            return
+        seen.add(cleaned_id)
+        entry = {
+            "fan_id": cleaned_id,
+            "latest_name": latest_name,
+            "matched_by": matched_by,
+        }
+        alias = _clean(matched_name, 120)
+        if alias and alias != latest_name:
+            entry["matched_name"] = alias
+        results.append(entry)
+
+    if text in latest:
+        add(text, "id")
+
+    id_matches = sorted(
+        str(fan_id) for fan_id in by_id if str(fan_id).startswith(text)
+    )
+    for fan_id in id_matches:
+        if len(results) >= max_items:
+            break
+        add(fan_id, "id")
+
+    if len(results) < max_items:
+        exact = by_name.get(text)
+        if isinstance(exact, dict):
+            ids = exact.get("ids")
+            if isinstance(ids, (set, list, tuple)):
+                for fan_id in sorted(str(item) for item in ids):
+                    add(fan_id, "name", text)
+
+    if len(results) < max_items:
+        for name, entry in by_name.items():
+            if len(results) >= max_items:
+                break
+            if not isinstance(entry, dict):
+                continue
+            name_text = str(name)
+            if not name_text.casefold().startswith(folded):
+                continue
+            ids = entry.get("ids")
+            if not isinstance(ids, (set, list, tuple)):
+                continue
+            for fan_id in sorted(str(item) for item in ids):
+                add(fan_id, "name", name_text)
+                if len(results) >= max_items:
+                    break
+    return results
 
 
 def clear_cache() -> None:

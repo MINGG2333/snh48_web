@@ -89,6 +89,84 @@ class IdentityIndexCacheTests(unittest.TestCase):
                 cfg.REDBLUE_IDENTITY_FALLBACK_PATHS = old_fallback
                 identity_index.clear_cache()
 
+    def test_search_users_matches_pocket_id_and_nickname_prefixes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            full = root / "fan_identity_index.json"
+            web = root / "fan_identity_web.json"
+            web.write_text(
+                json.dumps(
+                    {
+                        "generated_at": "2026-12-23 09:05:22",
+                        "latest": {
+                            "172884074": "xxgg2333",
+                            "172889999": "xxgg小号",
+                            "1001": "新昵称",
+                            "1002": "新昵称二",
+                            "2000": "小偶像粉丝",
+                        },
+                        "names": {
+                            "xxgg2333": ["172884074"],
+                            "xxgg小号": ["172889999"],
+                            "旧昵称": ["1001"],
+                            "新昵称": ["1001"],
+                            "新昵称二": ["1002"],
+                            "小偶像粉丝": ["2000"],
+                        },
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            with (
+                mock.patch.object(cfg, "REDBLUE_IDENTITY_INDEX_PATH", str(full)),
+                mock.patch.object(cfg, "REDBLUE_IDENTITY_WEB_PATH", str(web)),
+                mock.patch.object(cfg, "REDBLUE_IDENTITY_FALLBACK_PATHS", {}),
+            ):
+                identity_index.clear_cache()
+                try:
+                    id_results = identity_index.search_users("17288", limit=10)
+                    self.assertEqual(
+                        [item["fan_id"] for item in id_results],
+                        ["172884074", "172889999"],
+                    )
+                    self.assertEqual(id_results[0]["latest_name"], "xxgg2333")
+                    self.assertEqual(id_results[0]["matched_by"], "id")
+                    self.assertNotIn("matched_name", id_results[0])
+
+                    name_results = identity_index.search_users("XXGG", limit=10)
+                    self.assertEqual(
+                        {item["fan_id"] for item in name_results},
+                        {"172884074", "172889999"},
+                    )
+                    self.assertEqual(name_results[0]["matched_by"], "name")
+
+                    alias_results = identity_index.search_users("旧昵", limit=10)
+                    self.assertEqual(
+                        alias_results,
+                        [
+                            {
+                                "fan_id": "1001",
+                                "latest_name": "新昵称",
+                                "matched_by": "name",
+                                "matched_name": "旧昵称",
+                            }
+                        ],
+                    )
+                    self.assertEqual(
+                        identity_index.search_users("172884074", limit=1),
+                        [
+                            {
+                                "fan_id": "172884074",
+                                "latest_name": "xxgg2333",
+                                "matched_by": "id",
+                            }
+                        ],
+                    )
+                    self.assertEqual(identity_index.search_users("   "), [])
+                finally:
+                    identity_index.clear_cache()
+
     def test_redblue_data_read_does_not_trigger_room_live_sync(self) -> None:
         with mock.patch.object(
             redblue_ledger_api,
