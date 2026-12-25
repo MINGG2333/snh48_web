@@ -283,7 +283,7 @@
         <div class="spacer"></div>
       </div>
       <div class="filters">
-        <div class="field"><label>来源</label><select id="sourceFilter"><option value="all">全部</option><option value="room|计分卡">房间·计分卡</option><option value="room|鸡腿">房间·鸡腿</option><option value="live|计分卡">直播·计分卡</option><option value="live|鸡腿">直播·鸡腿</option><option value="weidian|计分卡">应援会·计分卡（微店）</option><option value="weidian|鸡腿">应援会·鸡腿（微店）</option><option value="association_manual|鸡腿">应援会·鸡腿（手动）</option><option value="manual|计分卡">暗票·计分卡</option></select></div>
+        <div class="field"><label>来源</label><select id="sourceFilter"><option value="all">全部</option><option value="room|计分卡">房间·计分卡</option><option value="room|鸡腿">房间·鸡腿</option><option value="live|计分卡">直播·计分卡</option><option value="live|鸡腿">直播·鸡腿</option><option value="weidian|计分卡">应援会·计分卡（微店）</option><option value="weidian|鸡腿">应援会·鸡腿（微店）</option><option value="association_manual|计分卡">应援会·计分卡（手动）</option><option value="association_manual|鸡腿">应援会·鸡腿（手动）</option><option value="manual|计分卡">暗票·计分卡</option></select></div>
         <div class="field"><label>计分方式</label><select id="methodFilter"><option value="all">全部</option><option value="计分卡">计分卡</option><option value="鸡腿">鸡腿</option></select></div>
         <div class="field"><label>单价</label><select id="priceFilter"><option value="all">全部单价</option></select></div>
         <div class="field"><label>状态</label><select id="statusFilter"><option value="all">全部</option><optgroup label="投送状态"><option value="pending">待投</option><option value="settled">已投</option></optgroup><optgroup label="订单状态"><option value="unshipped">未发货</option><option value="shipped">已发货</option><option value="paid">已付款</option></optgroup><optgroup label="异常"><option value="warning">身份待确认</option><option value="duplicate">重复</option></optgroup></select></div>
@@ -365,7 +365,8 @@
     <h2 id="entryModalTitle">新增暗票</h2>
     <div class="sub" id="entryModalSub">暗票按登记时间计入，计分方式为计分卡；房间/直播/微店条目时间来自原始记录。</div>
     <div class="form-grid">
-      <div class="field"><label>类型</label><select id="entrySource"><option value="manual">暗票·计分卡</option><option value="association_manual">应援会·鸡腿（手动）</option></select></div>
+      <div class="field"><label>类型</label><select id="entrySource"><option value="manual">暗票·计分卡</option><option value="association_manual">应援会（手动）</option></select></div>
+      <div class="field" id="entryMethodField"><label>计分方式</label><select id="entryMethod"><option value="鸡腿">鸡腿</option><option value="计分卡">计分卡</option></select></div>
       <div class="field"><label>登记时间</label><input id="entryTime" type="datetime-local"></div>
       <div class="field"><label>口袋48昵称</label><input id="entryName" placeholder="粉丝昵称"></div>
       <div class="field"><label>口袋48 ID</label><input id="entryId" placeholder="可选；填了会优先校验"></div>
@@ -934,7 +935,7 @@
     } else if (ws.status === "running") {
       weidianText = " · 微店同步进行中";
     }
-    $("metaLine").textContent = "更新 " + (data.generated_at || "-") + " · 8 类计分来源（房间/直播 × 计分卡/鸡腿、应援会（微店）× 计分卡/鸡腿、手动、暗票） · 按时间正序" + weidianText;
+    $("metaLine").textContent = "更新 " + (data.generated_at || "-") + " · 9 类计分来源（房间/直播 × 计分卡/鸡腿、应援会（微店）× 计分卡/鸡腿、应援会（手动）× 计分卡/鸡腿、暗票） · 按时间正序" + weidianText;
     $("metaLine").title = ws.last_error || ws.note || "";
     hideDailyTooltip();
     if (!$("dailyModal").classList.contains("hidden")) renderDailyModal();
@@ -974,6 +975,7 @@
     {source:"live", method:"鸡腿", label:"直播·鸡腿", cls:"leg"},
     {source:"weidian", method:"计分卡", label:"应援会·计分卡（微店）", cls:"card"},
     {source:"weidian", method:"鸡腿", label:"应援会·鸡腿（微店）", cls:"leg"},
+    {source:"association_manual", method:"计分卡", label:"应援会·计分卡（手动）", cls:"card"},
     {source:"association_manual", method:"鸡腿", label:"应援会·鸡腿（手动）", cls:"leg"},
     {source:"manual", method:"计分卡", label:"暗票·计分卡", cls:"card"}
   ];
@@ -984,6 +986,7 @@
     "live|鸡腿": "#f0b84b",
     "weidian|计分卡": "#7b8fd4",
     "weidian|鸡腿": "#8b6cc9",
+    "association_manual|计分卡": "#9b8cff",
     "association_manual|鸡腿": "#c084d8",
     "manual|计分卡": "#e36f6f"
   };
@@ -991,7 +994,7 @@
     {key:"room", label:"房间", color:"#67a8ff", parts:["room|计分卡", "room|鸡腿"]},
     {key:"live", label:"直播", color:"#41b9aa", parts:["live|计分卡", "live|鸡腿"]},
     {key:"weidian", label:"应援会（微店）", color:"#8b6cc9", parts:["weidian|计分卡", "weidian|鸡腿"]},
-    {key:"association_manual", label:"手动", color:"#c084d8", parts:["association_manual|鸡腿"]},
+    {key:"association_manual", label:"手动", color:"#c084d8", parts:["association_manual|计分卡", "association_manual|鸡腿"]},
     {key:"manual", label:"暗票", color:"#e36f6f", parts:["manual|计分卡"]}
   ];
   var dailyModalView = "source";
@@ -1752,6 +1755,23 @@
     return method ? base + "·" + method : base;
   }
 
+  function syncNewEntryModalLabels() {
+    if (editingId) return;
+    var source = $("entrySource").value;
+    var association = source === "association_manual";
+    $("entryMethodField").classList.toggle("hidden", !association);
+    if (association) {
+      var method = $("entryMethod").value === "计分卡" ? "计分卡" : "鸡腿";
+      $("entryModalTitle").textContent = "新增应援会手动（" + method + "）";
+      $("entryModalSub").textContent = method === "计分卡"
+        ? "手动补录应援会计分卡，状态默认已付款；按22元/分自动登记金额，时间按登记时间计入。"
+        : "手动补录应援会鸡腿，状态默认已付款；时间按登记时间计入。";
+    } else {
+      $("entryModalTitle").textContent = "新增暗票";
+      $("entryModalSub").textContent = "暗票按登记时间计入，计分方式为计分卡；房间/直播/微店条目时间来自原始记录。";
+    }
+  }
+
   function openEntryModal(entry, source) {
     editingId = entry ? entry.id : "";
     var chosen = source || (entry && entry.source) || "manual";
@@ -1761,7 +1781,7 @@
       $("entrySource").value = entry.source || "manual";
       $("entrySource").disabled = true;
     } else {
-      $("entrySource").innerHTML = '<option value="manual">暗票·计分卡</option><option value="association_manual">应援会·鸡腿（手动）</option>';
+      $("entrySource").innerHTML = '<option value="manual">暗票·计分卡</option><option value="association_manual">应援会（手动）</option>';
       $("entrySource").value = chosen;
       $("entrySource").disabled = false;
     }
@@ -1769,12 +1789,14 @@
     $("entryTime").value = entry
       ? (entry.source_time || entry.created_at || "").replace(" ", "T").slice(0, 16)
       : localDateTimeInput();
-    $("entryModalTitle").textContent = entry ? "编辑条目" : (chosen === "association_manual" ? "新增应援会手动" : "新增暗票");
-    $("entryModalSub").textContent = entry
-      ? "来源：" + (entry.source_label || entry.source) + " · 原始时间：" + (entry.source_time || entry.created_at || "-")
-      : (chosen === "association_manual"
-        ? "手动补录应援会鸡腿，计分方式固定为鸡腿，状态默认已付款；时间按登记时间计入。"
-        : "暗票按登记时间计入，计分方式为计分卡；房间/直播/微店条目时间来自原始记录。");
+    $("entryMethod").value = "鸡腿";
+    if (entry) {
+      $("entryMethodField").classList.add("hidden");
+      $("entryModalTitle").textContent = "编辑条目";
+      $("entryModalSub").textContent = "来源：" + (entry.source_label || entry.source) + " · 原始时间：" + (entry.source_time || entry.created_at || "-");
+    } else {
+      syncNewEntryModalLabels();
+    }
     $("entryName").value = entry ? (entry.raw_name || entry.fan_name || "") : "";
     $("entryId").value = entry ? (entry.fan_id || entry.raw_id || "") : "";
     $("entryScore").value = entry ? entry.score : "1";
@@ -1832,6 +1854,7 @@
       payload.source = source;
     }
     if (source === "association_manual" && !editingId) {
+      payload.scoring_method = $("entryMethod").value;
       payload.weidian = {sku_title: payload.score + "分（手动）", status: "手动登记"};
     }
     if (!$("entryStatusField").classList.contains("hidden")) {
@@ -3615,6 +3638,8 @@
     $("copyNicknamesBtn").addEventListener("click", copyNicknames);
     $("addManualBtn").addEventListener("click", function () { openEntryModal(null, "manual"); });
     $("addWeidianManualBtn").addEventListener("click", function () { openEntryModal(null, "association_manual"); });
+    $("entrySource").addEventListener("change", syncNewEntryModalLabels);
+    $("entryMethod").addEventListener("change", syncNewEntryModalLabels);
     $("businessRedeemBtn").addEventListener("click", function () { openRedemptionModal("", ""); });
     $("batchRedemptionBtn").addEventListener("click", openBatchRedemptionModal);
     $("batchRedemptionBusiness").addEventListener("change", renderBatchRedemption);

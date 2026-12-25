@@ -113,6 +113,7 @@ DAILY_SCORING_CATEGORIES = (
     {"key": "live|鸡腿", "label": "直播·鸡腿", "source": "live", "method": "鸡腿"},
     {"key": "weidian|计分卡", "label": "应援会·计分卡（微店）", "source": "weidian", "method": "计分卡"},
     {"key": "weidian|鸡腿", "label": "应援会·鸡腿（微店）", "source": "weidian", "method": "鸡腿"},
+    {"key": "association_manual|计分卡", "label": "应援会·计分卡（手动）", "source": "association_manual", "method": "计分卡"},
     {"key": "association_manual|鸡腿", "label": "应援会·鸡腿（手动）", "source": "association_manual", "method": "鸡腿"},
     {"key": "manual|计分卡", "label": "暗票·计分卡", "source": "manual", "method": "计分卡"},
 )
@@ -2862,22 +2863,29 @@ def _mutator_add(doc: dict[str, Any], payload: dict[str, Any]):
         source = "association_manual"
     if source not in {"manual", "association_manual"}:
         raise ValueError("手动条目只能选择暗票或应援会（手动）")
-    scoring_method = "鸡腿" if source == "association_manual" else "计分卡"
+    scoring_method = _clean(payload.get("scoring_method"), 10)
+    if source == "association_manual":
+        if scoring_method not in SCORING_METHODS:
+            scoring_method = "鸡腿"
+    else:
+        scoring_method = "计分卡"
     source_time = _clean(payload.get("source_time"), 32) or _now()
     weidian = {}
     if source == "association_manual":
         raw_weidian = payload.get("weidian") if isinstance(payload.get("weidian"), dict) else {}
+        default_unit_price = 22.0 if scoring_method == "计分卡" else MANUAL_ASSOCIATION_UNIT_PRICE
         weidian = {
             "order_id": _clean(payload.get("source_id"), 120) or f"weidian-manual-{uuid.uuid4().hex}",
             "item_id": _clean(raw_weidian.get("item_id"), 40),
-            "item_name": _clean(raw_weidian.get("item_name"), 160) or "应援会鸡腿·手动补录",
+            "item_name": _clean(raw_weidian.get("item_name"), 160)
+            or ("应援会计分卡·手动补录" if scoring_method == "计分卡" else "应援会鸡腿·手动补录"),
             "sku_title": _clean(raw_weidian.get("sku_title"), 40) or f"{score:g}分（手动）",
             "status": _clean(raw_weidian.get("status"), 40) or "手动登记",
             "buyer_name": raw_name,
             "quantity": _to_float(raw_weidian.get("quantity"), 1.0) or 1.0,
             "score": score,
-            "amount": _to_float(raw_weidian.get("amount"), 0.0),
-            "unit_price": _to_float(raw_weidian.get("unit_price"), 0.0),
+            "amount": _to_float(raw_weidian.get("amount"), round(score * default_unit_price, 2)),
+            "unit_price": _to_float(raw_weidian.get("unit_price"), default_unit_price),
             "discount": _to_float(raw_weidian.get("discount"), 0.0),
             "manual": True,
             "channel": "manual",

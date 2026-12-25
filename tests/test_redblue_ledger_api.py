@@ -1521,6 +1521,34 @@ class RedblueLedgerApiTests(unittest.TestCase):
         day = next(item for item in daily["days"] if item["date"] == "2026-11-10")
         self.assertEqual(day["scores"].get("association_manual|鸡腿", 0), 48.0)
 
+    def test_manual_association_card_entry_uses_22_per_point(self):
+        response = self.client.post(
+            "/api/redblue/entries",
+            headers=self.headers,
+            json={
+                "source": "association_manual",
+                "source_time": "2026-11-21 10:11:00",
+                "raw_name": "深宅不露Zzzz",
+                "raw_id": "8189378947",
+                "score": 100,
+                "scoring_method": "计分卡",
+                "note": "红蓝计分卡支持款 22元/分",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        created = response.json()["result"]
+        self.assertEqual(created["source"], "association_manual")
+        self.assertEqual(created["scoring_method"], "计分卡")
+        self.assertEqual(created["source_scoring_label"], "手动·计分卡")
+        self.assertEqual(created["weidian"]["unit_price"], 22.0)
+        self.assertEqual(created["weidian"]["amount"], 2200.0)
+        self.assertEqual(created["weidian"]["item_name"], "应援会计分卡·手动补录")
+        data = self.client.get("/api/redblue/data", headers=self.headers).json()
+        daily = data["daily_scoring"]
+        self.assertIn("association_manual|计分卡", [item["key"] for item in daily["categories"]])
+        day = next(item for item in daily["days"] if item["date"] == "2026-11-21")
+        self.assertEqual(day["scores"].get("association_manual|计分卡", 0), 100.0)
+
     def test_daily_scoring_fills_days_from_start(self):
         self.client.post("/api/redblue/sync/room-live", headers=self.headers)
         data = self.client.get("/api/redblue/data", headers=self.headers).json()
@@ -1528,7 +1556,7 @@ class RedblueLedgerApiTests(unittest.TestCase):
         self.assertEqual(daily["start"], "2026-10-24")
         self.assertEqual(
             [item["key"] for item in daily["categories"]],
-            ["room|计分卡", "room|鸡腿", "live|计分卡", "live|鸡腿", "weidian|计分卡", "weidian|鸡腿", "association_manual|鸡腿", "manual|计分卡"],
+            ["room|计分卡", "room|鸡腿", "live|计分卡", "live|鸡腿", "weidian|计分卡", "weidian|鸡腿", "association_manual|计分卡", "association_manual|鸡腿", "manual|计分卡"],
         )
         first = daily["days"][0]
         self.assertEqual(first["date"], "2026-10-24")
