@@ -86,6 +86,15 @@ PUBLIC_SEND_UNKNOWN = (
     "确认没有发出前，请不要重复发送。"
 )
 PUBLIC_SEND_FAILED = "发送没有成功，请稍后再试。如持续失败，请联系网站维护组。"
+PUBLIC_SEND_AUTH_EXPIRED = (
+    "小助理账号登录已过期，请联系网站维护组在社交凭据管理页重新登录后再发送。"
+)
+PUBLIC_JOB_AUTH_PAUSED = "账号登录已过期，本条尚未发送；重新登录后会继续发送。"
+PUBLIC_JOB_AUTH_EXPIRED = "账号恢复前已超过等待时间，本条未发送。"
+PROBE_CACHE_TTL_SECONDS = 300
+JOB_AUTH_PAUSE_MAX_HOURS = 24
+JOB_AUTH_VALID_TTL_SECONDS = 300
+JOB_AUTH_INVALID_TTL_SECONDS = 60
 JOB_HISTORY_LIMIT = 50
 AUDIT_MAX_BYTES = 20 * 1024 * 1024
 SENT_LOG_MAX_BYTES = 30 * 1024 * 1024
@@ -116,6 +125,15 @@ _message_lock = threading.Lock()
 _peer_action_lock = threading.Lock()
 _message_cache: "collections.OrderedDict[str, dict[str, Any]]" = collections.OrderedDict()
 _scheduler_started = False
+_job_auth_cache: dict[str, Any] = {"checked_at": 0.0, "valid": None}
+AUTH_ERROR_RE = re.compile(
+    r"授权已过期|授权过期|非法授权|Token\s*无效|登录已失效|请重新登[陆录]|未登录|invalid.*token",
+    re.IGNORECASE,
+)
+
+
+class BridgeAuthError(BridgeError):
+    """Confirmed policy-account login failure; the message was not sent."""
 
 
 # ── Small utilities ───────────────────────────────────────────────────────
@@ -147,6 +165,10 @@ def _iso_from_ms(value: Any) -> str:
 def _safe_error(value: Any, fallback: str = "操作失败") -> str:
     text = " ".join(str(value or fallback).split())[:300]
     return re.sub(r"(?<!\d)\d{7,}(?!\d)", "[已隐藏]", text)
+
+
+def _is_auth_error(value: Any) -> bool:
+    return bool(AUTH_ERROR_RE.search(str(value or "")))
 
 
 def _sha256(text: str) -> str:
@@ -189,6 +211,71 @@ def _state_dir() -> Path:
 
 def _state_path(name: str) -> Path:
     return _state_dir() / name
+
+
+def _probe_cache_path() -> Path:
+    return _state_path("account_probe.json")
+
+
+def _read_probe_cache() -> dict[str, Any]:
+    return _read_json(_probe_cache_path(), {})
+
+
+def _write_probe_cache(payload: dict[str, Any]) -> None:
+    try:
+        _write_json(_probe_cache_path(), payload)
+    except OSError:
+        logger.warning("schedule publish probe cache write failed")
+
+
+def _record_probe_result(valid: bool, message: str = "") -> None:
+    existing = _read_probe_cache()
+    now = _now_iso()
+    _write_probe_cache(
+        {
+            "account_updated_at": str(existing.get("account_updated_at") or ""),
+            "valid": bool(valid),
+            "checked_at": now,
+            "checked_at_epoch": time.time(),
+            "message": "" if valid else _safe_error(message, "登录已失效"),
+            "last_success_at": now if valid else str(existing.get("last_success_at") or ""),
+        }
+    )
+
+
+def _local_token_probe(account: dict[str, Any] | None, *, force: bool = False) -> dict[str, Any]:
+    account = account or {}
+    updated_at = str(account.get("updated_at") or "")
+    cache = _read_probe_cache()
+    if not force and cache and str(cache.get("account_updated_at") or "") == updated_at:
+        try:
+            age = time.time() - float(cache.get("checked_at_epoch") or 0)
+        except (TypeError, ValueError):
+            age = PROBE_CACHE_TTL_SECONDS + 1
+        if 0 <= age <= PROBE_CACHE_TTL_SECONDS:
+            return {
+                "valid": cache.get("valid") if isinstance(cache.get("valid"), bool) else None,
+                "checked_at": str(cache.get("checked_at") or ""),
+                "message": str(cache.get("message") or ""),
+            }
+    checked_at = _now_iso()
+    try:
+        probe = _run_bridge("messenger-probe", {"account_id": ACCOUNT_ID})
+    except (BridgeError, BridgeUnavailable):
+        return {"valid": None, "checked_at": checked_at, "message": "账号状态暂时无法确认"}
+    valid = bool(probe.get("valid"))
+    message = _safe_error(probe.get("message"), "" if valid else "登录已失效")
+    _write_probe_cache(
+        {
+            "account_updated_at": updated_at,
+            "valid": valid,
+            "checked_at": checked_at,
+            "checked_at_epoch": time.time(),
+            "message": "" if valid else message,
+            "last_success_at": checked_at if valid else str(cache.get("last_success_at") or ""),
+        }
+    )
+    return {"valid": valid, "checked_at": checked_at, "message": message}
 
 
 def _append_jsonl(path: Path, payload: dict[str, Any], max_bytes: int) -> None:
@@ -326,9 +413,16 @@ def _target() -> dict[str, Any]:
 
 def _perform_local(action: str, payload: dict[str, Any]) -> dict[str, Any]:
     if action == "status":
-        return _run_bridge("messenger-status", {})
+        data = _run_bridge("messenger-status", {})
+        account = _account_from_status(data if isinstance(data, dict) else {})
+        if isinstance(data, dict):
+            data["token"] = _local_token_probe(account)
+        return data
     if action == "probe":
-        return _run_bridge("messenger-probe", {"account_id": ACCOUNT_ID})
+        data = _run_bridge("messenger-probe", {"account_id": ACCOUNT_ID})
+        if isinstance(data, dict):
+            _record_probe_result(bool(data.get("valid")), str(data.get("message") or ""))
+        return data
     if action == "history":
         return _run_bridge(
             "messenger-history",
@@ -396,7 +490,13 @@ def _perform_peer(action: str, payload: dict[str, Any]) -> dict[str, Any]:
             timeout_seconds=BRIDGE_TIMEOUT_SECONDS,
         )
     except SharedStatePeerError as exc:
-        raise BridgeUnavailable(str(exc)) from exc
+        code = str(getattr(exc, "error_code", "") or "")
+        message = str(exc)
+        if code == "auth_invalid" or _is_auth_error(message):
+            raise BridgeAuthError(message) from exc
+        if code in {"rejected", "validation"} or int(getattr(exc, "status_code", 503) or 503) in {400, 409, 422}:
+            raise BridgeError(message) from exc
+        raise BridgeUnavailable(message) from exc
 
 
 def _perform_action(action: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -1102,6 +1202,10 @@ def _send_text(text: str, *, source: str, msg_id_client: str | None = None) -> d
             {"text": text, "confirm": SEND_CONFIRM_WORD, "msg_id_client": msg_id},
         )
     except Exception as exc:
+        if isinstance(exc, BridgeError) and not isinstance(exc, BridgeAuthError) and _is_auth_error(str(exc)):
+            exc = BridgeAuthError(str(exc))
+        if isinstance(exc, BridgeAuthError):
+            _record_probe_result(False, str(exc))
         try:
             _append_audit(
                 {
@@ -1118,7 +1222,7 @@ def _send_text(text: str, *, source: str, msg_id_client: str | None = None) -> d
             )
         except OSError:
             logger.exception("schedule publish failed-audit write failed")
-        raise
+        raise exc
     results = data.get("results") if isinstance(data.get("results"), list) else []
     result = results[0] if results and isinstance(results[0], dict) else {}
     ok = bool(result.get("ok"))
@@ -1142,7 +1246,11 @@ def _send_text(text: str, *, source: str, msg_id_client: str | None = None) -> d
     except OSError:
         logger.exception("schedule publish audit write failed")
     if not ok:
+        if _is_auth_error(error):
+            _record_probe_result(False, error)
+            raise BridgeAuthError(error or "登录已失效")
         raise BridgeError(error or "发送失败")
+    _record_probe_result(True, "")
     payload = {
         "at": sent_at or _now_iso(),
         "account_id": ACCOUNT_ID,
@@ -1258,7 +1366,7 @@ def _cancel_job(job_id: str) -> dict[str, Any]:
         for job in jobs:
             if str(job.get("id") or "") != job_id:
                 continue
-            if str(job.get("status") or "") != "scheduled":
+            if str(job.get("status") or "") not in {"scheduled", "paused_auth"}:
                 raise ValueError("只有等待中的任务可以取消")
             job["status"] = "cancelled"
             job["error"] = "手动取消"
@@ -1280,14 +1388,35 @@ def _recover_jobs() -> None:
             _save_jobs(jobs)
 
 
+def _job_account_token_valid() -> bool | None:
+    now_ts = time.time()
+    cached = _job_auth_cache.get("valid")
+    ttl = JOB_AUTH_INVALID_TTL_SECONDS if cached is False else JOB_AUTH_VALID_TTL_SECONDS
+    if float(_job_auth_cache.get("checked_at") or 0) and now_ts - float(_job_auth_cache["checked_at"]) < ttl:
+        return cached if isinstance(cached, bool) else None
+    try:
+        data = _perform_action("status", {})
+    except (BridgeError, BridgeUnavailable):
+        result = cached if isinstance(cached, bool) else None
+        _job_auth_cache.update({"checked_at": now_ts, "valid": result})
+        return result
+    token = data.get("token") if isinstance(data, dict) and isinstance(data.get("token"), dict) else {}
+    valid = token.get("valid")
+    valid = valid if isinstance(valid, bool) else None
+    _job_auth_cache.update({"checked_at": now_ts, "valid": valid})
+    return valid
+
+
 def _run_due_jobs() -> None:
     now = datetime.now(BJ_TZ)
-    claimed: list[dict[str, Any]] = []
+    due_candidates: list[dict[str, Any]] = []
+    paused_candidates: list[dict[str, Any]] = []
     with _state_lock:
         jobs = _load_jobs()
         changed = False
         for job in jobs:
-            if str(job.get("status") or "") != "scheduled":
+            status_value = str(job.get("status") or "")
+            if status_value not in {"scheduled", "paused_auth"}:
                 continue
             try:
                 scheduled = _parse_scheduled_at(job.get("scheduled_at"))
@@ -1296,6 +1425,14 @@ def _run_due_jobs() -> None:
                 job["error"] = "定时时间无效"
                 changed = True
                 continue
+            if status_value == "paused_auth":
+                if now - scheduled > timedelta(hours=JOB_AUTH_PAUSE_MAX_HOURS):
+                    job["status"] = "failed"
+                    job["error"] = PUBLIC_JOB_AUTH_EXPIRED
+                    changed = True
+                    continue
+                paused_candidates.append(dict(job))
+                continue
             if scheduled > now:
                 continue
             if now - scheduled > timedelta(hours=1):
@@ -1303,10 +1440,39 @@ def _run_due_jobs() -> None:
                 job["error"] = "错过定时时间超过 1 小时，未发送"
                 changed = True
                 continue
-            job["status"] = "sending"
-            job["error"] = ""
-            claimed.append(dict(job))
-            changed = True
+            due_candidates.append(dict(job))
+        if changed:
+            _save_jobs(jobs)
+    if not due_candidates and not paused_candidates:
+        return
+    token_valid = _job_account_token_valid()
+    claimed: list[dict[str, Any]] = []
+    with _state_lock:
+        jobs = _load_jobs()
+        changed = False
+        due_ids = {str(job.get("id") or "") for job in due_candidates}
+        paused_ids = {str(job.get("id") or "") for job in paused_candidates}
+        for job in jobs:
+            job_id = str(job.get("id") or "")
+            status_value = str(job.get("status") or "")
+            if job_id in due_ids and status_value == "scheduled":
+                if token_valid is False:
+                    job["status"] = "paused_auth"
+                    job["error"] = PUBLIC_JOB_AUTH_PAUSED
+                    _record_probe_result(False, "定时发送前账号登录已失效")
+                    changed = True
+                    continue
+                job["status"] = "sending"
+                job["error"] = ""
+                claimed.append(dict(job))
+                changed = True
+            elif job_id in paused_ids and status_value == "paused_auth":
+                if token_valid is False:
+                    continue
+                job["status"] = "sending"
+                job["error"] = ""
+                claimed.append(dict(job))
+                changed = True
         if changed:
             _save_jobs(jobs)
     for job in claimed:
@@ -1317,6 +1483,7 @@ def _run_due_jobs() -> None:
                 source="scheduled",
                 msg_id_client=str(job.get("msg_id_client") or ""),
             )
+            _job_auth_cache.update({"checked_at": time.time(), "valid": True})
             with _state_lock:
                 jobs = _load_jobs()
                 for current in jobs:
@@ -1325,6 +1492,17 @@ def _run_due_jobs() -> None:
                         current["sent_at"] = result["sent_at"]
                         current["msg_id_server"] = result["msg_id_server"]
                         current["error"] = ""
+                        break
+                _save_jobs(jobs)
+        except BridgeAuthError as exc:  # noqa: BLE001 - confirmed not sent
+            logger.warning("schedule publish job auth expired: %s", _safe_error(exc))
+            _job_auth_cache.update({"checked_at": time.time(), "valid": False})
+            with _state_lock:
+                jobs = _load_jobs()
+                for current in jobs:
+                    if str(current.get("id") or "") == job_id:
+                        current["status"] = "paused_auth"
+                        current["error"] = PUBLIC_JOB_AUTH_PAUSED
                         break
                 _save_jobs(jobs)
         except BridgeUnavailable as exc:  # noqa: BLE001 - job state must be recorded
@@ -1347,7 +1525,6 @@ def _run_due_jobs() -> None:
                         current["error"] = PUBLIC_SEND_FAILED
                         break
                 _save_jobs(jobs)
-
 
 def _scheduler_loop() -> None:
     while True:
@@ -1530,6 +1707,12 @@ def status_view(response: Response, _=Depends(require_auth)):
     except BridgeError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     account = _account_from_status(data if isinstance(data, dict) else {})
+    if account is not None:
+        token = data.get("token") if isinstance(data, dict) and isinstance(data.get("token"), dict) else {}
+        token_valid = token.get("valid")
+        account["token_valid"] = token_valid if isinstance(token_valid, bool) else None
+        account["token_checked_at"] = str(token.get("checked_at") or "")
+        account["token_message"] = str(token.get("message") or "")
     try:
         draft_text = _load_draft()["text"]
     except HTTPException:
@@ -1571,11 +1754,14 @@ def probe(request: Request, response: Response, _=Depends(require_auth)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     if not isinstance(data, dict):
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="账号检查返回异常")
+    valid = bool(data.get("valid"))
+    message = str(data.get("message") or "")
+    _record_probe_result(valid, message)
     return {
-        "valid": bool(data.get("valid")),
+        "valid": valid,
         "account_id": ACCOUNT_ID,
         "nickname": str(data.get("nickname") or ""),
-        "message": _safe_error(data.get("message"), "Token 检查完成"),
+        "message": _safe_error(message, "Token 检查完成"),
     }
 
 
@@ -1713,33 +1899,11 @@ def _log_review(
 def _review_or_raise(text: str, *, mode: str) -> dict[str, Any]:
     if not cfg.SCHEDULE_PUBLISH_REVIEW_ENABLED:
         return {"allowed": True, "category": "disabled", "reason": "审核已关闭"}
-    draft: dict[str, Any] = {}
-    try:
-        draft = _load_draft()
-    except Exception:
-        draft = {}
-    entries: list[dict[str, Any]] = []
-    try:
-        for row in _future_rows():
-            entries.append(
-                {
-                    "date": str(row.get("date") or ""),
-                    "time": str(row.get("time") or ""),
-                    "type": str(row.get("type") or ""),
-                    "name": str(row.get("display_name") or row.get("name") or ""),
-                    "location": str(row.get("location_display") or row.get("location") or ""),
-                }
-            )
-    except Exception:
-        entries = []
-    draft_text = str(draft.get("text") or "")
     last_sent = _read_json(_last_sent_path(), {})
     jobs = _load_jobs()
     try:
         result = review_message(
             text,
-            draft_text=draft_text,
-            entries=entries,
             last_sent=last_sent if isinstance(last_sent, dict) else {},
             jobs=jobs,
         )
@@ -1772,7 +1936,7 @@ def _review_or_raise(text: str, *, mode: str) -> dict[str, Any]:
         mode=mode,
         text=text,
         allowed=True,
-        category=str(result.get("category") or "schedule"),
+        category=str(result.get("category") or "safe"),
         reason=str(result.get("reason") or ""),
     )
     return result
@@ -1798,6 +1962,11 @@ def send_now(payload: SendRequest, request: Request, response: Response, _=Depen
     review = _review_or_raise(text, mode="now")
     try:
         result = _send_text(text, source="manual")
+    except BridgeAuthError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=PUBLIC_SEND_AUTH_EXPIRED,
+        )
     except BridgeUnavailable:
         raise HTTPException(
             status_code=status.HTTP_504_GATEWAY_TIMEOUT,

@@ -748,7 +748,27 @@
 
     function isAccountSendable() {
         var account = S.status && S.status.account;
-        return Boolean(account && account.personal && account.has_token && !account.in_pool);
+        return Boolean(account && account.personal && account.has_token && !account.in_pool && account.token_valid === true);
+    }
+
+    function accountBlockNotice() {
+        var account = S.status && S.status.account;
+        if (account && account.token_valid === false) {
+            return {
+                title: "小助理账号登录已过期",
+                text: "请网站维护组在“社交凭据管理”页的“行程发布台小助理账号登录”入口重新登录小助理账号后再发送。"
+            };
+        }
+        if (!S.status || !account || account.token_valid === null || account.token_valid === undefined) {
+            return {
+                title: "账号状态暂时无法确认",
+                text: "请稍后刷新再试；如持续无法确认，请联系网站维护组检查小助理账号登录状态。"
+            };
+        }
+        return {
+            title: "暂时无法发送",
+            text: "当前小助理账号不可用，请联系网站维护组检查账号状态。"
+        };
     }
 
     function loadStatus() {
@@ -779,8 +799,19 @@
             return;
         }
         var sendable = isAccountSendable();
-        badge.textContent = sendable ? "可发送" : "不可发送";
-        badge.className = "sp-badge " + (sendable ? "is-ok" : "is-bad");
+        if (sendable) {
+            badge.textContent = "可发送";
+            badge.className = "sp-badge is-ok";
+        } else if (account.token_valid === false) {
+            badge.textContent = "登录已过期";
+            badge.className = "sp-badge is-bad";
+        } else if (account.token_valid === null || account.token_valid === undefined) {
+            badge.textContent = "状态待确认";
+            badge.className = "sp-badge is-warn";
+        } else {
+            badge.textContent = "不可发送";
+            badge.className = "sp-badge is-bad";
+        }
     }
 
     function renderLastSent(lastSent) {
@@ -812,13 +843,14 @@
                 sent: "已发送",
                 failed: "失败",
                 cancelled: "已取消",
+                paused_auth: "等待账号恢复",
                 unknown: "结果未知"
             }[job.status] || job.status;
             var cls = "sp-job-status";
             if (job.status === "sent") cls += " is-sent";
             if (job.status === "failed" || job.status === "unknown") cls += " is-failed";
-            if (job.status === "scheduled" || job.status === "sending") cls += " is-scheduled";
-            var cancel = job.status === "scheduled"
+            if (job.status === "scheduled" || job.status === "sending" || job.status === "paused_auth") cls += " is-scheduled";
+            var cancel = (job.status === "scheduled" || job.status === "paused_auth")
                 ? '<button class="rm-btn rm-btn-small rm-btn-ghost" data-cancel-job="' + escapeHtml(job.id) + '" type="button">取消</button>'
                 : "";
             return '<div class="sp-job">' +
@@ -983,7 +1015,8 @@
 
     function openSendConfirm(mode) {
         if (!isAccountSendable()) {
-            showSupportNotice("暂时无法发送");
+            var blocked = accountBlockNotice();
+            showSupportNotice(blocked.title, blocked.text);
             return;
         }
         var text = $("messageInput").value.trim();
@@ -1020,7 +1053,8 @@
     function sendNow() {
         if (S.sending) return;
         if (!isAccountSendable()) {
-            showSupportNotice("暂时无法发送");
+            var blocked = accountBlockNotice();
+            showSupportNotice(blocked.title, blocked.text);
             return;
         }
         var text = $("messageInput").value.trim();
@@ -1052,7 +1086,8 @@
     function createJob() {
         if (S.sending) return;
         if (!isAccountSendable()) {
-            showSupportNotice("暂时无法发送");
+            var blocked = accountBlockNotice();
+            showSupportNotice(blocked.title, blocked.text);
             return;
         }
         var text = $("messageInput").value.trim();
@@ -1095,8 +1130,8 @@
             auditEvent("review_rejected", { mode: mode, error: message.slice(0, 160) });
             closeModal("sendConfirmModal");
             showSupportNotice(
-                "内容审核未通过",
-                "请修改为与陈嘉仪行程相关的内容后再发送；如认为误判，请向网站维护组反馈。"
+                "内容安全审核未通过",
+                "请删除或修改可能包含恶意/不当内容的文本后再发送；如认为误判，请向网站维护组反馈。"
             );
             $("messageInput").focus();
             return;
@@ -1108,6 +1143,16 @@
                 "审核服务暂时不可用",
                 "请稍后再试。\n\n如持续失败，请联系网站维护组。"
             );
+            return;
+        }
+        if (message.indexOf("登录已过期") >= 0 || message.indexOf("登录已失效") >= 0) {
+            auditEvent("send_auth_expired", { mode: mode, error: message.slice(0, 160) });
+            closeModal("sendConfirmModal");
+            showSupportNotice(
+                "小助理账号登录已过期",
+                "请网站维护组在“社交凭据管理”页的“行程发布台小助理账号登录”入口重新登录后再发送。"
+            );
+            loadStatus();
             return;
         }
         var outcomeUnknown = message.indexOf("无法确认") >= 0;
@@ -1184,14 +1229,16 @@
     $("fillDraftInlineBtn").addEventListener("click", function () { fillComposer("send_panel"); });
     $("sendBtn").addEventListener("click", function () {
         if (!isAccountSendable()) {
-            showSupportNotice("暂时无法发送");
+            var blocked = accountBlockNotice();
+            showSupportNotice(blocked.title, blocked.text);
             return;
         }
         openSendConfirm("now");
     });
     $("scheduleBtn").addEventListener("click", function () {
         if (!isAccountSendable()) {
-            showSupportNotice("暂时无法发送");
+            var blocked = accountBlockNotice();
+            showSupportNotice(blocked.title, blocked.text);
             return;
         }
         openSendConfirm("schedule");

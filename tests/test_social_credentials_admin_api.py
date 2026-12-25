@@ -107,6 +107,45 @@ class SocialCredentialsAdminApiTests(unittest.TestCase):
             self.assertEqual(rejected.status_code, 422)
 
 
+    def test_schedule_publisher_login_uses_dedicated_purpose_and_verify_flag(self) -> None:
+        with (
+            patch.object(social_credentials_admin_api.cfg, "SOCIAL_CREDENTIALS_ADMIN_ENABLED", True),
+            patch.object(social_credentials_admin_api.cfg, "SOCIAL_CREDENTIALS_ADMIN_PASSWORD", "correct-password"),
+            patch.object(social_credentials_admin_api.cfg, "SECURE_COOKIES", False),
+            patch.object(
+                social_credentials_admin_api,
+                "_run_pocket_bridge",
+                return_value={"ok": True, "state": "awaiting_code", "session_id": "a" * 32,
+                              "phone_masked": "+86 138****1234"},
+            ) as bridge,
+        ):
+            web = client()
+            web.post("/api/social-credentials/login", json={"password": "correct-password"})
+            sms = web.post(
+                "/api/social-credentials/pocket48-schedule/send-sms",
+                headers={"Origin": "http://testserver"},
+                json={"phone": "13800001234", "area": "86"},
+            )
+            verify = web.post(
+                "/api/social-credentials/pocket48-schedule/verify-code",
+                headers={"Origin": "http://testserver"},
+                json={"session_id": "a" * 32, "code": "123456"},
+            )
+            security = web.post(
+                "/api/social-credentials/pocket48-schedule/security-answer",
+                headers={"Origin": "http://testserver"},
+                json={"session_id": "a" * 32, "option": "2"},
+            )
+        self.assertEqual(sms.status_code, 200, sms.text)
+        self.assertEqual(verify.status_code, 200, verify.text)
+        self.assertEqual(security.status_code, 200, security.text)
+        self.assertEqual(bridge.call_count, 3)
+        self.assertEqual(bridge.call_args_list[0].args[0], "send-sms")
+        self.assertEqual(bridge.call_args_list[0].args[1]["purpose"], "schedule_publish")
+        self.assertEqual(bridge.call_args_list[1].args[0], "verify-code")
+        self.assertIs(bridge.call_args_list[1].args[1]["schedule_publisher_only"], True)
+        self.assertNotIn("123456", verify.text)
+
     def test_update_rejects_cross_origin(self) -> None:
         with (
             patch.object(social_credentials_admin_api.cfg, "SOCIAL_CREDENTIALS_ADMIN_ENABLED", True),

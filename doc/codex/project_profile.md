@@ -166,6 +166,7 @@ node script/obfuscate_js.cjs
 - 页面 `/social-credentials-admin` 不进入任何公开导航并设置 `noindex,nofollow`；API 前缀 `/api/social-credentials`。
 - 只在腾讯云主节点启用更新；`SHARED_STATE_IS_PRIMARY=false` 时无论环境开关如何均返回 403。阿里云不保存 Cookie，也不需要 fan-hub 采集脚本或桥。
 - 新 Cookie 只经 HTTPS 请求体和本机 Unix Socket 请求体传给独立的 `snh48-privileged-bridge-social.service`，再通过 stdin 交给 fan-hub 的 `scripts/web/social_credentials_admin.py`；固定命令桥先实时验证，成功后原子替换微博/抖音对应主备槽位或 B站主槽位，响应、进程参数和日志不含 Cookie。网站服务本身没有 sudo 或 fan-hub 写权限。
+- 2026-12-25 起口袋48登录拆为两个独立入口：`/api/social-credentials/pocket48/*`（自动任务账号池登录，沿用入池/翻牌刷新）与 `/api/social-credentials/pocket48-schedule/*`（行程发布台小助理 `174063630` 专用，会话 `purpose=schedule_publish`，校验 `userId`、仅标记个人号、不入池不建翻牌任务）；两入口会话不可交叉使用。
 - 生产应设置独立 `SOCIAL_CREDENTIALS_ADMIN_PASSWORD`；迁移期留空复用现有 `OB_PASSWORD`。相关边界见 fan-hub `doc/social_credentials_admin.md`。
 
 ### 礼物回复管理页
@@ -284,8 +285,11 @@ node script/obfuscate_js.cjs
 - 阿里云转发要求腾讯云 `/usr/local/sbin/snh48-shared-state-peer-bridge` 和 `authorized_keys` 允许 `schedule-publish`；relay 接受 `status/probe/history/send/delete/feedback`，发送目标仍固定；`feedback` 只追加最多 600 字的 `[SCHEDULE_FEEDBACK]` 行到腾讯云管理员反馈中心。
 - 消息框按平台硬上限 1000 字、300 字软提示；草稿徽标只比较最后一次成功发送时间 `last_sent.at` 与 `chenjiayi_events.csv` 最新 `updated_at`（仅文案/排版更新不触发），显示“上次发送后有行程更新/上次发送后暂无行程更新/尚未发送”；发送桥超时/未知结果提示先核对“我发送的消息”，不自动重发。证据区“行程反馈”由 fan-hub 无工具抽取器处理，取消/删除/新增/冲突转人工。审核 prompt 白名单允许行程公告同时宣传应援会官方群号/固定尾注“神秘代码：488132320（招新扩员中）”；其他非官方群号/二维码/广告不豁免。
 - 立即发送和定时发送都先弹窗二次确认，服务端仍校验确认词“确认发送”；删除自己消息使用独立确认弹窗。
+- 行程发布台小助理账号登录使用 `/social-credentials-admin` 的独立入口（见 `doc/codex/project_profile.md` 的腾讯云社交及口袋凭据网页管理行），不走账号池入口。
 - 定时任务由当前节点网站进程守护线程执行，网站重启把遗留 `sending` 标记为 `unknown`，不自动重发；超过 1 小时的错过任务直接失败。定时任务列表按节点本地保存；`last_sent` 由腾讯云 relay 共享，跨节点发送后两端都能看到“已发送当前文案”。
 - 页面不提供 Messenger 跳转、账号切换、房间选择或批量发送。
+- 2026-12-25 起：`/status` 以只读探测结果 `token_valid`（5 分钟缓存；发送成功/鉴权错误即时刷新）决定“可发送/登录已过期/状态待确认”，失效时禁止发送并提示维护组到社交凭据管理页的“行程发布台小助理账号登录”专用入口重登；鉴权过期返回明确业务错误（400/409）并记录 `account_probe.json`，不再误报 504 结果未知；定时任务遇失效进入 `paused_auth`（确定未发送），重新登录后 24 小时内自动续发。
+- 2026-12-25 起：发送前审核只做恶意/不当内容安全审核，输入仅消息文本，不传 `current_draft`/`future_entries`，不判断行程事实、是否与 CSV 一致或是否误导；保留本地重复/刷屏防护和官方群号尾注白名单。
 
 ### 计分礼物管理页
 

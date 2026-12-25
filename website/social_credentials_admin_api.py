@@ -238,3 +238,41 @@ async def pocket48_verify_code(payload: PocketCodeRequest, request: Request, res
     _same_origin(request)
     _no_store(response)
     return await asyncio.to_thread(_run_pocket_bridge, "verify-code", {"session_id": payload.session_id, "code": payload.code})
+
+
+@router.post("/pocket48-schedule/send-sms")
+async def pocket48_schedule_send_sms(payload: PocketSmsRequest, request: Request, response: Response, _=Depends(require_auth)):
+    """Dedicated login entry for the fixed schedule-publisher sub-account."""
+    _same_origin(request)
+    _no_store(response)
+    return await asyncio.to_thread(
+        _run_pocket_bridge,
+        "send-sms",
+        {"phone": payload.phone, "area": payload.area, "purpose": "schedule_publish"},
+    )
+
+
+@router.post("/pocket48-schedule/security-answer")
+async def pocket48_schedule_security_answer(payload: PocketSecurityRequest, request: Request, response: Response, _=Depends(require_auth)):
+    _same_origin(request)
+    _no_store(response)
+    return await asyncio.to_thread(
+        _run_pocket_bridge,
+        "security-answer",
+        {"session_id": payload.session_id, "option": payload.option},
+    )
+
+
+@router.post("/pocket48-schedule/verify-code")
+async def pocket48_schedule_verify_code(payload: PocketCodeRequest, request: Request, response: Response, _=Depends(require_auth)):
+    _same_origin(request)
+    _no_store(response)
+    return await asyncio.to_thread(
+        _run_pocket_bridge,
+        "verify-code",
+        {
+            "session_id": payload.session_id,
+            "code": payload.code,
+            "schedule_publisher_only": True,
+        },
+    )

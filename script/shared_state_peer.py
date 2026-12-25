@@ -134,12 +134,19 @@ def main() -> int:
             raise SharedStateError(f"schedule-publish relay failed: {exc}") from exc
         if proc.returncode != 0:
             detail = (proc.stdout or "").strip() or (proc.stderr or "").strip() or f"exit {proc.returncode}"
+            error_code = ""
+            status_code = 503
             try:
                 parsed = json.loads(detail.splitlines()[-1])
                 detail = str(parsed.get("error") or detail)
-            except (json.JSONDecodeError, IndexError):
+                error_code = str(parsed.get("error_code") or "")
+                status_code = int(parsed.get("status_code") or 503)
+            except (json.JSONDecodeError, IndexError, TypeError, ValueError):
                 pass
-            raise SharedStateError(detail[:300])
+            exc = SharedStateError(detail[:300])
+            setattr(exc, "error_code", error_code)
+            setattr(exc, "status_code", status_code)
+            raise exc
         try:
             data = json.loads((proc.stdout or "").strip().splitlines()[-1])
         except (json.JSONDecodeError, IndexError) as exc:
@@ -238,8 +245,9 @@ if __name__ == "__main__":
             getattr(exc, "status_code", 0)
             or (422 if isinstance(exc, ValueError) else 503)
         )
+        error_code = str(getattr(exc, "error_code", "") or "")
         sys.stderr.write(json.dumps(
-            {"ok": False, "error": str(detail), "status_code": status_code},
+            {"ok": False, "error": str(detail), "status_code": status_code, "error_code": error_code},
             ensure_ascii=False,
         ) + "\n")
         raise SystemExit(1)

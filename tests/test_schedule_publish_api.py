@@ -763,5 +763,128 @@ class SchedulePublishApiTests(unittest.TestCase):
         self.assertEqual(peer.call_args.args[1]["action"], "status")
 
 
+    def test_status_exposes_token_probe_validity(self) -> None:
+        self._login()
+        account = {
+            "id": "174063630",
+            "nickname": "嘉仪行程小助理",
+            "has_token": True,
+            "personal": True,
+            "in_pool": False,
+            "updated_at": "2026-11-20 14:27:11",
+        }
+        payload = {
+            "account": account,
+            "token": {
+                "valid": False,
+                "checked_at": "2026-12-25T13:00:00+08:00",
+                "message": "授权已过期，请重新登陆",
+            },
+            "last_sent": {},
+        }
+        with mock.patch.object(api, "_perform_action", return_value=payload):
+            response = self.client.get("/api/yyh/schedule-publish/status")
+        self.assertEqual(response.status_code, 200, response.text)
+        account_data = response.json()["account"]
+        self.assertIs(account_data["token_valid"], False)
+        self.assertEqual(account_data["token_checked_at"], "2026-12-25T13:00:00+08:00")
+        self.assertIn("授权已过期", account_data["token_message"])
+
+    def test_local_status_probes_token_and_caches_until_account_update(self) -> None:
+        self._login()
+        account = {
+            "id": "174063630", "nickname": "嘉仪行程小助理", "has_token": True,
+            "personal": True, "in_pool": False, "updated_at": "2026-11-20 14:27:11",
+        }
+        status_data = {"ok": True, "accounts": [account]}
+        calls = []
+        def fake_bridge(command, payload):
+            calls.append(command)
+            if command == "messenger-status":
+                return status_data
+            if command == "messenger-probe":
+                return {"ok": True, "valid": False, "message": "授权已过期，请重新登陆"}
+            raise AssertionError(command)
+        with mock.patch.object(api, "_run_bridge", side_effect=fake_bridge):
+            first = self.client.get("/api/yyh/schedule-publish/status")
+            second = self.client.get("/api/yyh/schedule-publish/status")
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertIs(first.json()["account"]["token_valid"], False)
+        self.assertEqual(second.status_code, 200, second.text)
+        self.assertEqual(calls, ["messenger-status", "messenger-probe", "messenger-status"])
+        account["updated_at"] = "2026-12-25 16:00:00"
+        with mock.patch.object(api, "_run_bridge", side_effect=lambda c, p: status_data if c == "messenger-status" else {"ok": True, "valid": True, "message": ""}):
+            third = self.client.get("/api/yyh/schedule-publish/status")
+        self.assertIs(third.json()["account"]["token_valid"], True)
+
+    def test_send_auth_expired_returns_clear_message(self) -> None:
+        self._login()
+        with mock.patch.object(
+            api, "_send_text", side_effect=api.BridgeAuthError("授权已过期，请重新登陆")
+        ):
+            response = self.client.post(
+                "/api/yyh/schedule-publish/send",
+                headers={"Origin": "http://testserver"},
+                json={"text": "测试行程", "confirm": "确认发送"},
+            )
+        self.assertEqual(response.status_code, 400, response.text)
+        self.assertEqual(response.json()["detail"], api.PUBLIC_SEND_AUTH_EXPIRED)
+        self.assertIn("登录已过期", response.json()["detail"])
+
+    def test_peer_auth_error_maps_to_auth_error_not_unavailable(self) -> None:
+        from website.shared_runtime_state import SharedStatePeerError
+
+        with mock.patch("website.shared_runtime_state.peer_command", side_effect=SharedStatePeerError("授权已过期", 409, "auth_invalid")):
+            with self.assertRaises(api.BridgeAuthError):
+                api._perform_peer("send", {"text": "x"})
+
+    def test_due_job_pauses_on_invalid_auth_and_resumes_after_relogin(self) -> None:
+        due = (datetime.now(BJT) - timedelta(seconds=30)).isoformat(timespec="seconds")
+        api._save_jobs(
+            [
+                {
+                    "id": "e" * 32,
+                    "text": "到点发送",
+                    "text_preview": "到点发送",
+                    "text_length": 4,
+                    "scheduled_at": due,
+                    "created_at": datetime.now(BJT).isoformat(timespec="seconds"),
+                    "status": "scheduled",
+                    "error": "",
+                    "sent_at": "",
+                    "msg_id_client": "f" * 32,
+                    "msg_id_server": "",
+                    "origin_node": "tencent",
+                }
+            ]
+        )
+        with mock.patch.object(api, "_job_account_token_valid", return_value=False), mock.patch.object(
+            api, "_send_text"
+        ) as send:
+            api._run_due_jobs()
+        self.assertEqual(send.call_count, 0)
+        self.assertEqual(api._load_jobs()[0]["status"], "paused_auth")
+        self.assertEqual(api._load_jobs()[0]["error"], api.PUBLIC_JOB_AUTH_PAUSED)
+
+        with mock.patch.object(api, "_job_account_token_valid", return_value=True), mock.patch.object(
+            api,
+            "_send_text",
+            return_value={"sent_at": "2026-12-25T13:00:00+08:00", "msg_id_server": "9005"},
+        ) as send:
+            api._run_due_jobs()
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(api._load_jobs()[0]["status"], "sent")
+        self.assertEqual(api._load_jobs()[0]["msg_id_server"], "9005")
+
+    def test_send_text_auth_error_marks_probe_invalid(self) -> None:
+        with mock.patch.object(
+            api, "_perform_action", side_effect=api.BridgeError("授权已过期，请重新登陆")
+        ):
+            with self.assertRaises(api.BridgeAuthError):
+                api._send_text("测试行程", source="manual")
+        cache = json.loads((self.state / "account_probe.json").read_text(encoding="utf-8"))
+        self.assertIs(cache["valid"], False)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -76,7 +76,7 @@ class SchedulePublishTemplateTests(unittest.TestCase):
         self.assertIn("supportModal", source)
         self.assertIn("fillDraftInlineBtn", source)
         self.assertIn("handleSendError", source)
-        self.assertIn("内容审核未通过", source)
+        self.assertIn("内容安全审核未通过", source)
         self.assertIn("/feedback", source)
         self.assertIn("行程反馈", source)
         self.assertIn("updateDraftBadge", source)

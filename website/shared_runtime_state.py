@@ -35,10 +35,11 @@ class SharedStateError(RuntimeError):
 class SharedStatePeerError(SharedStateError):
     """The peer could not accept or return shared state."""
 
-    def __init__(self, detail: str, status_code: int = 503):
+    def __init__(self, detail: str, status_code: int = 503, error_code: str = ""):
         super().__init__(detail)
         self.detail = detail
         self.status_code = status_code
+        self.error_code = str(error_code or "")
 
 
 Mutator = Callable[[dict[str, Any], dict[str, Any]], tuple[dict[str, Any], dict[str, Any]]]
@@ -495,7 +496,8 @@ def peer_command(
             error = {}
         detail = str(error.get("error") or raw or "shared-state peer failed")[:300]
         status_code = int(error.get("status_code") or 503)
-        raise SharedStatePeerError(detail, status_code=status_code)
+        error_code = str(error.get("error_code") or "")
+        raise SharedStatePeerError(detail, status_code=status_code, error_code=error_code)
     try:
         response = json.loads(result.stdout or "{}")
     except json.JSONDecodeError as exc:
@@ -504,6 +506,7 @@ def peer_command(
         raise SharedStatePeerError(
             str(response.get("error") or "shared-state peer rejected request"),
             status_code=int(response.get("status_code") or 503),
+            error_code=str(response.get("error_code") or ""),
         )
     return response
 
