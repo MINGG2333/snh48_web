@@ -710,6 +710,8 @@ class SchedulePublishApiTests(unittest.TestCase):
             ]
         )
         with mock.patch.object(
+            api, "_job_account_token_valid", return_value=True
+        ), mock.patch.object(
             api, "_send_text", return_value={"sent_at": "2026-12-04T12:00:00+08:00", "msg_id_server": "9003"}
         ) as send:
             api._run_due_jobs()
