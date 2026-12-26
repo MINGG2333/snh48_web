@@ -359,7 +359,7 @@ def search_users(
                 add(fan_id, "name", text)
 
     # 2. Prefix matches on ID and nickname (current names and aliases).
-    if not bucket_full():
+    if not bucket_full() and text.isdigit():
         for fan_id in id_keys:
             if fan_id.startswith(text):
                 add(fan_id, "id")
@@ -377,7 +377,7 @@ def search_users(
                 break
 
     # 3. Arbitrary substring matches (middle / end keyword).
-    if not bucket_full():
+    if not bucket_full() and text.isdigit():
         for fan_id in id_keys:
             if text in fan_id:
                 add(fan_id, "id")
