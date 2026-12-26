@@ -1,5 +1,10 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-27 04:20 CST 修复翻牌页媒体官方源判定与转录独立渲染
+
+- 根因：本地翻牌媒体副本由 `flip-media-evict` 定期清理，12-25 刷新数据 `media.filename` 为空，`flip_cards_api.py` 原逻辑要求 `kind in MEDIA_TYPES and filename` 才处理媒体，导致已有 `official_url` 未被启用、返回 `media.url=""`；前端 `createMedia` 又把转录节点放在 `media.url` 分支内，音频缺失时转录也不显示。
+- 修复 `57f1b2d`：后端按 `kind in MEDIA_TYPES` 处理媒体，合法 48 官方 CDN 地址即使 filename 为空也作为主源（`media_source=official`）；本地副本存在时继续作为 `fallback_url`；前端音频/视频与文字转录分开渲染，无音频时仍显示已有转录，点击卡拉OK在无音频时安全返回。fan-hub `f5765a627` 同步让 `render_flip_chat.py` 保留本地副本被清理后的标准媒体文件名，供 `/restore` 从 NAS 补回。
+- 验证：网站 19 项 Flip API 单测、前端脚本检查与 fan-hub 11 项渲染测试通过；172884074 数据重新生成后 755 条中 508 语音/6 视频全部官方源，508 条语音转录齐全；Playwright 公网实测筛选语音 50/50 音频为官方 CDN URL、50 条转录渲染、无“缺失/不可用”提示。腾讯云/阿里云已同步 `57f1b2d` 与账号数据，重启 `snh48-web.service`（PID `871666`）/`snh48-aliyun.service`（PID `3507686`）。
 ## 2026-12-27 03:54 CST 年度关系报告推荐提速、任意位置关键字匹配与动态可查询用户
 
 - 需求：修复 `/annual-report` 首次输入昵称推荐慢，支持昵称/口袋号开头、结尾、中间关键字匹配，并利用已归档的各小偶像房间消息主动确定哪些用户已分享/可查询。
