@@ -498,6 +498,16 @@ ANNUAL_REPORT_CACHE_SECONDS = int(os.getenv("ANNUAL_REPORT_CACHE_SECONDS", "300"
 ANNUAL_REPORT_STARS_CACHE_SECONDS = int(
     os.getenv("ANNUAL_REPORT_STARS_CACHE_SECONDS", "3600")
 )
+ANNUAL_REPORT_SHARES_PATH = os.getenv(
+    "ANNUAL_REPORT_SHARES_PATH",
+    str(
+        PROJECT_ROOT.parent
+        / "snh48-fan-hub"
+        / "room_record"
+        / "all_members"
+        / "annual_report_shares.json"
+    ),
+)
 ROOM_MESSENGER_PASSWORD = os.getenv("ROOM_MESSENGER_PASSWORD") or ROOM_MESSAGES_PASSWORD
 SCORE_GIFTS_DATA_PATH = os.getenv(
     "SCORE_GIFTS_DATA_PATH",

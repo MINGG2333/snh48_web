@@ -105,11 +105,14 @@
     .suggest-name { font-size: 13px; font-weight: 660; overflow-wrap: anywhere; }
     .suggest-id { color: var(--teal); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .suggest-sub { color: var(--faint); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+    .suggest-sub.ok { color: #8fe0d3; }
+    .suggest-sub.no { color: var(--faint); }
     .suggest-empty { color: var(--muted); font-size: 12px; padding: 9px 10px; line-height: 1.5; }
     .user-chosen {
       display: flex; align-items: center; gap: 7px; min-height: 22px; margin-top: 5px;
-      color: var(--teal); font-size: 12px; overflow-wrap: anywhere;
+      color: var(--teal); font-size: 12px; overflow-wrap: anywhere; flex-wrap: wrap;
     }
+    .user-chosen .user-queryable { color: var(--green); }
     .star-chosen {
       display: flex; align-items: center; gap: 7px; min-height: 22px; margin-top: 6px;
       color: var(--muted); font-size: 12px;
@@ -259,7 +262,7 @@
             <div class="suggest-list hidden" id="userSuggestions" role="listbox" aria-label="用户推荐"></div>
           </div>
           <div class="user-chosen" id="userChosen"></div>
-          <div class="hint">从用户库自动推荐昵称/口袋号；选中后使用口袋号查询</div>
+          <div class="hint" id="userLibraryHint">从用户库自动推荐口袋号/昵称（支持开头、中间、结尾关键字）；优先显示已记录分享的用户；选中后使用数字口袋号查询</div>
         </div>
         <div class="field">
           <label for="starSearch">小偶像</label>
@@ -305,7 +308,9 @@
     suggestionIndex: -1,
     selectedUser: null,
     suggestTimer: null,
-    suggestSeq: 0
+    suggestSeq: 0,
+    suggestCache: new Map(),
+    librarySummary: null
   };
 
   function track(event, data) {
@@ -415,11 +420,47 @@
     $("statusLine").textContent = extra || "已登录";
   }
 
+  function normalizeSuggestion(user) {
+    if (!user || !ID_RE.test(String(user.fan_id || "")) || !String(user.latest_name || "").trim()) return null;
+    var stars = [];
+    var seen = new Set();
+    (Array.isArray(user.shared_stars) ? user.shared_stars : []).forEach(function (star) {
+      if (!star || !ID_RE.test(String(star.star_id || ""))) return;
+      var starId = String(star.star_id);
+      if (seen.has(starId)) return;
+      seen.add(starId);
+      stars.push({
+        star_id: starId,
+        star_name: String(star.star_name || "").trim().slice(0, 80),
+        shared_at: String(star.shared_at || "").trim().slice(0, 40)
+      });
+    });
+    stars.sort(function (a, b) {
+      if (a.shared_at !== b.shared_at) return a.shared_at < b.shared_at ? 1 : -1;
+      return a.star_id < b.star_id ? 1 : (a.star_id > b.star_id ? -1 : 0);
+    });
+    return {
+      fan_id: String(user.fan_id),
+      latest_name: String(user.latest_name).trim(),
+      matched_by: String(user.matched_by || "id"),
+      matched_name: String(user.matched_name || "").trim(),
+      queryable: Boolean(user.queryable !== false && stars.length),
+      shared_stars: stars,
+      latest_shared_at: String(user.latest_shared_at || (stars[0] && stars[0].shared_at) || "").trim()
+    };
+  }
+
   function updateSelectedUser() {
     var box = $("userChosen");
     clear(box);
     if (!state.selectedUser) return;
     box.appendChild(el("span", "", "已选：" + state.selectedUser.latest_name + " · ID " + state.selectedUser.fan_id));
+    if (state.selectedUser.queryable && state.selectedUser.shared_stars.length) {
+      var names = state.selectedUser.shared_stars.map(function (star) {
+        return star.star_name || ("小偶像 ID " + star.star_id);
+      }).join("、");
+      box.appendChild(el("span", "user-queryable", "· 可查询：" + names));
+    }
   }
 
   function hideUserSuggestions() {
@@ -452,42 +493,68 @@
     }
   }
 
+  function maybeSwitchSharedStar(user) {
+    if (!user || !user.shared_stars || !user.shared_stars.length) return null;
+    var current = currentStarId();
+    var alreadySelected = user.shared_stars.some(function (star) {
+      return String(star.star_id) === String(current);
+    });
+    if (alreadySelected) return null;
+    var target = user.shared_stars[0];
+    selectStar(String(target.star_id), target.star_name || ("小偶像 " + target.star_id));
+    return target;
+  }
+
   function selectSuggestion(user) {
-    if (!user || !ID_RE.test(String(user.fan_id || ""))) return;
-    state.selectedUser = {
-      fan_id: String(user.fan_id),
-      latest_name: String(user.latest_name || ""),
-      matched_by: String(user.matched_by || ""),
-      matched_name: String(user.matched_name || "")
-    };
-    $("reportUserId").value = state.selectedUser.fan_id;
+    var selected = normalizeSuggestion(user);
+    if (!selected) return;
+    state.selectedUser = selected;
+    $("reportUserId").value = selected.fan_id;
     updateSelectedUser();
     hideUserSuggestions();
+    var switched = maybeSwitchSharedStar(selected);
+    if (switched) {
+      showFormMessage(
+        "已选择用户，并切换到其已记录分享报告的小偶像：" + (switched.star_name || ("ID " + switched.star_id)),
+        "info"
+      );
+    }
     track("annual_report_user_select", {
-      matched_by: state.selectedUser.matched_by,
-      has_alias: Boolean(state.selectedUser.matched_name)
+      matched_by: selected.matched_by,
+      has_alias: Boolean(selected.matched_name),
+      queryable: selected.queryable
     });
+  }
+
+  function updateLibrarySummary(share) {
+    state.librarySummary = share || null;
+    var node = $("userLibraryHint");
+    if (!node) return;
+    if (share && share.available) {
+      var when = String(share.generated_at || "").slice(5, 16);
+      node.textContent =
+        "已从用户库记录可查询 " + Number(share.users_count || 0).toLocaleString("zh-CN") +
+        " 位用户 / " + Number(share.pairs_count || 0).toLocaleString("zh-CN") +
+        " 份分享" + (when ? "（" + when + " 更新）" : "") +
+        "；输入口袋号或昵称任意关键字即可匹配。";
+    } else {
+      node.textContent = "从用户库自动推荐口袋号/昵称（支持开头、中间、结尾关键字）；当前暂无已记录分享的索引，仍可直接查询。";
+    }
   }
 
   function renderUserSuggestions(users, query, available) {
     var list = $("userSuggestions");
     clear(list);
-    state.userSuggestions = (Array.isArray(users) ? users : []).filter(function (user) {
-      return user && ID_RE.test(String(user.fan_id || "")) && String(user.latest_name || "").trim();
-    }).map(function (user) {
-      return {
-        fan_id: String(user.fan_id),
-        latest_name: String(user.latest_name || "").trim(),
-        matched_by: String(user.matched_by || "id"),
-        matched_name: String(user.matched_name || "").trim()
-      };
-    });
+    state.userSuggestions = (Array.isArray(users) ? users : [])
+      .map(normalizeSuggestion)
+      .filter(Boolean);
     state.suggestionIndex = -1;
     if (!state.userSuggestions.length) {
       var hint;
-      if (!available) hint = "用户库暂不可用，可直接输入完整数字口袋号";
+      if (!query) hint = "暂无已记录分享的用户，仍可输入昵称或口袋号直接查询";
+      else if (!available) hint = "用户库暂不可用，可直接输入完整数字口袋号";
       else if (ID_RE.test(query)) hint = "用户库暂无匹配；输入完整口袋号仍可查询";
-      else hint = "用户库未找到匹配昵称，可换昵称开头或直接输入口袋号";
+      else hint = "用户库未找到匹配，可换用户名中的任意关键字或直接输入口袋号";
       list.appendChild(el("div", "suggest-empty", hint));
     } else {
       state.userSuggestions.forEach(function (user, index) {
@@ -500,8 +567,21 @@
         main.appendChild(el("span", "suggest-name", user.latest_name));
         main.appendChild(el("span", "suggest-id", "ID " + user.fan_id));
         button.appendChild(main);
-        if (user.matched_name) {
-          button.appendChild(el("span", "suggest-sub", "匹配旧昵称：" + user.matched_name));
+        var parts = [];
+        if (user.queryable) {
+          parts.push(
+            "可查询：" + user.shared_stars.map(function (star) {
+              return star.star_name || ("ID " + star.star_id);
+            }).join("、")
+          );
+        } else if (user.matched_by !== "shared") {
+          parts.push("未记录分享");
+        }
+        if (user.matched_name) parts.push("匹配旧昵称：" + user.matched_name);
+        if (parts.length) {
+          button.appendChild(
+            el("span", "suggest-sub" + (user.queryable ? " ok" : " no"), parts.join(" · "))
+          );
         }
         button.addEventListener("mousedown", function (event) { event.preventDefault(); });
         button.addEventListener("click", function () { selectSuggestion(user); });
@@ -512,9 +592,36 @@
     $("reportUserId").setAttribute("aria-expanded", "true");
   }
 
+  function cachedUserSuggestions(query, maxAgeMs) {
+    var entry = state.suggestCache.get(String(query || "").trim());
+    if (!entry) return null;
+    if (Date.now() - entry.at > (typeof maxAgeMs === "number" ? maxAgeMs : 30000)) return null;
+    return entry;
+  }
+
+  function storeUserSuggestions(query, body) {
+    if (body && body.share_index) updateLibrarySummary(body.share_index);
+    var entry = {
+      at: Date.now(),
+      users: Array.isArray(body && body.users) ? body.users : [],
+      available: Boolean(body && body.available),
+      share_index: body && body.share_index ? body.share_index : null
+    };
+    state.suggestCache.set(String(query || "").trim(), entry);
+    return entry;
+  }
+
   async function fetchUserSuggestions(query, seq) {
+    var key = String(query || "").trim();
+    var cached = cachedUserSuggestions(key, 30000);
+    if (cached) {
+      if (seq === state.suggestSeq && document.activeElement === $("reportUserId")) {
+        renderUserSuggestions(cached.users, key, cached.available);
+      }
+      return;
+    }
     try {
-      var resp = await fetch("/api/annual-report/users?q=" + encodeURIComponent(query) + "&limit=12", {
+      var resp = await fetch("/api/annual-report/users?q=" + encodeURIComponent(key) + "&limit=12", {
         credentials: "same-origin",
         cache: "no-store"
       });
@@ -531,12 +638,26 @@
         hideUserSuggestions();
         return;
       }
-      if (($("reportUserId").value || "").trim() !== query) return;
+      var entry = storeUserSuggestions(key, body);
+      if (($("reportUserId").value || "").trim() !== key) return;
       if (document.activeElement !== $("reportUserId")) return;
-      renderUserSuggestions(body.users || [], query, Boolean(body.available));
+      renderUserSuggestions(entry.users, key, entry.available);
     } catch (error) {
       if (seq === state.suggestSeq) hideUserSuggestions();
     }
+  }
+
+  async function preloadUserDirectory() {
+    if (cachedUserSuggestions("", 10000)) return;
+    try {
+      var resp = await fetch("/api/annual-report/users?q=&limit=12", {
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+      var body = await resp.json().catch(function () { return {}; });
+      if (!resp.ok || !body || !body.ok) return;
+      storeUserSuggestions("", body);
+    } catch (error) {}
   }
 
   function scheduleUserSuggest(value) {
@@ -544,13 +665,16 @@
     state.suggestSeq += 1;
     var seq = state.suggestSeq;
     var text = String(value || "").trim();
-    if (!text) {
-      hideUserSuggestions();
+    var cached = cachedUserSuggestions(text, 30000);
+    if (cached) {
+      if (document.activeElement === $("reportUserId")) {
+        renderUserSuggestions(cached.users, text, cached.available);
+      }
       return;
     }
     state.suggestTimer = setTimeout(function () {
       if (seq === state.suggestSeq) fetchUserSuggestions(text, seq);
-    }, 180);
+    }, text ? 80 : 0);
   }
 
   async function resolveTypedUser(text) {
@@ -558,7 +682,7 @@
     if (!raw) return { fan_id: "", user: null };
     if (ID_RE.test(raw)) return { fan_id: raw, user: null };
     try {
-      var resp = await fetch("/api/annual-report/users?q=" + encodeURIComponent(raw) + "&limit=8", {
+      var resp = await fetch("/api/annual-report/users?q=" + encodeURIComponent(raw) + "&limit=12", {
         credentials: "same-origin",
         cache: "no-store"
       });
@@ -568,21 +692,21 @@
         return { fan_id: "", user: null, authExpired: true };
       }
       if (!resp.ok || !body || !body.ok) return { fan_id: "", user: null };
-      var users = (Array.isArray(body.users) ? body.users : []).filter(function (user) {
-        return user && ID_RE.test(String(user.fan_id || ""));
-      });
+      var users = (Array.isArray(body.users) ? body.users : [])
+        .map(normalizeSuggestion)
+        .filter(Boolean);
       var folded = raw.toLocaleLowerCase();
       var latestMatches = users.filter(function (user) {
         return String(user.latest_name || "").trim().toLocaleLowerCase() === folded;
       });
       if (latestMatches.length === 1) {
-        return { fan_id: String(latestMatches[0].fan_id), user: latestMatches[0] };
+        return { fan_id: latestMatches[0].fan_id, user: latestMatches[0] };
       }
       var aliasMatches = users.filter(function (user) {
         return String(user.matched_name || "").trim().toLocaleLowerCase() === folded;
       });
       if (aliasMatches.length === 1) {
-        return { fan_id: String(aliasMatches[0].fan_id), user: aliasMatches[0] };
+        return { fan_id: aliasMatches[0].fan_id, user: aliasMatches[0] };
       }
     } catch (error) {}
     return { fan_id: "", user: null };
@@ -990,14 +1114,13 @@
         }
         userId = String(resolved.fan_id);
         if (resolved.user) {
-          state.selectedUser = {
-            fan_id: userId,
-            latest_name: String(resolved.user.latest_name || ""),
-            matched_by: String(resolved.user.matched_by || ""),
-            matched_name: String(resolved.user.matched_name || "")
-          };
-          $("reportUserId").value = userId;
-          updateSelectedUser();
+          var selectedCandidate = normalizeSuggestion(resolved.user);
+          if (selectedCandidate) {
+            state.selectedUser = selectedCandidate;
+            $("reportUserId").value = userId;
+            updateSelectedUser();
+            maybeSwitchSharedStar(selectedCandidate);
+          }
         }
       }
       var starId = currentStarId();
@@ -1069,6 +1192,7 @@
       setLoginBusy(false, "进入");
       setLoginError("");
       showApp();
+      preloadUserDirectory();
       track("login_attempt", { action: "annual_report_login", result: "success" });
       if (state.pendingAuto) {
         var pending = state.pendingAuto;
@@ -1126,7 +1250,11 @@
   });
   $("reportUserId").addEventListener("focus", function () {
     var value = (this.value || "").trim();
-    if (value && !state.selectedUser) scheduleUserSuggest(value);
+    if (!value) {
+      scheduleUserSuggest("");
+      return;
+    }
+    if (!state.selectedUser) scheduleUserSuggest(value);
   });
   $("reportUserId").addEventListener("blur", function () {
     setTimeout(hideUserSuggestions, 150);
@@ -1176,6 +1304,7 @@
         return;
       }
       showApp();
+      preloadUserDirectory();
       var ok = await loadStars();
       if (!ok) return;
       if (state.pendingAuto) {

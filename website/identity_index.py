@@ -4,15 +4,21 @@ The full index is used by the AI resolver and retains every historical
 nickname.  Websites read the compact ``fan_identity_web.json`` instead: it only
 maps ID -> latest name and name -> IDs, so it loads in ~0.15s / ~38MB instead of
 ~2.4s / ~134MB.  A single in-process parse keeps both consumers warm.
+
+``search_users`` supports arbitrary substring matching on both pocket IDs and
+nicknames (case-insensitive, including historical aliases).  Suggestion
+requests use stale-while-revalidate: after the hourly exporter rewrites the
+index file, a request returns cached results immediately and reloads in a
+background thread instead of blocking the first keystrokes.
 """
 from __future__ import annotations
 
 import json
 import logging
 import threading
-from pathlib import Path
-from typing import Any
 import unicodedata
+from pathlib import Path
+from typing import Any, Iterable
 
 from website import config as cfg
 
@@ -26,6 +32,10 @@ _by_id: dict[str, dict[str, Any]] = {}
 _by_name: dict[str, dict[str, Any]] = {}
 _latest_by_id: dict[str, str] = {}
 _generated_at = ""
+_id_keys: tuple[str, ...] = ()
+_name_rows: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
+_reload_running = False
+_load_epoch = 0
 
 
 def _clean(value: Any, limit: int = 120) -> str:
@@ -158,27 +168,93 @@ def _build(data: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, d
     return by_id, by_name, latest_by_id, generated_at
 
 
-def _load() -> None:
-    global _signature, _loaded, _by_id, _by_name, _latest_by_id, _generated_at
+def _build_search_meta(
+    by_id: dict[str, dict[str, Any]],
+    by_name: dict[str, dict[str, Any]],
+) -> tuple[tuple[str, ...], tuple[tuple[str, str, tuple[str, ...]], ...]]:
+    id_keys = tuple(str(fan_id) for fan_id in by_id)
+    name_rows: list[tuple[str, str, tuple[str, ...]]] = []
+    for name, entry in by_name.items():
+        if not isinstance(entry, dict):
+            continue
+        ids = entry.get("ids")
+        if not isinstance(ids, (set, list, tuple)):
+            continue
+        cleaned = tuple(sorted({_clean(item, 32) for item in ids if _clean(item, 32)}))
+        if cleaned:
+            name_text = str(name)
+            name_rows.append((name_text.casefold(), name_text, cleaned))
+    return id_keys, tuple(name_rows)
 
+
+def _read_and_build(path: Path) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, str], str, tuple[str, ...], tuple[tuple[str, str, tuple[str, ...]], ...]]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except (OSError, json.JSONDecodeError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    by_id, by_name, latest_by_id, generated_at = _build(data)
+    id_keys, name_rows = _build_search_meta(by_id, by_name)
+    return by_id, by_name, latest_by_id, generated_at, id_keys, name_rows
+
+
+def _assign_loaded(
+    signature: tuple[str, int, int],
+    built: tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, str], str, tuple[str, ...], tuple[tuple[str, str, tuple[str, ...]], ...]],
+) -> None:
+    global _signature, _loaded, _by_id, _by_name, _latest_by_id, _generated_at, _id_keys, _name_rows
+    by_id, by_name, latest_by_id, generated_at, id_keys, name_rows = built
+    _by_id = by_id
+    _by_name = by_name
+    _latest_by_id = latest_by_id
+    _generated_at = generated_at
+    _id_keys = id_keys
+    _name_rows = name_rows
+    _signature = signature
+    _loaded = True
+
+
+def _start_reload_locked(path: Path, signature: tuple[str, int, int]) -> None:
+    global _reload_running
+    if _reload_running:
+        return
+    _reload_running = True
+    epoch = _load_epoch
+    threading.Thread(
+        target=_reload_worker,
+        args=(path, signature, epoch),
+        name="identity-index-reload",
+        daemon=True,
+    ).start()
+
+
+def _reload_worker(path: Path, signature: tuple[str, int, int], epoch: int) -> None:
+    global _reload_running
+    built = None
+    try:
+        built = _read_and_build(path)
+    except Exception:  # noqa: BLE001 - keep stale cache available
+        logger.exception("身份索引后台刷新失败")
+    with _lock:
+        if epoch == _load_epoch and built is not None and _file_signature(path) == signature:
+            _assign_loaded(signature, built)
+        if epoch == _load_epoch:
+            _reload_running = False
+
+
+def _load(*, allow_stale: bool = False) -> None:
     path = _path()
     signature = _file_signature(path)
     with _lock:
         if _loaded and _signature == signature:
             return
-        try:
-            data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        except (OSError, json.JSONDecodeError, ValueError):
-            data = {}
-        if not isinstance(data, dict):
-            data = {}
-        by_id, by_name, latest_by_id, generated_at = _build(data)
-        _by_id = by_id
-        _by_name = by_name
-        _latest_by_id = latest_by_id
-        _generated_at = generated_at
-        _signature = signature
-        _loaded = True
+        if _loaded and allow_stale:
+            _start_reload_locked(path, signature)
+            return
+    built = _read_and_build(path)
+    with _lock:
+        _assign_loaded(signature, built)
 
 
 def redblue_index() -> dict[str, Any]:
@@ -193,43 +269,65 @@ def redblue_index() -> dict[str, Any]:
         }
 
 
-def latest_names_by_id() -> dict[str, str]:
+def latest_names_by_id(*, allow_stale: bool = False) -> dict[str, str]:
     """Return pocket48 fan ID -> latest display name."""
-    _load()
+    _load(allow_stale=allow_stale)
     with _lock:
         return _latest_by_id
 
 
-def search_users(query: str, limit: int = 12) -> list[dict[str, str]]:
-    """Suggest Pocket48 users by pocket-ID prefix or nickname prefix.
+def index_meta() -> dict[str, str]:
+    """Return lightweight index metadata without blocking on a file refresh."""
+    _load(allow_stale=True)
+    with _lock:
+        return {"generated_at": _generated_at}
 
-    Search the dynamically maintained identity library (compact web index when
-    available).  Results always expose the latest nickname for the ID; if the
-    prefix matched an older alias, ``matched_name`` records the alias while the
-    selectable value remains the numeric ``fan_id``.
+
+def search_users(
+    query: str,
+    limit: int = 12,
+    *,
+    preferred_ids: Iterable[str] | None = None,
+) -> list[dict[str, str]]:
+    """Suggest Pocket48 users by pocket-ID or nickname substring.
+
+    Matches anywhere in the pocket ID or nickname (start, middle, end), case
+    insensitive for Latin characters and inclusive of historical aliases.
+    Ranking is exact -> prefix -> substring; when ``preferred_ids`` is supplied
+    (for example users with a recorded report share), those matches sort ahead
+    of other accounts.
     """
     text = unicodedata.normalize("NFKC", str(query or "")).strip()[:80]
     if not text:
         return []
     try:
-        max_items = max(1, min(int(limit), 20))
+        max_items = max(1, min(int(limit), 100))
     except (TypeError, ValueError):
         max_items = 12
-    _load()
+    _load(allow_stale=True)
     with _lock:
         latest = _latest_by_id
         by_id = _by_id
         by_name = _by_name
-
+        id_keys = _id_keys
+        name_rows = _name_rows
+    preferred = {
+        _clean(item, 32) for item in (preferred_ids or ()) if _clean(item, 32)
+    }
     folded = text.casefold()
-    results: list[dict[str, str]] = []
+    preferred_results: list[dict[str, str]] = []
+    other_results: list[dict[str, str]] = []
     seen: set[str] = set()
 
+    def bucket_full() -> bool:
+        return len(preferred_results) >= max_items and len(other_results) >= max_items
+
     def add(fan_id: Any, matched_by: str, matched_name: str = "") -> None:
-        if len(results) >= max_items:
-            return
         cleaned_id = _clean(fan_id, 32)
         if not cleaned_id or cleaned_id in seen:
+            return
+        bucket = preferred_results if cleaned_id in preferred else other_results
+        if len(bucket) >= max_items:
             return
         account = by_id.get(cleaned_id)
         account = account if isinstance(account, dict) else {}
@@ -248,55 +346,72 @@ def search_users(query: str, limit: int = 12) -> list[dict[str, str]]:
         alias = _clean(matched_name, 120)
         if alias and alias != latest_name:
             entry["matched_name"] = alias
-        results.append(entry)
+        bucket.append(entry)
 
+    # 1. Exact ID and exact nickname.
     if text in latest:
         add(text, "id")
-
-    id_matches = sorted(
-        str(fan_id) for fan_id in by_id if str(fan_id).startswith(text)
-    )
-    for fan_id in id_matches:
-        if len(results) >= max_items:
-            break
-        add(fan_id, "id")
-
-    if len(results) < max_items:
-        exact = by_name.get(text)
-        if isinstance(exact, dict):
-            ids = exact.get("ids")
-            if isinstance(ids, (set, list, tuple)):
-                for fan_id in sorted(str(item) for item in ids):
-                    add(fan_id, "name", text)
-
-    if len(results) < max_items:
-        for name, entry in by_name.items():
-            if len(results) >= max_items:
-                break
-            if not isinstance(entry, dict):
-                continue
-            name_text = str(name)
-            if not name_text.casefold().startswith(folded):
-                continue
-            ids = entry.get("ids")
-            if not isinstance(ids, (set, list, tuple)):
-                continue
+    exact = by_name.get(text)
+    if isinstance(exact, dict):
+        ids = exact.get("ids")
+        if isinstance(ids, (set, list, tuple)):
             for fan_id in sorted(str(item) for item in ids):
-                add(fan_id, "name", name_text)
-                if len(results) >= max_items:
+                add(fan_id, "name", text)
+
+    # 2. Prefix matches on ID and nickname (current names and aliases).
+    if not bucket_full():
+        for fan_id in id_keys:
+            if fan_id.startswith(text):
+                add(fan_id, "id")
+                if bucket_full():
                     break
-    return results
+    if not bucket_full():
+        for folded_name, name, ids in name_rows:
+            if not folded_name.startswith(folded):
+                continue
+            for fan_id in ids:
+                add(fan_id, "name", name)
+                if bucket_full():
+                    break
+            if bucket_full():
+                break
+
+    # 3. Arbitrary substring matches (middle / end keyword).
+    if not bucket_full():
+        for fan_id in id_keys:
+            if text in fan_id:
+                add(fan_id, "id")
+                if bucket_full():
+                    break
+    if not bucket_full():
+        for folded_name, name, ids in name_rows:
+            if folded not in folded_name:
+                continue
+            for fan_id in ids:
+                add(fan_id, "name", name)
+                if bucket_full():
+                    break
+            if bucket_full():
+                break
+
+    combined = preferred_results + other_results
+    return combined[:max_items]
 
 
 def clear_cache() -> None:
     global _signature, _loaded, _by_id, _by_name, _latest_by_id, _generated_at
+    global _id_keys, _name_rows, _reload_running, _load_epoch
     with _lock:
+        _load_epoch += 1
         _signature = None
         _loaded = False
         _by_id = {}
         _by_name = {}
         _latest_by_id = {}
         _generated_at = ""
+        _id_keys = ()
+        _name_rows = ()
+        _reload_running = False
 
 
 def start_warmup() -> None:

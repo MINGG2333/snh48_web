@@ -14,12 +14,14 @@ import re
 import subprocess
 import threading
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel
 
+from website import annual_report_shares
 from website import config as cfg
 from website import identity_index
 from website import password_session
@@ -267,6 +269,57 @@ def _public_stars(raw: Any) -> list[dict[str, str]]:
     return stars
 
 
+def _public_share_stars(share: dict[str, Any]) -> list[dict[str, str]]:
+    stars: list[dict[str, str]] = []
+    for item in share.get("shared_stars") or []:
+        if not isinstance(item, dict):
+            continue
+        star_id = str(item.get("star_id") or "").strip()
+        if not ID_RE.fullmatch(star_id):
+            continue
+        stars.append(
+            {
+                "star_id": star_id,
+                "star_name": " ".join(str(item.get("star_name") or "").split())[:80],
+                "shared_at": str(item.get("shared_at") or "").strip()[:40],
+            }
+        )
+    return stars
+
+
+def _suggestion_with_share(user: dict[str, Any], share: dict[str, Any] | None) -> dict[str, Any]:
+    entry = dict(user)
+    stars = _public_share_stars(share or {})
+    if stars:
+        entry["queryable"] = True
+        entry["shared_stars"] = stars
+        entry["latest_shared_at"] = str((share or {}).get("latest_shared_at") or stars[0]["shared_at"])
+    else:
+        entry["queryable"] = False
+    return entry
+
+
+def _share_only_suggestion(share: dict[str, Any], latest_name: str, query: str) -> dict[str, Any] | None:
+    fan_id = str(share.get("report_user_id") or "").strip()
+    if not ID_RE.fullmatch(fan_id):
+        return None
+    name = " ".join(str(latest_name or share.get("sender_name") or "").split())[:120]
+    if not name:
+        return None
+    folded_query = query.casefold()
+    folded_name = name.casefold()
+    sender_name = " ".join(str(share.get("sender_name") or "").split())[:120]
+    entry: dict[str, Any] = {
+        "fan_id": fan_id,
+        "latest_name": name,
+        "matched_by": "id" if query and query in fan_id else "name",
+    }
+    if entry["matched_by"] == "name" and sender_name and folded_query in sender_name.casefold():
+        if sender_name != name and folded_name.find(folded_query) < 0:
+            entry["matched_name"] = sender_name
+    return _suggestion_with_share(entry, share)
+
+
 @router.get("/users")
 def suggest_users(
     request: Request,
@@ -275,17 +328,104 @@ def suggest_users(
     limit: int = Query(12, ge=1, le=20),
     _=Depends(require_auth),
 ):
-    """Suggest Pocket48 users from the local identity library."""
+    """Suggest Pocket48 users from the local identity library and share index.
+
+    Empty ``q`` returns recently shared (directly queryable) users.  Non-empty
+    ``q`` matches pocket IDs and nicknames anywhere (start, middle or end),
+    preferring users already recorded as having shared a report.
+    """
     _no_store(response)
     check_annual_report_user_suggest_limit(get_client_ip(request))
-    generated_at = str(identity_index.redblue_index().get("generated_at") or "")
-    users = identity_index.search_users(q, limit=limit)
-    return {
-        "ok": True,
-        "available": bool(generated_at),
-        "generated_at": generated_at,
-        "users": users,
+    query = unicodedata.normalize("NFKC", str(q or "")).strip()[:80]
+    meta = identity_index.index_meta()
+    generated_at = str(meta.get("generated_at") or "")
+    latest_names = identity_index.latest_names_by_id(allow_stale=True)
+    share_summary = annual_report_shares.summary()
+    share_users = annual_report_shares.all_users()
+    share_by_id = {
+        str(item.get("report_user_id") or ""): item
+        for item in share_users
+        if str(item.get("report_user_id") or "")
     }
+    base = {
+        "ok": True,
+        "available": bool(generated_at or share_summary.get("available")),
+        "generated_at": generated_at,
+        "share_index": share_summary,
+    }
+    if not query:
+        users: list[dict[str, Any]] = []
+        for share in share_users:
+            if len(users) >= limit:
+                break
+            fan_id = str(share.get("report_user_id") or "")
+            latest_name = str(latest_names.get(fan_id) or share.get("sender_name") or "").strip()
+            if not latest_name:
+                continue
+            users.append(
+                _suggestion_with_share(
+                    {
+                        "fan_id": fan_id,
+                        "latest_name": latest_name,
+                        "matched_by": "shared",
+                    },
+                    share,
+                )
+            )
+        return {**base, "users": users}
+
+    identity_results = identity_index.search_users(
+        query,
+        limit=60,
+        preferred_ids=set(share_by_id),
+    )
+    results: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def append_identity(item: dict[str, Any]) -> None:
+        fan_id = str(item.get("fan_id") or "")
+        if not fan_id or fan_id in seen or len(results) >= limit:
+            return
+        seen.add(fan_id)
+        results.append(_suggestion_with_share(item, share_by_id.get(fan_id)))
+
+    # Preferred (recorded share) matches from the identity search first.
+    for item in identity_results:
+        if len(results) >= limit:
+            break
+        if str(item.get("fan_id") or "") in share_by_id:
+            append_identity(item)
+
+    # Share-index fallback covers users not yet in the hourly identity index,
+    # and guarantees matching shared users stay visible for broad substrings.
+    folded_query = query.casefold()
+    for share in share_users:
+        if len(results) >= limit:
+            break
+        fan_id = str(share.get("report_user_id") or "")
+        if not fan_id or fan_id in seen:
+            continue
+        latest_name = str(latest_names.get(fan_id) or share.get("sender_name") or "").strip()
+        sender_name = str(share.get("sender_name") or "").strip()
+        matches = (
+            query in fan_id
+            or folded_query in latest_name.casefold()
+            or folded_query in sender_name.casefold()
+        )
+        if not matches:
+            continue
+        suggestion = _share_only_suggestion(share, latest_name or sender_name, query)
+        if suggestion is None:
+            continue
+        seen.add(fan_id)
+        results.append(suggestion)
+
+    # Remaining (not yet shared) identity-library matches.
+    for item in identity_results:
+        if len(results) >= limit:
+            break
+        append_identity(item)
+    return {**base, "users": results}
 
 
 @router.get("/stars")

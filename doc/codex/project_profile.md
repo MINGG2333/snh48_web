@@ -157,7 +157,7 @@ node script/obfuscate_js.cjs
 
 新增 `/pocket48-ranks` 页面（2026-12-15）：密码 `POCKET48_RANKS_PASSWORD` 留空复用 `SCORE_GIFTS_PASSWORD`，60 分钟路径限定 HttpOnly Cookie（`/api/pocket48-ranks`），数据来自 fan-hub `pocket48_ranks/members/`、`pocket48_ranks/mvp_monthly/board.json` 和 `room_record/all_members/chicken_board.json`；页面详情见 `doc/website_pages.md`。
 
-新增 `/annual-report` 年度关系报告查询页（2026-12-23，短入口 `/report`）：密码 `ANNUAL_REPORT_PASSWORD` 留空复用 `ROOM_MESSAGES_PASSWORD`（room 页面密码，room 为空再回退 `GIFT_REPLIES_PASSWORD`），60 分钟路径限定 HttpOnly Cookie（`/api/annual-report`），数据经腾讯云 root 特权桥或共享状态桥调用口袋48公开 `view_report`/`star_list`，Token 只在腾讯云 `account_pool`；用户输入支持 `/api/annual-report/users` 从动态维护的口袋48用户库（`fan_identity_web.json`，经 `identity_index.py`）按口袋号/昵称开头自动推荐；`/view` 每 IP 每 60 秒最多 20 次、`/users` 每 IP 每 60 秒最多 120 次，成功/未分享/星列表缓存 300/30/3600 秒；页面详情和数据契约见 `doc/website_pages.md`，用户库登记见 fan-hub `doc/codex/fan_identity_library.md`。
+新增 `/annual-report` 年度关系报告查询页（2026-12-23，短入口 `/report`）：密码 `ANNUAL_REPORT_PASSWORD` 留空复用 `ROOM_MESSAGES_PASSWORD`（room 页面密码，room 为空再回退 `GIFT_REPLIES_PASSWORD`），60 分钟路径限定 HttpOnly Cookie（`/api/annual-report`），数据经腾讯云 root 特权桥或共享状态桥调用口袋48公开 `view_report`/`star_list`，Token 只在腾讯云 `account_pool`；用户输入支持 `/api/annual-report/users` 从动态维护的口袋48用户库（`fan_identity_web.json`，经 `identity_index.py`）按口袋号/昵称任意位置关键字（开头/中间/结尾）推荐，并合并 `annual_report_shares.json` 标记/优先已分享用户、展示可查询小偶像，空输入展示最近分享用户并自动切换已记录的小偶像；`/view` 每 IP 每 60 秒最多 20 次、`/users` 每 IP 每 60 秒最多 120 次，成功/未分享/星列表缓存 300/30/3600 秒；页面详情和数据契约见 `doc/website_pages.md`，用户库登记见 fan-hub `doc/codex/fan_identity_library.md`，分享索引见 fan-hub `doc/codex/annual_report_share_index.md`。
 
 密码保护页的登录反馈分为“正在验证密码”和“密码正确，正在加载数据”两阶段。礼物、房间消息、计分礼物、观察页和记忆页通过轻量 `/verify` 接口先确认密码；翻牌、上麦回放和隐藏社交凭据页使用 `/login` 写入路径限定 Cookie。密码已确认后若完整数据读取失败，前端保留登录状态并提供免重输密码的重试按钮。
 

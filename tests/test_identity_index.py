@@ -167,6 +167,117 @@ class IdentityIndexCacheTests(unittest.TestCase):
                 finally:
                     identity_index.clear_cache()
 
+    def test_search_users_matches_middle_and_end_substrings_and_prefers_ids(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            full = root / "fan_identity_index.json"
+            web = root / "fan_identity_web.json"
+            web.write_text(
+                json.dumps(
+                    {
+                        "generated_at": "2026-12-27 03:00:00",
+                        "latest": {
+                            "172884074": "xxgg2333",
+                            "172880074": "甲乙丙",
+                            "8189378947": "深宅不露Zzzz",
+                        },
+                        "names": {
+                            "xxgg2333": ["172884074"],
+                            "甲乙丙": ["172880074"],
+                            "深宅不露Zzzz": ["8189378947"],
+                            "旧别名含2333": ["172880074"],
+                        },
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            with (
+                mock.patch.object(cfg, "REDBLUE_IDENTITY_INDEX_PATH", str(full)),
+                mock.patch.object(cfg, "REDBLUE_IDENTITY_WEB_PATH", str(web)),
+                mock.patch.object(cfg, "REDBLUE_IDENTITY_FALLBACK_PATHS", {}),
+            ):
+                identity_index.clear_cache()
+                try:
+                    by_id_end = identity_index.search_users("4074", limit=10)
+                    self.assertEqual([item["fan_id"] for item in by_id_end], ["172884074"])
+                    self.assertEqual(by_id_end[0]["matched_by"], "id")
+
+                    by_name_middle = identity_index.search_users("gg23", limit=10)
+                    self.assertEqual(
+                        [(item["fan_id"], item["latest_name"]) for item in by_name_middle],
+                        [("172884074", "xxgg2333")],
+                    )
+                    by_name_end = identity_index.search_users("不露", limit=10)
+                    self.assertEqual(by_name_end[0]["fan_id"], "8189378947")
+
+                    alias = identity_index.search_users("2333", limit=10)
+                    self.assertEqual(
+                        {item["fan_id"] for item in alias},
+                        {"172884074", "172880074"},
+                    )
+                    self.assertIn(
+                        {
+                            "fan_id": "172880074",
+                            "latest_name": "甲乙丙",
+                            "matched_by": "name",
+                            "matched_name": "旧别名含2333",
+                        },
+                        alias,
+                    )
+
+                    preferred = identity_index.search_users(
+                        "2333", limit=1, preferred_ids={"172880074"}
+                    )
+                    self.assertEqual(preferred[0]["fan_id"], "172880074")
+                finally:
+                    identity_index.clear_cache()
+
+    def test_search_users_loads_stale_cache_in_background_after_file_change(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            full = root / "fan_identity_index.json"
+            web = root / "fan_identity_web.json"
+            web.write_text(
+                json.dumps(
+                    {
+                        "generated_at": "2026-12-27 03:00:00",
+                        "latest": {"1001": "旧名"},
+                        "names": {"旧名": ["1001"]},
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            with (
+                mock.patch.object(cfg, "REDBLUE_IDENTITY_INDEX_PATH", str(full)),
+                mock.patch.object(cfg, "REDBLUE_IDENTITY_WEB_PATH", str(web)),
+                mock.patch.object(cfg, "REDBLUE_IDENTITY_FALLBACK_PATHS", {}),
+            ):
+                identity_index.clear_cache()
+                try:
+                    first = identity_index.search_users("1001", limit=5)
+                    self.assertEqual(first[0]["latest_name"], "旧名")
+                    # Touch/change file signature; avoid worker thread in unit test.
+                    time.sleep(0.02)
+                    web.write_text(
+                        json.dumps(
+                            {
+                                "generated_at": "2026-12-27 03:05:00",
+                                "latest": {"1001": "新名"},
+                                "names": {"新名": ["1001"]},
+                            },
+                            ensure_ascii=False,
+                        ),
+                        encoding="utf-8",
+                    )
+                    with mock.patch.object(identity_index.threading, "Thread") as thread:
+                        stale = identity_index.search_users("1001", limit=5)
+                    self.assertEqual(stale[0]["latest_name"], "旧名")
+                    thread.assert_called_once()
+                finally:
+                    identity_index.clear_cache()
+
     def test_redblue_data_read_does_not_trigger_room_live_sync(self) -> None:
         with mock.patch.object(
             redblue_ledger_api,

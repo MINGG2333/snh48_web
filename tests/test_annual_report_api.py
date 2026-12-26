@@ -96,41 +96,128 @@ class AnnualReportApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response.json()["detail"], "年度关系报告查询页未启用")
 
-    def test_user_suggestions_come_from_identity_library(self) -> None:
+    def test_empty_user_query_returns_recently_shared_users(self) -> None:
         self.login()
-        users = [
-            {
-                "fan_id": "172884074",
-                "latest_name": "xxgg2333",
-                "matched_by": "name",
-                "matched_name": "旧昵称",
-            }
-        ]
+        share_summary = {
+            "available": True,
+            "generated_at": "2026-12-27 03:00:00",
+            "users_count": 1,
+            "pairs_count": 1,
+        }
+        share_entry = {
+            "report_user_id": "172884074",
+            "sender_name": "xxgg2333",
+            "latest_shared_at": "2026-12-23 17:58:05",
+            "shared_stars": [
+                {"star_id": "161808449", "star_name": "陈嘉仪", "shared_at": "2026-12-23 17:58:05"}
+            ],
+        }
         with (
+            mock.patch.object(api.annual_report_shares, "summary", return_value=share_summary),
+            mock.patch.object(api.annual_report_shares, "all_users", return_value=[share_entry]),
+            mock.patch.object(api.annual_report_shares, "user_ids", return_value={"172884074"}),
+            mock.patch.object(api.identity_index, "index_meta", return_value={"generated_at": "2026-12-24 14:18:52"}),
             mock.patch.object(
                 api.identity_index,
-                "redblue_index",
-                return_value={"generated_at": "2026-12-23 09:05:22"},
+                "latest_names_by_id",
+                return_value={"172884074": "xxgg2333"},
+                create=True,
+            ),
+        ):
+            response = self.client.get("/api/annual-report/users", params={"q": "", "limit": 8})
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["share_index"], share_summary)
+        self.assertEqual(
+            body["users"],
+            [
+                {
+                    "fan_id": "172884074",
+                    "latest_name": "xxgg2333",
+                    "matched_by": "shared",
+                    "queryable": True,
+                    "shared_stars": [
+                        {"star_id": "161808449", "star_name": "陈嘉仪", "shared_at": "2026-12-23 17:58:05"}
+                    ],
+                    "latest_shared_at": "2026-12-23 17:58:05",
+                }
+            ],
+        )
+
+    def test_user_suggestions_prioritize_queryable_share_matches(self) -> None:
+        self.login()
+        share_summary = {"available": True, "generated_at": "2026-12-27 03:00:00", "users_count": 1, "pairs_count": 1}
+        share_entry = {
+            "report_user_id": "172884074",
+            "sender_name": "xxgg2333",
+            "latest_shared_at": "2026-12-23 17:58:05",
+            "shared_stars": [
+                {"star_id": "161808449", "star_name": "陈嘉仪", "shared_at": "2026-12-23 17:58:05"}
+            ],
+        }
+        identity_users = [
+            {"fan_id": "172884074", "latest_name": "xxgg2333", "matched_by": "name"},
+            {"fan_id": "222", "latest_name": "xxgg_fan", "matched_by": "name", "matched_name": "旧xxgg别名"},
+        ]
+        with (
+            mock.patch.object(api.annual_report_shares, "summary", return_value=share_summary),
+            mock.patch.object(api.annual_report_shares, "all_users", return_value=[share_entry]),
+            mock.patch.object(api.annual_report_shares, "user_ids", return_value={"172884074"}),
+            mock.patch.object(api.identity_index, "index_meta", return_value={"generated_at": "2026-12-24 14:18:52"}),
+            mock.patch.object(
+                api.identity_index,
+                "latest_names_by_id",
+                return_value={"172884074": "xxgg2333", "222": "xxgg_fan"},
+                create=True,
             ),
             mock.patch.object(
-                api.identity_index, "search_users", return_value=users
+                api.identity_index, "search_users", return_value=identity_users
             ) as search,
         ):
             response = self.client.get(
                 "/api/annual-report/users", params={"q": "xxg", "limit": 8}
             )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.json(),
-            {
-                "ok": True,
-                "available": True,
-                "generated_at": "2026-12-23 09:05:22",
-                "users": users,
-            },
-        )
-        search.assert_called_once_with("xxg", limit=8)
+        search.assert_called_once_with("xxg", limit=60, preferred_ids={"172884074"})
+        users = response.json()["users"]
+        self.assertEqual([item["fan_id"] for item in users], ["172884074", "222"])
+        self.assertTrue(users[0]["queryable"])
+        self.assertEqual(users[0]["shared_stars"][0]["star_name"], "陈嘉仪")
+        self.assertFalse(users[1]["queryable"])
+        self.assertNotIn("shared_stars", users[1])
         self.assertEqual(response.headers.get("cache-control"), "private, no-store")
+
+    def test_share_only_user_absent_from_identity_index_is_still_suggested(self) -> None:
+        self.login()
+        share_entry = {
+            "report_user_id": "777777",
+            "sender_name": "刚刚分享的新粉丝",
+            "latest_shared_at": "2026-12-27 03:30:00",
+            "shared_stars": [
+                {"star_id": "161808449", "star_name": "陈嘉仪", "shared_at": "2026-12-27 03:30:00"}
+            ],
+        }
+        with (
+            mock.patch.object(api.annual_report_shares, "summary", return_value={"available": True, "generated_at": "2026-12-27 03:31:00", "users_count": 1, "pairs_count": 1}),
+            mock.patch.object(api.annual_report_shares, "all_users", return_value=[share_entry]),
+            mock.patch.object(api.annual_report_shares, "user_ids", return_value={"777777"}),
+            mock.patch.object(api.identity_index, "index_meta", return_value={"generated_at": "2026-12-24 14:18:52"}),
+            mock.patch.object(api.identity_index, "latest_names_by_id", return_value={}, create=True),
+            mock.patch.object(api.identity_index, "search_users", return_value=[]),
+        ):
+            by_alias = self.client.get(
+                "/api/annual-report/users", params={"q": "分享的新粉", "limit": 8}
+            )
+            by_middle = self.client.get(
+                "/api/annual-report/users", params={"q": "777", "limit": 8}
+            )
+        for response in (by_alias, by_middle):
+            self.assertEqual(response.status_code, 200)
+            users = response.json()["users"]
+            self.assertEqual(len(users), 1)
+            self.assertEqual(users[0]["fan_id"], "777777")
+            self.assertTrue(users[0]["queryable"])
+            self.assertEqual(users[0]["latest_name"], "刚刚分享的新粉丝")
 
     def test_stars_are_publicly_shaped_and_cached(self) -> None:
         self.login()
