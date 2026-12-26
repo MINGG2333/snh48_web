@@ -1,5 +1,13 @@
 # /home/snh48_web 后台运行与同步状态
 
+## 2026-12-27 03:54 CST 年度关系报告推荐提速、任意位置关键字匹配与动态可查询用户
+
+- 需求：修复 `/annual-report` 首次输入昵称推荐慢，支持昵称/口袋号开头、结尾、中间关键字匹配，并利用已归档的各小偶像房间消息主动确定哪些用户已分享/可查询。
+- 实现（网站 `536421c`、`d124b54`；fan-hub `1c620e831`）：`website/identity_index.py` 搜索改为任意位置子串匹配（大小写不敏感、含历史别名），优先已记录分享用户，预计算名称行并在非数字昵称查询时跳过 5 万 ID 扫描；索引文件刷新改为 stale-while-revalidate（先返回旧内存索引、后台重载），避免小时更新后第一次输入同步解析阻塞。新增 `website/annual_report_shares.py`，读取 fan-hub 每 2 分钟由 `all_members_score_exporter.py` 增量生成的 `room_record/all_members/annual_report_shares.json`（来自全房间归档 `SHARE_WEB` 的 `report.html` 分享，排除 `report_star.html`；状态在 `all_members/cache/` 不同步）；`/api/annual-report/users` 返回 `queryable`/`shared_stars`/`latest_shared_at`/`share_index`，空 `q` 返回最近分享用户，新分享但尚未入小时身份索引的用户用 `sender_name` 兜底。`annual_report.html` 登录后预取可查询用户与统计、空输入聚焦展示最近可查询用户、防抖 180→80ms、30 秒建议缓存、“可查询：小偶像”/“未记录分享”标注，选中用户若当前小偶像非其已分享小偶像则自动切换；展示可查询用户数/分享数；`.env.example` 新增 `ANNUAL_REPORT_SHARES_PATH`，文档同步 `website_pages.md`/`security_baseline.md`/`page_loading_performance.md`/`project_profile.md` 与 fan-hub `doc/codex/annual_report_share_index.md`。
+- 部署（仅腾讯云 `cjy.plus`）：网站推送 `536421c`→`d124b54` 并快进腾讯云，重启 `snh48-web.service`（MainPID `829418`，03:53:15 CST 起，active，NRestarts=0）；fan-hub 腾讯云快进 `1c620e831`，`all-members-score-exporter.service` 03:53:38 完成并记录 `annual_report_shares.json pairs=715 users=694`；无新增服务/timer。演示与线上统计为该时点数值，随新分享继续增长。
+- 验证：网站相关单测通过（API/分享索引/身份索引/模板/密码页安全等），内联 JS `node --check` 通过。线上 `/users` 空 `q` 返回最近 715 对/694 位可查询用户与分享统计；`2333`、`不露`、`露Z`、`4074` 命中正确候选及小偶像，`miyo` 标记未记录分享；页面 Playwright 桌面/移动端验证空聚焦 12–29ms、输入 `2333` 约 0.27s 显示“可查询：陈嘉仪”、选人填入数字 ID 并查询成功、选中新分享用户自动切换其小偶像、无页面 JS 错误和移动端溢出。验证期间服务器同时运行全员榜导出，API 响应存在负载波动。
+- 边界：阿里云公开站未拉取/未重启，功能未启用；待用户确认后再跨云部署并验证。
+
 ## 2026-12-24 14:05 CST 年度关系报告用户输入改为用户库自动推荐，默认密码改复用 room 页
 
 - 网站代码 `4ea0fe2`：`website/identity_index.py` 新增 `search_users(query, limit)`（口袋号前缀优先、昵称开头大小写不敏感并含历史别名，返回最新昵称/ID/匹配别名，最多 20 条）；`/annual-report` 表单新增用户输入下拉推荐，输入口袋号或昵称开头时 180ms 防抖请求 `GET /api/annual-report/users?q=...`（需登录 Cookie，每 IP 每 60 秒默认最多 120 次）；选中候选后填入数字口袋号并显示“已选：昵称 · ID”；输入完整昵称直接点查询时服务端同接口精确匹配唯一用户后继续查报告；粘贴分享链接仍自动识别用户/小偶像并清除旧候选。
