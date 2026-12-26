@@ -176,6 +176,38 @@ class FlipCardsApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(media["url"].startswith("/api/flip-cards/flip_data/audio/voice.mp3?mt="))
         self.assertEqual(media["media_source"], "local")
 
+    async def test_official_cdn_works_without_filename_when_local_copy_evicted(self) -> None:
+        self.dataset_path.write_text(
+            json.dumps(
+                {
+                    "schema_version": 2,
+                    "member": "测试成员",
+                    "member_avatar_text": "嘉仪",
+                    "summary": {"total": 1, "answered": 1},
+                    "records": [
+                        {
+                            "question_id": "q-official-only",
+                            "status": "answered",
+                            "answer_type": "audio",
+                            "media": {
+                                "kind": "audio",
+                                "filename": "",
+                                "official_url": "https://mp4-new1.48.cn/2026/0410/demo.aac",
+                            },
+                        }
+                    ],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        data = await self.client.get("/api/flip-cards/data", headers=self.auth_headers)
+        self.assertEqual(data.status_code, 200)
+        media = data.json()["records"][0]["media"]
+        self.assertEqual(media["url"], "https://mp4-new1.48.cn/2026/0410/demo.aac")
+        self.assertEqual(media["media_source"], "official")
+        self.assertNotIn("fallback_url", media)
+
     async def test_official_url_is_primary_and_missing_fallback_enqueues_restore(self) -> None:
         payload = json.loads(self.dataset_path.read_text(encoding="utf-8"))
         payload["records"][0]["media"]["official_url"] = "https://mp4-new1.48.cn/example/voice.m4a"

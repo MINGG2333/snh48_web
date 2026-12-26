@@ -2018,24 +2018,30 @@
       const box = document.createElement("div");
       box.className = "media";
       const media = record.media || {};
-      if (media.url) {
-        if (record.answer_type === "audio") {
-          const audio = document.createElement("audio");
+      if (record.answer_type === "audio") {
+        let audio = null;
+        if (media.url) {
+          audio = document.createElement("audio");
           audio.controls = true;
           audio.preload = "none";
           attachMediaFallback(audio, record, media, box);
           audio.src = media.url;
           box.appendChild(audio);
-          const transcript = createAudioTranscriptNode(record.audio_transcript, audio);
-          if (transcript) box.appendChild(transcript);
         } else {
-          const video = document.createElement("video");
-          video.controls = true;
-          video.preload = "metadata";
-          attachMediaFallback(video, record, media, box);
-          video.src = media.url;
-          box.appendChild(video);
+          appendText(box, "text", "[官方源和本地兜底均缺失，已请求从 NAS 补充]");
+          requestMediaRestore(record, media);
         }
+        // 文字转录独立于音频元素渲染：即使没有转录结果或音频暂时缺失，
+        // 已存在的转录仍要显示，且音频存在时没有转录也不影响播放。
+        const transcript = createAudioTranscriptNode(record.audio_transcript, audio);
+        if (transcript) box.appendChild(transcript);
+      } else if (media.url) {
+        const video = document.createElement("video");
+        video.controls = true;
+        video.preload = "metadata";
+        attachMediaFallback(video, record, media, box);
+        video.src = media.url;
+        box.appendChild(video);
       } else {
         appendText(box, "text", "[官方源和本地兜底均缺失，已请求从 NAS 补充]");
         requestMediaRestore(record, media);
@@ -2123,6 +2129,7 @@
       audio.addEventListener("seeked", update);
       spans.forEach(function (span) {
         span.addEventListener("click", function () {
+          if (!audio) return;
           audio.currentTime = Number(span.dataset.start || 0) / 1000;
           audio.play().catch(function () {});
         });

@@ -926,8 +926,11 @@ def _build_flip_data_bytes(account_id: str) -> bytes:
             continue
         kind = str(media.get("kind") or "")
         filename = str(media.get("filename") or "")
-        if kind in MEDIA_TYPES and filename:
-            local_url = _local_media_url(selected_account_id, kind, filename)
+        if kind in MEDIA_TYPES:
+            # 本地兜底副本会被 flip-media-evict 定期清理；即使 filename 为空或
+            # 本地文件已不在，只要记录里还有合法官方 CDN 地址就必须作为主源返回，
+            # 否则页面会误报“官方源和本地兜底均缺失”。
+            local_url = _local_media_url(selected_account_id, kind, filename) if filename else ""
             official_url = _safe_official_media_url(media.get("official_url"))
             if local_url:
                 media["fallback_url"] = local_url
